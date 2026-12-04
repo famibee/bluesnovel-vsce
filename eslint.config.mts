@@ -84,6 +84,9 @@ export default defineConfig([
 			// 'no-empty-function': 'off',
 			// '@typescript-eslint/no-empty-function': 'off',
 			'@typescript-eslint/no-confusing-void-expression': 'off',
+			// vscode API の Disposable などは class 宣言だが、{dispose} のような
+			// 同じ形のオブジェクトを渡すのが通例なので、形の一致で良しとする
+			'@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
 			// 'no-throw-literal': 'error',
 			'no-throw-literal': 'off',	// できれば有効にした方がいい
 			'@typescript-eslint/only-throw-error': 'off',
