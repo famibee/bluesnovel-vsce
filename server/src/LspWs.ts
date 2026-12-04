@@ -2585,8 +2585,16 @@ WorkspaceEdit
 			}
 		},
 
+		// 画面に表示する文字列を属性で持つタグ（フォント生成対象とする）
+		ch: arg=> this.#recFontStr(arg, ['text'], this.#getStyleFontNm(arg, this.#nowFontNm)),
+		rec_ch: arg=> this.#recFontStr(arg, ['text'], this.#getStyleFontNm(arg, this.#nowFontNm)),
+		tcy: arg=> this.#recFontStr(arg, ['t', 'r'], this.#getStyleFontNm(arg, this.#nowFontNm)),
+		ruby2: arg=> this.#recFontStr(arg, ['t', 'r'], this.#getStyleFontNm(arg, this.#nowFontNm)),
+		graph: arg=> this.#recFontStr(arg, ['r'], this.#getStyleFontNm(arg, this.#nowFontNm)),
+
 		link: arg=> {
 			this.#hTagProc.s?.(arg);
+			this.#recFontStr(arg, ['hint'], H_FONTJSON_nm_DEF_FONT);
 
 			this.#recAddKw('サウンドバッファ', 'clicksebuf', arg);
 			this.#recAddKw('サウンドバッファ', 'entersebuf', arg);
@@ -2632,6 +2640,8 @@ WorkspaceEdit
 
 		button: arg=> {
 			this.#hTagProc.s?.(arg);
+			this.#recFontStr(arg, ['text'], this.#getStyleFontNm(arg, H_FONTJSON_nm_DEF_FONT));
+			this.#recFontStr(arg, ['hint'], H_FONTJSON_nm_DEF_FONT);
 
 			this.#recAddKw('サウンドバッファ', 'clicksebuf', arg);
 			this.#recAddKw('サウンドバッファ', 'entersebuf', arg);
@@ -2786,16 +2796,8 @@ WorkspaceEdit
 
 			this.#recDefKw('差分名称', 'name', arg);
 		},
-		span: ({rng, uri, hArg})=> {
-			const v = hArg.style?.val;
-			if (! v) {this.#nowFontNm = H_FONTJSON_nm_DEF_FONT; return;}
-
-			// [span style='font-family: my_himajihoso; color: skyblue;']
-			const fonts = /font-family\s*:\s+(?<fonts>[^;]+)/.exec(v)
-			?.groups?.fonts ?? '';	// https://regex101.com/r/b93jbp/1
-			if (! fonts || fonts.startsWith('#{')) {this.#nowFontNm = H_FONTJSON_nm_DEF_FONT; return;}
-
-			const s = this.#getFonts2ANm(fonts, <FULL_PATH>uri, rng);
+		span: arg=> {
+			const s = this.#getStyleFontNm(arg, H_FONTJSON_nm_DEF_FONT);
 			if (s) this.#nowFontNm = s;
 		},
 		lay: arg=> {
@@ -2810,6 +2812,26 @@ WorkspaceEdit
 
 
 	readonly	#REG_NO_LITERAL	= /^[%&]/;
+	/** style 属性の font-family から使用フォント名を得る。指定が無ければ def */
+	#getStyleFontNm({rng, uri, hArg}: ARG_TAG_PROC, def: string): string {
+		// [span style='font-family: my_himajihoso; color: skyblue;']
+		const fonts = /font-family\s*:\s+(?<fonts>[^;]+)/.exec(hArg.style?.val ?? '')
+		?.groups?.fonts ?? '';	// https://regex101.com/r/b93jbp/1
+		if (! fonts || fonts.startsWith('#{')) return def;
+
+		return this.#getFonts2ANm(fonts, <FULL_PATH>uri, rng) || def;
+	}
+	/** 属性値の文字列をフォント生成対象とする。変数・マクロ引数は中身が分からないので除く */
+	#recFontStr(arg: ARG_TAG_PROC, aNmArg: string[], font_nm: string) {
+		const {hArg, f2s} = arg;
+		const str = aNmArg.map(nm=> {
+			const v = hArg[nm]?.val ?? '';
+			return this.#REG_NO_LITERAL.test(v) ?'' :v;
+		}).join('');
+		if (! str) return;
+
+		f2s[font_nm] = (f2s[font_nm] ?? '') + str;
+	}
 	#recAddKw(i: T_KW_VAR, nmArg: string, {hArg, pp}: ARG_TAG_PROC) {
 		const kw = hArg[nmArg]?.val;
 		if (! kw || this.#REG_NO_LITERAL.test(kw)) return;
