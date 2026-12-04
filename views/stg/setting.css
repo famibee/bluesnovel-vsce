@@ -23,7 +23,9 @@ body {
 	padding: .5rem 1rem;
 	font: inherit;
 	color: var(--vscode-tab-inactiveForeground, #969696);
-	background-color: var(--vscode-tab-inactiveBackground, #2d2d2d);
+	/* ハイコントラストはタブ背景色が未定義なので、既定値は透明（濃色にすると
+		ハイコントラスト・ライトで文字が読めない） */
+	background-color: var(--vscode-tab-inactiveBackground, transparent);
 	border: none;
 	border-bottom: 2px solid transparent;
 	cursor: pointer;
@@ -31,11 +33,11 @@ body {
 .stg-tabs > button:hover,
 .stg-tabs > button:focus-visible {
 	color: var(--vscode-tab-activeForeground, #fff);
-	background-color: var(--vscode-tab-hoverBackground, #2d2d2d);
+	background-color: var(--vscode-tab-hoverBackground, transparent);
 }
 .stg-tabs > button.active {
 	color: var(--vscode-tab-activeForeground, #fff);
-	background-color: var(--vscode-tab-activeBackground, #1e1e1e);
+	background-color: var(--vscode-tab-activeBackground, transparent);
 	border-bottom-color: var(--vscode-tab-activeBorderTop, var(--vscode-focusBorder, #0e639c));
 }
 
@@ -253,4 +255,18 @@ img-comparison-slider:hover > svg {
 	max-width: 160px;
 	max-height: 160px;
 	cursor: pointer;
+}
+
+/* ハイコントラスト：ボタンは枠で示す。選択状態はボタン背景色（黒など）だと見えない */
+body.vscode-high-contrast .stg-btn,
+body.vscode-high-contrast-light .stg-btn {
+	border: 1px solid var(--vscode-contrastBorder);
+}
+body.vscode-high-contrast .stg-checkbox,
+body.vscode-high-contrast .stg-radio-input,
+body.vscode-high-contrast .stg-range,
+body.vscode-high-contrast-light .stg-checkbox,
+body.vscode-high-contrast-light .stg-radio-input,
+body.vscode-high-contrast-light .stg-range {
+	accent-color: var(--vscode-focusBorder);
 }
