@@ -28,6 +28,7 @@ export class WfbOptFont extends WatchFile {
 	readonly	#A_DIR_FONT		: FULL_PATH[]	= [];
 	readonly	#A_REP_MASKP2FP	: ((path: string)=> string)[]	= [];
 	readonly	#A_REP_FP2MASKP	: ((path: string)=> string)[]	= [];
+	readonly	#maskAll		: (mes: string)=> string;	// 文中の全箇所を伏せる
 	readonly	#PATH_BATOUT_JSON	: FULL_PATH;
 
 	readonly	#getHead2Mes	: (inp: string)=> string;
@@ -57,6 +58,10 @@ export class WfbOptFont extends WatchFile {
 			this.#A_REP_MASKP2FP.push(p=> p.replace(o.mask_path, o.fp));
 			this.#A_REP_FP2MASKP.push(p=> p.replace(o.fp, o.mask_path));
 		}
+
+		this.#maskAll = mes=> aMat.reduce(
+			(m, o)=> m.replaceAll(o.fp, o.mask_path), mes,
+		);
 
 		// 匿名フォントディレクトリ名（前端）とその説明
 		const H_HEAD2MES: {[head: string]: string} = {
@@ -154,8 +159,12 @@ export class WfbOptFont extends WatchFile {
 （フォントファイルは削除していません）`});
 			return fin(false);
 		}
+		const hDirectChr: {[nm: string]: Set<string>} = {};
+			// デフォルトフォントのうち、本文とは別に直接指定されている文字
 		for (const nm of aDefFontNm) {
 			this.#ensureFont2Str(nm, hFont);
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			hDirectChr[nm] = new Set(hFont[nm]!.txt);
 				// デフォルトフォントと同じ値を直接値指定する[span]がない場合
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			hFont[nm]!.txt += hFont[H_FONTJSON_nm_DEF_FONT].txt;
@@ -175,7 +184,7 @@ export class WfbOptFont extends WatchFile {
 		await outputJson(this.#PATH_FONT_JSON, hFont);
 			// 非バッチ・内蔵化で不要になったが、処理ログとoff時に元通りにするため
 
-		await this.#proc(true, hFont);	// 実処理（旧ファイルの削除は変換成功後）
+		await this.#proc(true, hFont, hDirectChr);	// 実処理（旧ファイルの削除は変換成功後）
 		return fin(true);
 	}
 	/**
@@ -247,11 +256,12 @@ export class WfbOptFont extends WatchFile {
 	}};
 
 	//MARK: 実処理
-	async #proc(minify: boolean, hFont?: T_H_FONTJSON) {
+	async #proc(minify: boolean, hFont?: T_H_FONTJSON, hDirectChr: {[nm: string]: Set<string>} = {}) {
 		const oFont = hFont ?? <T_H_FONTJSON>await readJson(this.#PATH_FONT_JSON, {encoding: 'utf8'});
 
 		const aP: Promise<void>[] = [];
 		let start_cnt = 0;
+		const hMissChr: {[nm: string]: Set<string>} = {};	// フォントに無い文字
 
 const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 	message?: string;
@@ -288,14 +298,11 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 				});
 
 				const a = /Missing glyphs for requested Unicodes: (\[[^\]]+])/.exec(err);	// 1 match (45 steps, 100us) PCRE2 https://regex101.com/r/q0SRoe/1
-				if (a) {
+				if (a) {	// 出力はできているので失敗扱いにせず、警告は後でまとめる
 					const aCode = <string[]>JSON.parse(a[1]?.replaceAll('\'', '"') ?? '[]');
-					rj(new Error(`${nm} 出力警告：フォントファイルに含まれない文字【${
-						aCode.map(c=> String.fromCharCode(
-							parseInt(c.slice(2), 16)
-						)).join()
-					}】がありました。[Open]ボタンからログを確認（Missing glyphs ...）できます。`));
-					return;
+					hMissChr[nm] = new Set(aCode.map(c=> String.fromCodePoint(
+						parseInt(c.slice(2), 16)
+					)));
 				}
 
 				re();
@@ -303,6 +310,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		} catch (e) {
 			if (e instanceof Error) ssf.err += e.message.replace(/--text-file=[^\n]+/, '...') +'\n';
 			else ssf.err += `err pyftsubset "${ssf.inp}"`;
+			ssf.err = this.#maskAll(ssf.err);	// コマンドラインに生パスが含まれる
 		}
 	}
 	: ssf=> copy(ssf.inp, ssf.out);
@@ -338,25 +346,47 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		});
 
 		for (const [nm, ssf] of Object.entries(oBJ)) {
-			if (ssf.err) continue;	// 既に失敗しているので二重にメッセージを出さない
-			if (! existsSync(ssf.out)) {
-				ssf.err += `変換失敗です。出力ファイル ${ssf.out} が存在しません`;
-				continue;
+			if (! ssf.err) {	// 既に失敗しているものは二重にメッセージを出さない
+				if (existsSync(ssf.out)) {
+					ssf.iSize = (await stat(ssf.inp)).size;
+					ssf.oSize = (await stat(ssf.out)).size;
+				}
+				else ssf.err += this.#maskAll(`変換失敗です。出力ファイル ${ssf.out} が存在しません`);
 			}
-			ssf.iSize = (await stat(ssf.inp)).size;
-			ssf.oSize = (await stat(ssf.out)).size;
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			ssf.inp = oFont[nm]!.inp;	// プライベートな環境値を塗りつぶす
+			ssf.inp = oFont[nm]!.inp;	// プライベートな環境値を塗りつぶす（失敗時も）
 		}
 
 		// 成功したものだけ、拡張子違いの旧ファイルを削除する（disp() が
-		// ssf.out を書き換えるので、その前に）
+		// ssf.out を書き換えるので、その前に。また警告を ssf.err へ入れる前に）
 		this.#delOldFont(oBJ);
+
+		this.#addWarnMissChr(oBJ, hMissChr, hDirectChr);
 
 		// フォント情報更新
 		await this.disp(oBJ);
 	}
 
+
+	/**
+	 * フォントに含まれない文字の警告を ssf.err へ追加する。
+	 * &def_fonts のフォントにはどれも同じ本文を渡すので、本文にしか無い文字は、
+	 * 別のデフォルトフォントが持っていればフォールバックで表示できるため警告しない
+	 */
+	#addWarnMissChr(oBJ: T_H_BJ_subset_font, hMissChr: {[nm: string]: Set<string>}, hDirectChr: {[nm: string]: Set<string>}) {
+		const aDefOk = Object.keys(hDirectChr).filter(nm=> oBJ[nm] && ! oBJ[nm].err);
+		const aWarn = Object.entries(hMissChr).map(([nm, sMiss])=> {
+			const sDirect = hDirectChr[nm];
+			return <const>[nm, [...sMiss].filter(c=> ! sDirect
+				|| sDirect.has(c)
+				|| ! aDefOk.some(o=> o !== nm && ! hMissChr[o]?.has(c))
+			)];
+		});
+		for (const [nm, a] of aWarn) {	// aDefOk の判定が終わってから書き込む
+			const ssf = oBJ[nm];
+			if (ssf && a.length > 0) ssf.err += `${nm} 出力警告：フォントファイルに含まれない文字【${a.join()}】がありました。[Open]ボタンからログを確認（Missing glyphs ...）できます。\n`;
+		}
+	}
 
 	updDiag(InfFont: T_INF_INTFONT): T_H_ADIAG_L2S {
 		this.#InfFont = InfFont;
