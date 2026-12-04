@@ -69,7 +69,7 @@ VSCodium / Theia 等からの不具合報告を引き受けることになり、
 	- **namespace `famibee` の作成と ownership claim。** claim しないと
 	未検証の警告バッジが付く
 	- アクセストークンは環境ごとに別発行（発行時の一度しか表示されない）
-	- Microsoft の Publisher Agreement 13(d) が他レジストリへの公開を許容（[TODO.md](TODO.md) §1 参照）
+	- Microsoft の Publisher Agreement 13(d) が他レジストリへの公開を許容（[TODO.md](TODO.md)「VS Marketplace 対応」参照）
 - **自動化の方針**
 	- ⛔ **`bun run release_chk` の末尾に公開を足さない。** `publish` という名前を
 	避けたのは誤操作で公開しないためで、それを台無しにする。さらに悪いことに

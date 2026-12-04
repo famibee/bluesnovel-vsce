@@ -45,6 +45,19 @@ Playwright 自身の `screenshot()` は webview で「フォント読み込み�
 `--disable-extensions` を**付けず**、`--extensions-dir` に `~/.vscode/extensions`
 を指し、**`--user-data-dir` だけ一時フォルダ**にする（利用者の設定を汚さない）。
 
+### ⚠️ ブラウザ確認はプロジェクトごとにセーブデータを分ける
+
+同じ `localhost` ポートで複数プロジェクトを続けて確認すると、localStorage に残った
+前のプロジェクトのセーブデータが自動ロードされ、無関係な `[autowc]` 例外を
+「このプロジェクトの不具合」と見誤る。プロジェクトごとに `localStorage.clear()` するか、
+別ポートを使うこと。
+
+### 💡 確認モーダルは `window.dialogStyle: custom` で押せる
+
+使い捨ての `--user-data-dir` の settings.json にこれを入れると、モーダルが VSCode の DOM
+になるので Playwright でクリックできる（`.monaco-dialog-box .monaco-button`）。
+本体のコードを変えずに、確認ダイアログを挟む操作（エンジン切替・最適化スイッチ）を通しで試せる。
+
 ### 🧹 確認作業のあとの掃除
 
 画面確認で VSCode を起動すると、**1回で 15〜30MB の使い捨てデータ**が残る
