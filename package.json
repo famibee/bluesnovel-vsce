@@ -1,6 +1,6 @@
 {
 	"name": "bluesnovel",
-	"version": "4.36.1",
+	"version": "4.36.2",
 	"publisher": "famibee2",
 	"displayName": "BlueSNovel / SKYNovel",
 	"description": "Supports BlueSNovel / SKYNovel game development. It runs npm/bun build tasks in the terminal, and — only with your consent — installs the Python packages fonttools/brotli via pip when you turn on font optimization. VSCodeでBlueSNovel / SKYNovelの開発をサポートする拡張機能。npm/bun のビルドタスクをターミナルで実行し、フォント最適化を有効にする時のみ、同意を得た上で pip で fonttools/brotli を導入します",
