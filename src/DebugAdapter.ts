@@ -482,8 +482,6 @@ class DebugAdapter extends LoggingDebugSession {
 		};
 		this.sendResponse(res);
 	}
-	readonly	#mapCancelationTokens = new Map<number, boolean>;
-	readonly	#mapIsLongrunning	= new Map<number, boolean>;
 	static	readonly	#REG_SN_VAR	= /^(?:const\.)?sn\./;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	#hScope	: {[scope: string]: {[nm: string]: any}}	= {
@@ -492,129 +490,72 @@ class DebugAdapter extends LoggingDebugSession {
 		'save'	: {},
 		'mp'	: {},
 	};
-	protected override variablesRequest(res: DebugProtocol.VariablesResponse, args: DebugProtocol.VariablesArguments, req?: DebugProtocol.Request) {
+	protected override variablesRequest(res: DebugProtocol.VariablesResponse, args: DebugProtocol.VariablesArguments, _req?: DebugProtocol.Request) {
 		const aVar: DebugProtocol.Variable[] = [];
-//console.log(`fn:DebugAdapter.ts line:325 variablesRequest(res=${JSON.stringify(res, null, 2)}= args=${JSON.stringify(args, null, 2)}= request:${JSON.stringify(request, null, 2)})`);
-		if (this.#mapIsLongrunning.get(args.variablesReference)) {
-			// long running
-			if (req) this.#mapCancelationTokens.set(req.seq, false);
+		const send = ()=> {
+			res.body = {variables: aVar.sort((a, b)=> {
+				if (a.name < b.name) return -1;
+				if (a.name > b.name) return 1;
+				return 0;
+			})};
+			this.sendResponse(res);
+		};
 
-			for (let i=0; i<100; ++i) {
-				// await timeout(1000);		//NOTE: これなに？？
-				aVar.push({
-					name	: `i_${String(i)}`,
-					type	: 'integer',
-					value	: String(i),
-					variablesReference	: 0,
-				});
-				if (req && this.#mapCancelationTokens.get(req.seq)) break;
-			}
-
-			if (req) this.#mapCancelationTokens.delete(req.seq);
-		}
-		else {
-			let id = this.#hdlsVar.get(args.variablesReference);
+		let id = this.#hdlsVar.get(args.variablesReference);
 			// 一度の stopOnStep 中には同じ ID が二度と呼ばれない。VSCodeがキャッシュか
-			if (id) {
-				let tst_sn = true;
-				if (id.endsWith(':sn')) {
-					tst_sn = false;
-					id = id.slice(0, -3);
-				}
+		if (! id) {send(); return}
 
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				type T_H = {[nm: string]: any};
-				const fnc = id in this.#hScope
-					? this.#dbg.var(res.request_seq, id)
-					: Promise.try(()=> {
-						let h: T_H = {};
-						const a = `${id}:`.split(':', 2);
-						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-						const h2 = this.#hScope[a[0]!];
-						if (h2) {
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-non-null-assertion
-							const v2 = h2[a[1]!];
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-							if (v2) h = JSON.parse(String(v2));
-						}
-
-						return h;
-					})
-				;
-				void ((): Promise<T_H>=> fnc)().then(h=> {
-					for (const [key, v2] of Object.entries(h)) {
-						if (DebugAdapter.#REG_SN_VAR.test(key) === tst_sn) continue;
-
-						const v = String(v2);
-						const o: DebugProtocol.Variable = {
-							name	: key,
-							type	: this.#getType(v),
-							value	: v,
-							presentationHint: {
-								kind	: 'property',
-								visibility	: 'public',
-							//	lazy	: true,		// NOTE: 使えるとこで使うべし
-							},
-							variablesReference: 0,	// > 0の場合、変数は構造化されている
-						};
-						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-						if (key.startsWith('const.')) o.presentationHint!.attributes = ['constant'];
-						if (v === '[object Object]') o.value = JSON.stringify(v2);
-						else if (o.type === 'object' || o.type === 'array')
-						this.#hNm2HdlNm[`${id}:${key}`] = o.variablesReference
-						= this.#hdlsVar.create(`${id}:${key}`);
-
-						aVar.push(o);
-					}
-				});
-
-
-/*
-				// cancelation support for long running requests
-				const nm = id + '_long_running';
-				const ref = this.hdlsVar.create(id + '_lr');
-				aVar.push({
-					name	: nm,
-					type	: 'object',
-					value	: 'Object',
-					variablesReference	: ref,
-				});
-				this.mapIsLongrunning.set(ref, true);
-*/
-	/** Optional evaluatable name of this variable which can be passed to the 'EvaluateRequest' to fetch the variable's value. */
-	// 変数の値を取得するために'EvaluateRequest'に渡すことができる、この変数の評価可能な名前。
-//	evaluateName?: string;
-
-	/** The number of named child variables.
-		The client can use this optional information to present the children in a paged UI and fetch them in chunks.
-	*/
-	// 名前付き子変数の数。
-	//	クライアントはこのオプションの情報を使用して、ページ化された UI で子を表示したり、チャンクで取得したりすることができます。
-//	namedVariables?: number;
-
-	/** The number of indexed child variables.
-		The client can use this optional information to present the children in a paged UI and fetch them in chunks.
-	*/
-	// インデックス化された子変数の数。
-	//	クライアントはこのオプションの情報を使用して、ページ化された UI で子変数を表示したり、チャンクで取得したりすることができます。
-//	indexedVariables?: number;
-
-	/** Optional memory reference for the variable if the variable represents executable code, such as a function pointer.
-		This attribute is only required if the client has passed the value true for the 'supportsMemoryReferences' capability of the 'initialize' request.
-	*/
-	// 変数が関数ポインタのような実行可能なコードを表す場合、変数のためのオプションのメモリ参照。
-	//	この属性は、クライアントが 'initialize' リクエストの 'supportsMemoryReferences' 能力に対して値 true を渡した場合にのみ必要となります。
-//	memoryReference?: string;
-
-			}
+		let tst_sn = true;
+		if (id.endsWith(':sn')) {
+			tst_sn = false;
+			id = id.slice(0, -3);
 		}
+		const scope = id;
 
-		res.body = {variables: aVar.sort((a, b)=> {
-			if (a.name < b.name) return -1;
-			if (a.name > b.name) return 1;
-			return 0;
-		})};
-		this.sendResponse(res);
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		type T_H = {[nm: string]: any};
+		const p: Promise<T_H> = scope in this.#hScope
+			? this.#dbg.var(res.request_seq, scope)
+				.then(h=> {this.#hScope[scope] = h; return h})
+			: Promise.try(()=> {
+				const a = `${scope}:`.split(':', 2);
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+				const h2 = this.#hScope[a[0]!];
+				if (! h2) return {};
+
+				// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-non-null-assertion
+				const v2 = h2[a[1]!];
+				return v2 ?<T_H>JSON.parse(String(v2)) :{};
+			});
+
+		void p.then(h=> {
+			for (const [key, v2] of Object.entries(h)) {
+				if (DebugAdapter.#REG_SN_VAR.test(key) === tst_sn) continue;
+
+				const v = String(v2);
+				const o: DebugProtocol.Variable = {
+					name	: key,
+					type	: this.#getType(v),
+					value	: v,
+					presentationHint: {
+						kind	: 'property',
+						visibility	: 'public',
+					//	lazy	: true,		// NOTE: 使えるとこで使うべし
+					},
+					variablesReference: 0,	// > 0の場合、変数は構造化されている
+				};
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+				if (key.startsWith('const.')) o.presentationHint!.attributes = ['constant'];
+				if (v === '[object Object]') o.value = JSON.stringify(v2);
+				else if (o.type === 'object' || o.type === 'array')
+				this.#hNm2HdlNm[`${scope}:${key}`] = o.variablesReference
+				= this.#hdlsVar.create(`${scope}:${key}`);
+
+				aVar.push(o);
+			}
+		})
+		.catch((e: unknown)=> {console.error('fn:DebugAdapter.ts variablesRequest %o', e)})
+		.finally(send);
 	}
 	#getType(v: string): string {
 		let type = 'string';
@@ -704,18 +645,20 @@ class DebugAdapter extends LoggingDebugSession {
 						variablesReference: 0,
 					};
 					else res.body = {result: '【null】', variablesReference: 0,};
+					this.sendResponse(res);
 				});
-				break;
+				return;
 
 			case 'repl':
 				void this.#dbg.eval(res.request_seq, args.expression)
-				.then(v=> {res.body = {
-					result: v ?`=${v}` :'【null】',
-					variablesReference: 0,
-				}});
-
-//console.log(`fn:DebugAdapter.ts line:622 exp:${args.expression} v:${v} type:${res.body.type}`);
-				break;
+				.then(v=> {
+					res.body = {
+						result: v ?`=${v}` :'【null】',
+						variablesReference: 0,
+					};
+					this.sendResponse(res);
+				});
+				return;
 /*
 				let reply: string | undefined = undefined;
 				// 'evaluate' は 'repl' からのブレークポイントの作成と削除をサポート
@@ -998,11 +941,6 @@ class DebugAdapter extends LoggingDebugSession {
 //	protected readMemoryRequest(response: DebugProtocol.ReadMemoryResponse, args: DebugProtocol.ReadMemoryArguments, request?: DebugProtocol.Request): void;
 //	protected disassembleRequest(response: DebugProtocol.DisassembleResponse, args: DebugProtocol.DisassembleArguments, request?: DebugProtocol.Request): void;
 
-
-	protected override cancelRequest(_res: DebugProtocol.CancelResponse, args: DebugProtocol.CancelArguments) {
-		if (args.requestId) this.#mapCancelationTokens.set(args.requestId, true);
-//		if (args.progressId) this._cancelledProgressId= args.progressId;
-	}
 
 /*
 	// Override this hook to implement custom requests.
