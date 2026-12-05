@@ -678,7 +678,7 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 		else {
 			const buf = readFileSync(fp);
 			if (pp2s) pp2s[pp] = buf.toString('utf-8');
-			cc = <string>Encoding.detect(buf);
+			cc = buf.length === 0 ?'ASCII' :<string>Encoding.detect(buf);
 		}
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		if (/(UTF8|ASCII)$/i.test(cc)) {delete this.#haDiagChrCd[fp]; return}
