@@ -249,7 +249,9 @@ export class PrjCmn {
 		while (q = this.#aQSeq.shift()) {
 			const uniq = q.uniq;
 			this.#aQSeq = this.#aQSeq.filter(v=> v.uniq !== uniq)
-			await q.fnc();
+			// 一件の失敗で、残りと以後の監視を止めない
+			try {await q.fnc()}
+			catch (e) {console.error('fn:PrjCmn.ts doSeq() %s %o', uniq, e)}
 		}
 
 		this.watchFile = true;

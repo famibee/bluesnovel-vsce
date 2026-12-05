@@ -42,8 +42,8 @@ export class WatchFile {
 		const fwFld = workspace.createFileSystemWatcher(new RelativePattern(this.pc.wsFld, ptnFld));
 		this.pc.push(
 			fwFld,
-			fwFld.onDidCreate(newUri=> this.pc.addSeq(()=> this.#seqDidCreate(newUri), `CRE ${ptnFld}`)),
-			fwFld.onDidDelete(oldUri=> this.pc.addSeq(()=> this.#seqDidDelete(oldUri), `DEL ${ptnFld}`)),
+			fwFld.onDidCreate(newUri=> this.pc.addSeq(()=> this.#seqDidCreate(newUri), `CRE ${ptnFld} ${newUri.path}`)),
+			fwFld.onDidDelete(oldUri=> this.pc.addSeq(()=> this.#seqDidDelete(oldUri), `DEL ${ptnFld} ${oldUri.path}`)),
 		);
 	}
 	// 変名は VSCode API・外部操作を問わず FS 監視の del+cre だけで拾える
@@ -144,7 +144,7 @@ export class WatchFile {
 					if (updPathJson) this.pc.lasyPathJson();
 					trace('watch.cre', pat);
 // console.log('fn:WatchFile.ts watchFld CRE - END');
-				}, `CRE ${pat}`);
+				}, `CRE ${pat} ${uri.path}`);
 			}),
 			fw.onDidChange(uri=> {
 // console.log(`fn:WatchFile.ts watchFld CHG uri:${uri.path}`);
@@ -156,7 +156,7 @@ export class WatchFile {
 					this.pc.ps.pnlWVFolder.updateDelay(uri);
 					trace('watch.chg', pat);
 // console.log('fn:WatchFile.ts watchFld CHG = END');
-				}, `CHG ${pat}`);
+				}, `CHG ${pat} ${uri.path}`);
 			}),
 		);
 		if (del) this.pc.push(fw.onDidDelete(uri=> {
@@ -175,7 +175,7 @@ export class WatchFile {
 				if (updPathJson) this.pc.lasyPathJson();
 				trace('watch.del', pat);
 // console.log('fn:WatchFile.ts watchFld DEL --- END');
-			}, `DEL ${pat}`);
+			}, `DEL ${pat} ${uri.path}`);
 		}));
 	}
 

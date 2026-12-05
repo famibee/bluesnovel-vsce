@@ -74,7 +74,8 @@ export class WfbOptPic extends WatchFile {
 		// 素材ファイルを追加・更新時、退避に上書き移動して最適化
 		const path = normFp(uri.fsPath);
 		const isBase = this.pc.isBaseUrl(path);
-		await this.#bat.go(isBase ?'base_scan' :'prj_scan');
+		// まとめて置かれた時は、先の走査で退避済みになっている
+		if (isBase || existsSync(path)) await this.#bat.go(isBase ?'base_scan' :'prj_scan');
 
 		// 最適化ファイルを暗号化
 		const pathEncOpt = this.#prjBase2Prj(path);	// isBase 両対応
