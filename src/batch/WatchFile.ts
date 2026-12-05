@@ -73,6 +73,8 @@ export class WatchFile {
 				if (match) await w.crechg(Uri.file(this.pc.PATH_WS +'/'+ pp2), true);
 			}
 		}
+		// 中身ごと移し入れたフォルダは、ファイル単位のイベントが来ない
+		this.pc.lasyPathJson();
 	}
 	async #seqDidDelete(oldUri: Uri) {
 // console.log(`fn:WatchFile.ts FLD/Delete uri:${oldUri.path}`);
@@ -95,6 +97,8 @@ export class WatchFile {
 				if (match) await w.del(Uri.file(this.pc.PATH_WS +'/'+ pp2));
 			}
 		}
+		// フォルダごとの削除は、ファイル単位のイベントが来ない
+		this.pc.lasyPathJson();
 	}
 
 	async init2th() {await this.pc.updPathJson()}
