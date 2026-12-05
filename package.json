@@ -74,12 +74,6 @@
 					"default": false,
 					"description": "動作確認用のトレースを【出力】-【ログ（ウインドウ）】に出す（開発者向け）"
 				},
-				"SKYNovelLangSrv.maxNumberOfProblems": {
-					"scope": "resource",
-					"type": "number",
-					"default": 100,
-					"description": "問題報告の最大件数"
-				},
 				"SKYNovelLangSrv.trace.server": {
 					"scope": "window",
 					"type": "string",
