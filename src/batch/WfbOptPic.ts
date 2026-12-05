@@ -218,7 +218,8 @@ export class WfbOptPic extends WatchFile {
 		const aUri = await workspace.findFiles('doc/prj/*/[FN]_*.{jpg,jpeg,png,webp}'.replaceAll('[FN]', hn));
 
 		// （aUri は画像素材だけなので）doc/prj/*/face[FN].sn をねじ込む
-		const pathSn = aUri.at(0)?.path.replace(/[^/]+\.\w+$/, `face${hn}.sn`);
+		const fp0 = aUri.at(0)?.fsPath;
+		const pathSn = fp0 && normFp(fp0).replace(/[^/]+\.\w+$/, `face${hn}.sn`);
 		if (pathSn && existsSync(pathSn)) aUri.push(Uri.file(pathSn));
 
 		await Promise.allSettled(aUri.map(u=> this.pc.encIfNeeded(u)));

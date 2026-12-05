@@ -54,7 +54,7 @@ export class WfbSettingSn extends WatchFile {
 
 		this.pc.push(
 			workspace.onDidSaveTextDocument(e=> {
-				if (e.fileName.endsWith('/setting.sn')) this.chkMultiMatch();
+				if (normFp(e.uri.fsPath).endsWith('/setting.sn')) this.chkMultiMatch();
 			}),
 			// 破棄時にタイマーを止める（src/docs/multiroot.md リソースの解放5）
 			{dispose: ()=> {if (this.#tiDelay) clearTimeout(this.#tiDelay)}},

@@ -9,6 +9,7 @@ import type {FULL_PATH} from '../CmnLib';
 import {chkUpdate, getFn, normFp} from '../CmnLib';
 import type {PrjCmn} from '../PrjCmn';
 
+import {basename} from 'node:path';
 import {minimatch} from 'minimatch';
 import {trace} from '../Trace';
 
@@ -53,12 +54,12 @@ export class WatchFile {
 
 	async #seqDidCreate(newUri: Uri) {
 // console.log(`fn:WatchFile.ts FLD/Create uri:${newUri.path}`);
-		if (! statSync(newUri.path).isDirectory()) return;
+		if (! statSync(newUri.fsPath).isDirectory()) return;
 
 		await this.pc.ps.onCreDir(newUri);	//NOTE: PrjJs の暗号化はどうなってる？
 
 		// パターンマッチを考慮しつつ、擬似的に削除イベントを発生させる
-		const nm = getFn(newUri.path) +'/';
+		const nm = basename(newUri.fsPath) +'/';	// フォルダ名の「.」は拡張子ではない
 		const aPp2 = (await workspace.fs.readDirectory(newUri))
 		.filter(([, ty])=> ty === FileType.File)
 		.map(([fp2pp, ])=> 'doc/prj/'+ nm + fp2pp);
@@ -80,7 +81,7 @@ export class WatchFile {
 		await this.pc.ps.onDelDir(oldUri);	//NOTE: PrjJs の暗号化はどうなってる？
 
 		// パターンマッチを考慮しつつ、擬似的に削除イベントを発生させる
-		const nm = getFn(oldUri.path) +'/';
+		const nm = basename(oldUri.fsPath) +'/';
 		const aPP2 = this.pc.diff.keysPP
 		.filter(pp=> pp.startsWith(nm))
 		.map(pp=> 'doc/prj/'+ pp);
@@ -117,7 +118,7 @@ export class WatchFile {
 		const encIfNeeded = pat.startsWith('doc/prj/*/')
 			? async (uri: Uri)=> {
 				// 最適化などで拡張子変更の場合あり、ファイル存在確認必須
-				if (existsSync(uri.path)) await this.pc.encIfNeeded(uri)
+				if (existsSync(uri.fsPath)) await this.pc.encIfNeeded(uri)
 			}
 			: async ()=> { /* empty */ };
 		if (init) await Promise.allSettled((await workspace.findFiles(pat))
@@ -198,7 +199,7 @@ export class WatchFile {
 		const aUri = await workspace.findFiles(ptDest.replaceAll('[FN]', hn));
 		await Promise.allSettled(aUri.map(async uri2=> {
 			// パターンにマッチするファイルを削除
-			await remove(uri2.path);
+			await remove(uri2.fsPath);
 
 			// 暗号化ファイルも削除
 			const {pathCn, pp} = this.pc.diff.path2cn(normFp(uri2.fsPath));
