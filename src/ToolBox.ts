@@ -55,7 +55,7 @@ export class ToolBox implements WebviewViewProvider {
 		],},
 		{カテゴリ: '音系', 要素: [
 			{icon: 'fa-play', name: 'BGM再生', style: 'btn-info text-black', scr: '[bgm fn=${ＢＧＭファイル名} time=${ms}]'},
-			{icon: 'fa-stop', name: 'BGM停止', style: 'btn-outline-info', scr: '[fadeoutbgm time=${ms}'},
+			{icon: 'fa-stop', name: 'BGM停止', style: 'btn-outline-info', scr: '[fadeoutbgm time=${ms}]'},
 			{icon: 'fa-bell', name: '効果音再生', style: 'btn-warning text-black', scr: '[se fn=${音声ファイル名}]'},
 			{icon: 'fa-bell-slash', name: '効果音停止', style: 'btn-outline-warning', scr: ''},
 		],},
@@ -85,8 +85,7 @@ export class ToolBox implements WebviewViewProvider {
 			localResourceRoots: [this.#uriRes],
 		};
 		const nonce = getNonce();
-		const uri = wv.asWebviewUri(this.#uriRes);
-		const {path} = uri;
+		const path = String(wv.asWebviewUri(this.#uriRes));	// 必ず String() で
 		wv.html = `<!doctype html><html>
 <head><meta charset="utf-8"/>
 <title>スコア ツールボックス</title>
