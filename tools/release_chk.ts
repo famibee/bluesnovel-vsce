@@ -130,6 +130,7 @@ const A_NEED_FILE = [
 	// score.js は CteScore（SKYNovel.score）凍結中のため対象外（2026-10-22）
 	'views/folder.js', 'views/tmpwiz.js', 'views/toolbox.js',
 ];
+let cntErr = aErr.length;
 const aFpVsix = execFileSync('vsce', ['ls', '--no-dependencies'], {encoding: 'utf8'})
 	.split('\n').map(v=> v.trim()).filter(v=> v !== '');
 for (const fp of aFpVsix) {
@@ -141,7 +142,7 @@ for (const fp of aFpVsix) {
 for (const fp of A_NEED_FILE) {
 	if (! aFpVsix.includes(fp)) err(`vsix に必要なファイルが無い： ${fp}`);
 }
-ok(`${String(aFpVsix.length)} ファイル`);
+if (aErr.length === cntErr) ok(`${String(aFpVsix.length)} ファイル`);
 
 
 //MARK: 5. dist 検査（巨大バンドル・サプライチェーン攻撃指標）
@@ -167,6 +168,7 @@ const A_IOC: {reg: RegExp, why: string}[] = [
 	{reg: /trufflehog|shai-?hulud/i,
 		why: '既知のワームが使うツール名'},
 ];
+cntErr = aErr.length;
 for (const fn of readdirSync('dist')) {
 	if (! fn.endsWith('.js')) continue;
 
@@ -185,7 +187,7 @@ for (const fn of readdirSync('dist')) {
     自分のコードか依存のどちらかを特定し、正当だと確認できたら A_IOC を調整すること`);
 	}
 }
-ok(`巨大バンドルなし・攻撃指標${String(A_IOC.length)}種すべて不検出`);
+if (aErr.length === cntErr) ok(`巨大バンドルなし・攻撃指標${String(A_IOC.length)}種すべて不検出`);
 
 
 //MARK: 6. SHA256
