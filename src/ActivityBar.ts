@@ -20,8 +20,6 @@ import {copyFile, mkdirs, existsSync, move, outputJson, readFile, readJson, remo
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
 const AdmZip = require('adm-zip');
 
-const VER_NODE_REQ = '24.19.0';
-
 // テンプレートの取得元。進捗表示でユーザーに見せる
 const URL_TMP_ZIP = (nm: string)=> `https://github.com/famibee/${nm}/archive/main.zip`;
 
@@ -224,6 +222,10 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			this.#onDidChangeTreeData.fire(e.ti);
 		}
 
+		// 必要な版は package.json の engines.node（`>=24.19` の形）だけに書く
+		const verNodeReq = (<{engines: {node: string}}>this.ctx.extension.packageJSON)
+			.engines.node.replace(/^\D+/, '');
+
 		// npm の判定は node の判定結果を使う
 		const pNode = new Promise<void>(re=> exec('node -v', (e, stdout)=> {
 			if (e) {
@@ -236,8 +238,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 			const vNode = stdout.slice(1, -1);
 				// compare-versions だと windows10 で不具合になるので手作りに
-			if (verNum(vNode) < verNum(VER_NODE_REQ)) {
-				tiNode.description = `-- ${vNode} (${VER_NODE_REQ} 以上必須)`;
+			if (verNum(vNode) < verNum(verNodeReq)) {
+				tiNode.description = `-- ${vNode} (${verNodeReq} 以上必須)`;
 				tiNode.iconPath = oIcon('error');
 				this.#onDidChangeTreeData.fire(tiNode);
 				re();

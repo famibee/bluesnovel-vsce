@@ -10,7 +10,7 @@
 	"license": "MIT",
 	"engines": {
 		"vscode": "^1.146.0",
-		"node": ">=24.21"
+		"node": ">=24.19"
 	},
 	"categories": [
 		"Programming Languages",
