@@ -255,6 +255,13 @@ export class PrjCmn {
 		this.watchFile = true;
 	}
 
+	/** ファイル監視を止めて処理する（自分の書き換えに反応しないように） */
+	async muteWatch<T>(fnc: ()=> Promise<T>): Promise<T> {
+		this.watchFile = false;
+		try {return await fnc()}
+		finally {this.watchFile = true}
+	}
+
 
 	//MARK: デストラクタ
 	#disposed	= false;

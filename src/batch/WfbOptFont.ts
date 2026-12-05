@@ -113,25 +113,23 @@ export class WfbOptFont extends WatchFile {
 		// 旧フォントを削除する前に確認する（断られてもフォントは消えない）
 		if (minify && ! await ActivityBar.prepPyFontTools()) return false;
 
-		this.pc.watchFile = false;
-
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
-
-		const fin = async (ret: boolean)=> {
+		try {
+			return await this.pc.muteWatch(()=> this.#switchFont(minify));
+		}
+		finally {
 			o.mode = 'comp';
 			await this.pc.ps.cmd2Vue(o);
-
-			this.pc.watchFile = true;
-			return ret;
-		};
-
+		}
+	}
+	async	#switchFont(minify: boolean): Promise<boolean> {
 		if (! minify) {
 			const oFont = existsSync(this.#PATH_FONT_JSON)
 				? <T_H_FONTJSON>await readJson(this.#PATH_FONT_JSON, {encoding: 'utf8'})
 				: {};
 			await this.#proc(false, oFont);	// 実処理
-			return fin(true);
+			return true;
 		}
 
 		// フォント出現箇所から生成すべき最小限のフォント情報についてまとめる
@@ -157,7 +155,7 @@ export class WfbOptFont extends WatchFile {
 				: `デフォルトフォント【${aNm.join(', ')}】のフォントファイルが見つかりませんでした。`
 			}
 （フォントファイルは削除していません）`});
-			return fin(false);
+			return false;
 		}
 		const hDirectChr: {[nm: string]: Set<string>} = {};
 			// デフォルトフォントのうち、本文とは別に直接指定されている文字
@@ -185,7 +183,7 @@ export class WfbOptFont extends WatchFile {
 			// 非バッチ・内蔵化で不要になったが、処理ログとoff時に元通りにするため
 
 		await this.#proc(true, hFont, hDirectChr);	// 実処理（旧ファイルの削除は変換成功後）
-		return fin(true);
+		return true;
 	}
 	/**
 	 * デフォルトフォント名（&def_fonts に並べた全部）。
