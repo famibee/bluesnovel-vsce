@@ -304,7 +304,8 @@ $(info)	$(warning)	$(symbol-event) $(globe)	https://microsoft.github.io/vscode-c
 		const urlList = await dti.asString();
 		if (tkn.isCancellationRequested) return null;
 		const aUri: Uri[] = [];
-		for (const res of urlList.split('\n')) {
+		for (const res of urlList.split(/\r?\n/)) {
+			if (! res || res.startsWith('#')) continue;	// 空行とコメント行
 			try { aUri.push(Uri.parse(res)); } catch {/* noop */}
 		}
 		if (aUri.length === 0) return null;
