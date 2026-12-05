@@ -271,7 +271,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				return;
 			}
 
-			const vNode = stdout.slice(1, -1);
+			const vNode = stdout.trim().replace(/^v/, '');
 				// compare-versions だと windows10 で不具合になるので手作りに
 			if (verNum(vNode) < verNum(verNodeReq)) {
 				tiNode.description = `-- ${vNode} (${verNodeReq} 以上必須)`;
