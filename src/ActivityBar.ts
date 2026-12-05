@@ -198,7 +198,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		.catch((e: unknown)=> console.error('fn:ActivityBar.ts constructor %o', e))
 	}
 
-	#dispose() {if (this.#wp) this.#wp.dispose()}
+	#dispose() {this.#wpEnv?.dispose(); this.#wpTmp?.dispose()}
 
 	/**
 	 * npm を使う操作の前に呼ぶ。使えない時のボタンは灰色（package.json の
@@ -658,40 +658,41 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 	}
 
 	//MARK: 環境確認パネル
-	#wp: WebviewPanel | null = null;
+	#wpEnv	: WebviewPanel | null = null;
+	#wpTmp	: WebviewPanel | null = null;
 	#openEnvInfo() {
 		const column = window.activeTextEditor?.viewColumn;
-		if (this.#wp) {this.#wp.reveal(column); return;}
+		if (this.#wpEnv) {this.#wpEnv.reveal(column); return;}
 
 		const path_doc = this.ctx.extensionPath +'/views';
 		const uf_path_doc = Uri.file(path_doc);
-		this.#wp = window.createWebviewPanel('SKYNovel-envinfo', '開発環境準備', column ?? ViewColumn.One, {
+		this.#wpEnv = window.createWebviewPanel('SKYNovel-envinfo', '開発環境準備', column ?? ViewColumn.One, {
 			enableScripts: false,
 			localResourceRoots: [uf_path_doc],
 		});
-		this.#wp.onDidDispose(()=> {this.#wp = null});	// 閉じられたとき
+		this.#wpEnv.onDidDispose(()=> {this.#wpEnv = null});	// 閉じられたとき
 
 		readFile(path_doc +'/envinfo.htm', 'utf-8', (e, inp)=> {
 			if (e) throw e;
-			if (! this.#wp) return;
+			if (! this.#wpEnv) return;
 
-			const wv = this.#wp.webview;
-			this.#wp.webview.html = repWvUri(inp, wv, uf_path_doc);
+			const wv = this.#wpEnv.webview;
+			this.#wpEnv.webview.html = repWvUri(inp, wv, uf_path_doc);
 		});
 	}
 
 	//MARK: テンプレ選択パネル
 	#openTempWizard() {
 		const column = window.activeTextEditor?.viewColumn;
-		if (this.#wp) {this.#wp.reveal(column); return;}
+		if (this.#wpTmp) {this.#wpTmp.reveal(column); return;}
 
 		const path_doc = this.ctx.extensionPath +'/views';
 		const uf_path_doc = Uri.file(path_doc);
-		const wp = this.#wp = window.createWebviewPanel('SKYNovel-tmpwiz', 'テンプレートから始める', column ?? ViewColumn.One, {
+		const wp = this.#wpTmp = window.createWebviewPanel('SKYNovel-tmpwiz', 'テンプレートから始める', column ?? ViewColumn.One, {
 			enableScripts: true,
 			localResourceRoots: [uf_path_doc],
 		});
-		wp.onDidDispose(()=> {this.#wp = null});	// 閉じられたとき
+		wp.onDidDispose(()=> {this.#wpTmp = null});	// 閉じられたとき
 
 		wp.webview.onDidReceiveMessage((m: T_TMPWIZ)=> {
 //console.log(`fn:ActivityBar.ts line:198 common m:%o`, m);
@@ -749,10 +750,10 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 
 		readFile(path_doc +'/tmpwiz.htm', 'utf-8', (e, inp)=> {
 			if (e) throw e;
-			if (! this.#wp) return;
+			if (! this.#wpTmp) return;
 
-			const wv = this.#wp.webview;
-			this.#wp.webview.html = repWvUri(inp, wv, uf_path_doc);
+			const wv = this.#wpTmp.webview;
+			this.#wpTmp.webview.html = repWvUri(inp, wv, uf_path_doc);
 		});
 	}
 		#canTempWizard	= false;
