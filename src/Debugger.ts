@@ -49,9 +49,7 @@ export class Debugger extends EventEmitter {
 		const pathWs = debug.activeDebugSession?.workspaceFolder?.uri.fsPath;
 		if (! pathWs) return;
 
-		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-		const dbg = Debugger.#hcurPrj2Dbg[Debugger.#key(normFp(pathWs))]!;
-		dbg.send2SN(type, o);
+		Debugger.#hcurPrj2Dbg[Debugger.#key(normFp(pathWs))]?.send2SN(type, o);
 	}
 
 	attach(args: DebugConfiguration) {	// セッションごとに呼ばれる
@@ -90,8 +88,7 @@ export class Debugger extends EventEmitter {
 					: Buffer.from(data);
 				const [type, o] = <[string, any]>JSON.parse(buf.toString('utf8'));
 //console.log(`fn:Debugger.ts 新RSV sn -> dbgs type:${type} o:${JSON.stringify(o)}`);
-				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-				if (! this.#hProcSnRes[type]!(type, o)) return;
+				if (! this.#hProcSnRes[type]?.(type, o)) return;
 				this.#hProcSnRes[type] = ()=> false;
 			});
 
@@ -321,10 +318,9 @@ export class Debugger extends EventEmitter {
 		const sl = this.#hScriptLines[fn]!;
 		const len_sl = sl.length;
 		for (const v of aBp) {
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			while (sl[v.ln -1]!.replace(/;.*$/, '').trim() === '') {
-				if (v.ln++ === len_sl) {v.verified = false; break;}
-			}
+			// 空行やコメントだけの行なら、次の行へずらす
+			while (v.ln <= len_sl && (sl[v.ln -1] ?? '').replace(/;.*$/, '').trim() === '') ++v.ln;
+			if (v.ln > len_sl) v.verified = false;
 			o[v.ln] = v;
 			this.#sendEvent2Adpt('breakpointValidated', v);
 		}
@@ -334,9 +330,7 @@ export class Debugger extends EventEmitter {
 		return aBp;
 	}
 	#hScriptLines: {[fn: string]: string[]}	= {};
-	#loadSource(fn: string) {
-		if (fn in this.#hScriptLines) return;
-
+	#loadSource(fn: string) {	// 編集されているので毎回読む
 		this.#hScriptLines[fn] = readFileSync(fn).toString().split('\n');
 	}
 
