@@ -108,7 +108,7 @@ export class Project {
 			this.emPrjTD.fire(ti);
 		}	// 値を戻してボタン表示
 		else for (const ti of this.#aTiFlat) {
-			// eslint-disable-next-line @typescript-eslint/restrict-plus-operands
+			if (! ti.contextValue) continue;	// 隠している行はそのまま
 			ti.contextValue += ' ';
 			this.emPrjTD.fire(ti);
 		}	// 値を壊してボタン消去
@@ -779,35 +779,31 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 
 	//MARK: ボタンの処理
-	// ⚠️ 配列の添字は aTiFlat（eDevTreeView＋Pack配下6個）の並びと一致させること。
-	// SwitchEngine 追加（2026-11-11）で Pack 以外が7個・全体13個になった
+	// ⚠️ 配列の添字は aTiFlat の並びと一致させること。
+	// eDevTreeView の Pack より前の7行に、Pack配下7行が続く（全14個）
+	static	readonly	#aNOP		: BtnEnable[]	= Array<BtnEnable>(14).fill('');
+	static	readonly	#aALL_OFF	: BtnEnable[]	= Array<BtnEnable>(14).fill('_off');
 	readonly	#hPush2BtnEnable = new Map<PrjBtnName, BtnEnable[]>([
-		['Crypto',		['','','','','','','','','','','','','']],
-		['SwitchEngine',	['_off', '_off', '_off', '_off', '', '_off', '_off',
-						'_off', '_off', '_off', '_off', '_off', '_off']],
-		['TaskWeb',		['_off', '_off', '', '_off', '_off', 'Stop', '_off',
-						'_off', '_off', '_off', '_off', '_off', '_off']],
-		['TaskWebDbg',	['_off', '_off', '', '_off', '_off', 'Stop', '_off',
-						'_off', '_off', '_off', '_off', '_off', '_off']],
-		['TaskWebStop',	['','','','','','','','','','','','','']],
-	//	['TaskApp',		['_off', '_off', '', '_off', '_off', '_off', 'Stop',
-	//						'_off', '_off', '_off', '_off', '_off', '_off']],
-	//	['TaskAppDbg',	['_off', '_off', '', '_off', '_off', '_off', 'Stop',
-	//						'_off', '_off', '_off', '_off', '_off', '_off']],
+		['Crypto',		Project.#aNOP],
+		['SwitchEngine',	Project.#aALL_OFF.with(4, '')],
+		['TaskWeb',		Project.#aALL_OFF.with(2, '').with(5, 'Stop')],
+		['TaskWebDbg',	Project.#aALL_OFF.with(2, '').with(5, 'Stop')],
+		['TaskWebStop',	Project.#aNOP],
+	//	['TaskApp',		Project.#aALL_OFF.with(2, '').with(6, 'Stop')],
+	//	['TaskAppDbg',	Project.#aALL_OFF.with(2, '').with(6, 'Stop')],
 			// NOTE: Stop 実装方法策定中につき無効化中
-		['TaskAppDbgStop', ['','','','','','','','','','','','','']],
+		['TaskAppDbgStop',	Project.#aNOP],
 	]);
 	async #onBtn(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG) {
 		// 停止は npm を使わないので、環境確認の結果に関わらず受け付ける
 		if (! btn_nm.endsWith('Stop') && ! ActivityBar.chkNpm()) return;
 
 		// 値を壊してボタン消去など
-		const aBtnEnable = this.#hPush2BtnEnable.get(btn_nm)
-		?? ['_off', '_off', '_off', '_off', '_off', '_off',
-			'_off', '_off', '_off', '_off', '_off', '_off', '_off'];
+		const aBtnEnable = this.#hPush2BtnEnable.get(btn_nm) ?? Project.#aALL_OFF;
 		this.#aTiFlat.forEach((ti, i)=> {
-			// eslint-disable-next-line @typescript-eslint/restrict-plus-operands, @typescript-eslint/no-non-null-assertion
-			ti.contextValue += aBtnEnable[i]!;
+			if (! ti.contextValue) return;	// 隠している行はそのまま
+
+			ti.contextValue += aBtnEnable[i] ?? '';
 			this.emPrjTD.fire(ti);
 		});
 
