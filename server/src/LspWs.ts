@@ -1228,7 +1228,6 @@ ${
 	#hFn2JumpSnippet	: {[fn: string]: string}	= {};
 	#prepareSnippet() {
 		// this.#hK2Snpに key追加・更新するメソッド。既存 key はノータッチ
-		let eq = true;
 		for (const [key, set] of Object.entries(this.#hKey2KW)) {
 			const str = `|${
 				[...set.values()].sort().join('\n')
@@ -1238,15 +1237,11 @@ ${
 				.replaceAll(/[\\|,]/g, '\\$&')
 				.replaceAll('\n', ',')
 			}|`;
-			if (this.#hK2Snp[key] !== str) {
-				eq = false;
-			//	this.#cteScore.updWords(key, set);	// NOTE: Score
-					// この中は参照渡しとReq/Res型なので、更新確認は別にいらない
-			}
+		//	if (this.#hK2Snp[key] !== str) this.#cteScore.updWords(key, set);	// NOTE: Score
+				// この中は参照渡しとReq/Res型なので、更新確認は別にいらない
 			this.#hK2Snp[key] = str === '||' ?`:${key}` :str;
 		}
-		if (eq) return;	// 以降の不要処理を防ぐが、オーバースペックかも
-
+		// マクロの説明やプラグインの変化はキーワードに現れないので、一覧は毎回作る
 		this.#aCITagMacro = [
 			// static なので全ワークスペース共有。BlueSNovel はリンク先が違うので
 			// 元の要素を書き換えず、複製して差し替える
@@ -1323,7 +1318,7 @@ ${
 		const aUse = this.#hDoc2TagMacUse[pp];
 		if (! aUse) return undefined;
 
-		const {position: p, context} = prm;
+		const {position: p} = prm;
 		const u = aUse.find(u=> this.#contains(u.rng, p));
 		if (! u) return undefined;
 		const md = this.#hDefMacro[u.nm] ?? this.#hMd[u.nm];
@@ -1331,7 +1326,7 @@ ${
 
 		const retSh: SignatureHelp = {signatures: []};
 		const {param} = md;
-		if (! context?.isRetrigger) {
+		{
 			const ad = this.#hArgDesc[u.nm];
 			if (! ad) {
 				console.error(`fn:LspWs.ts hArgDesc[${u.nm}] 定義なし`);
@@ -1453,8 +1448,8 @@ ${
 
 		return aDiag.map(di=> {
 			// 警告範囲のテキスト、つまり大文字のみで構成された単語を取得
-			const rng = di.range;
-			--rng.start.character;
+			const {start, end} = di.range;
+			const rng = Range.create(start.line, start.character -1, end.line, end.character);
 			const sOrg = d.getText(rng);
 			// コードアクションを生成
 			const act = CodeAction.create(
@@ -1933,7 +1928,7 @@ WorkspaceEdit
 			const {snippet_ext} = hPrm;
 			if (snippet_ext) {
 				const i = H_SPAE2IDX[snippet_ext.val];
-				if (i) aaSnipAdd[i]?.push(mac_nm);
+				if (i !== undefined) aaSnipAdd[i]?.push(mac_nm);
 			}
 		}
 		this.#hArgDesc = {...LspWs.#hTagArgDesc, ...hMacArgDesc};
@@ -1972,7 +1967,7 @@ WorkspaceEdit
 			aExt2Snip: aaExt2Snip.map(([spae, snip], i)=> [
 				spae,
 				snip
-				.replace('[${1|', `$&${(aaSnipAdd[i] ?? []).sort().reverse().join(',')},`)
+				.replace('[${1|', m=> m + (aaSnipAdd[i] ?? []).sort().reverse().map(nm=> nm +',').join(''))
 				.replaceAll(/{{([^}]+)}}/g, (_, key: string)=> this.#hK2Snp[key] ?? '')
 			]),
 
