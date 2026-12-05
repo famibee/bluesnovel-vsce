@@ -43,6 +43,8 @@ export class TreeDPDoc implements TreeDataProvider<TreeItem> {
 		]},
 	];
 	readonly	#aTiRoot: TreeItem[];
+	// 項目とコマンドは一度だけ作る（同じ ID のコマンドは二重に登録できない）
+	readonly	#mTi2Children	= new Map<TreeItem, TreeItem[]>;
 
 	constructor(private readonly ctx: ExtensionContext) {
 		this.#aTiRoot = this.#generate('doc', this.#aTreeTmp);
@@ -56,6 +58,7 @@ export class TreeDPDoc implements TreeDataProvider<TreeItem> {
 			if (o.children) {
 				t.iconPath = ThemeIcon.Folder;
 				t.collapsibleState = TreeItemCollapsibleState.Collapsed;
+				this.#mTi2Children.set(t, this.#generate(id, o.children));
 			}
 			else t.iconPath = o.icon ?oIcon(o.icon) :ThemeIcon.File;
 
@@ -70,9 +73,6 @@ export class TreeDPDoc implements TreeDataProvider<TreeItem> {
 
 	readonly getTreeItem = (t: TreeItem)=> t;
 	getChildren(t?: TreeItem): TreeItem[] {	// 下に子が居ると何度も呼ばれる
-		if (! t) return this.#aTiRoot;
-		const aTi = this.#aTreeTmp.find(v=> v.label === t.label);
-		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-		return aTi?.children ?this.#generate(t.contextValue!, aTi.children) :[];
+		return t ?this.#mTi2Children.get(t) ?? [] :this.#aTiRoot;
 	}
 }
