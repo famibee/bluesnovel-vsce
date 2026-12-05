@@ -2020,6 +2020,8 @@ WorkspaceEdit
 
 	#hFn2label		: {[fn: string]: TH_FN2LBLRNG}	= {};	// ラベル存在チェック用
 	#hPp2JoinLabel	: {[pp: PROJECT_PATH]: string}	= {};	// ラベル名結合文字列
+	#hPp2aLabel		: {[pp: PROJECT_PATH]: string[]}	= {};	// そのファイルが定義したラベル
+	#hFn2sFpJump	: {[fn: string]: Set<FULL_PATH>}	= {};	// ジャンプ先fn -> ジャンプ元
 		// ジャンプ先変更チェック用。無名以外のラベル名を結合
 
 	#hDoc2InlayHint	: {[pp: PROJECT_PATH]: InlayHint[]}	= {};
@@ -2056,6 +2058,8 @@ WorkspaceEdit
 
 		this.#hFn2label = {};
 		this.#hPp2JoinLabel = {};
+		this.#hPp2aLabel = {};
+		this.#hFn2sFpJump = {};
 
 		this.#hDoc2InlayHint = {};
 
@@ -2163,10 +2167,12 @@ WorkspaceEdit
 		const fn = getFn(pp);
 		(this.#hT2Pp2Kw.ジャンプ先[pp] ??= new Set()).add(`fn=${fn}`);
 
-		const sJumpFn = new Set<string>;	// ジャンプ元から先(fn)への関連
 		let sJoinLabel = '';	// ラベル変更検知用、jump情報・ラベル名結合文字列
 								// [jump]タグなどの順番が変わっただけでも変更扱いで
-		this.#hFn2label[fn] ??= {};
+		const hLbl = this.#hFn2label[fn] ??= {};
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+		for (const lbl of this.#hPp2aLabel[pp] ?? []) delete hLbl[lbl];
+		const aLabel: string[] = this.#hPp2aLabel[pp] = [];
 
 		const aDsOutline: DocumentSymbol[] = this.#hSn2aDsOutline[pp] = [];
 
@@ -2238,6 +2244,7 @@ WorkspaceEdit
 				sJoinLabel += token;	// まぁ区切りなくていいか。*あるし
 				this.#chkDupDiag(aDi, 'ラベル重複', lbl, fp, rng);
 				(this.#hFn2label[fn] ??= {})[lbl] = rng;
+				aLabel.push(lbl);
 				return;
 			}
 			if (uc !== 91) {	// 文字表示
@@ -2305,7 +2312,7 @@ WorkspaceEdit
 
 			// 引数検査（マクロ＋タグ）
 			const hRng = this.#alzTagArg.parseinDetail(token, use_nm.length, pBefore.line, pBefore.character);
-			this.#aEndingJob.push(()=> this.#chkTagMacArg(fp, aDi, setUri2Links, use_nm, sJumpFn, hArg, hRng));
+			this.#aEndingJob.push(()=> this.#chkTagMacArg(fp, aDi, setUri2Links, use_nm, hArg, hRng));
 
 			if (use_nm in LspWs.#hTag) {this.#hTagProc[use_nm]?.({
 				hArg, uri: fp, pp, token, rng: rngp1, aDi, pBefore, p, rng_nm, aDsOutline, hRng, f2s,
@@ -2328,13 +2335,16 @@ WorkspaceEdit
 		}
 
 		if (this.#hPp2JoinLabel[pp] !== sJoinLabel) {
-			if (sJumpFn.has(fn)) this.#sFpNeedScan.add(<FULL_PATH>(this.#PATH_PRJ + fn));
+			// ラベルが変わったら、ここへジャンプするファイルも検査し直す
+			for (const f of this.#hFn2sFpJump[fn] ?? []) {
+				if (f !== fp) this.#sFpNeedScan.add(f);
+			}
 			this.#hPp2JoinLabel[pp] = sJoinLabel;
 		}
 
 //		if (isUpdScore && path.endsWith('.ssn')) this.#cteScore.updScore(path, this.curPrj, a);		// NOTE: Score
 	}
-		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], setUri2Links: Set<string>, use_nm: string, sJumpFn: Set<string>, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
+		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], setUri2Links: Set<string>, use_nm: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
 			const param = this.#hDefMacro[use_nm]?.param ?? this.#hMd[use_nm]?.param;
 			if (! param) return;
 
@@ -2347,7 +2357,7 @@ WorkspaceEdit
 					if (! this.#chkLiteral(argFn)) continue;
 					// 変数・文字列操作系ならチェック不能
 					if (this.#hKey2KW.スクリプトファイル名.has(argFn)) {
-						sJumpFn.add(argFn);
+						(this.#hFn2sFpJump[argFn] ??= new Set).add(fp);
 
 						if (this.#chkLiteral4lbl(argLbl) && ! this.#hFn2label[argFn]?.[argLbl]) {
 							// 変数・文字列操作系ならチェック不能
