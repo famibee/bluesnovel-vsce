@@ -382,11 +382,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	 * pyftsubset の実行コマンド。
 	 * pip install --user のスクリプトは %APPDATA%\Python\PythonXX\Scripts に入るが、
 	 * ここは PATH に無いことが多い。environmentVariableCollection での PATH 追加は
-	 * VSCode のターミナルにしか効かず、拡張機能からの exec() には効かないので、
+	 * VSCode のターミナルにしか効かず、拡張機能からの execFile() には効かないので、
 	 * 場所が分かっている場合はフルパスで実行する
 	 */
 	static get cmdPyftsubset() {return this.#pathPyScripts
-		? `"${this.#pathPyScripts}\\pyftsubset"`
+		? `${this.#pathPyScripts}\\pyftsubset`
 		: 'pyftsubset'}
 
 	//MARK: フォント最適化に必要な Python パッケージの導入

@@ -16,7 +16,7 @@ import {WatchFile} from './WatchFile';
 import {basename, extname} from 'node:path';
 import {userInfo} from 'node:os';
 import {stat} from 'node:fs/promises';
-import {exec} from 'node:child_process';
+import {execFile} from 'node:child_process';
 import {copy, existsSync, outputFile, outputFileSync, outputJson, readFileSync, readJson, removeSync} from 'fs-extra';
 import {window, ProgressLocation, type Progress, CancellationToken} from 'vscode';
 
@@ -273,12 +273,13 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 			await outputFile(fnTmp, str, {encoding: 'utf8'});
 				// views/vue/StgPkg.vue のボタンから開けるログ
 
-			await new Promise<void>((re, rj)=> exec(`${ActivityBar.cmdPyftsubset} "${ssf.inp}" --text-file="${fnTmp}" --layout-features="*" --flavor=woff2 --output-file="${ssf.out}" --verbose`, (e, _stdout, stderr)=> {
-				// --layout-features は "*" と二重引用符で囲む。'*' だと Windows の
-				// cmd.exe は引用符を外さず、pyftsubset に 【'*'】 が渡ってエラーになる
+			// シェルを介さない（フォント名などの記号を、シェルに解釈させない）
+			await new Promise<void>((re, rj)=> execFile(ActivityBar.cmdPyftsubset, [
+				ssf.inp, `--text-file=${fnTmp}`, '--layout-features=*', '--flavor=woff2', `--output-file=${ssf.out}`, '--verbose',
+			], {maxBuffer: 64 *1024 *1024}, (e, _stdout, stderr)=> {
 				if (e) {
 					const m = `${nm} 出力エラー：`+ e.message.replace(/--text-file=[^\n]+/, '...')
-					+ (e.code === 127 || e.code === 9009
+					+ (e.code === 'ENOENT'
 						? '\npyftsubset が見つかりません。Python の Scripts フォルダに PATH が通っているか確認して下さい'
 						: '');
 					console.error(m);
