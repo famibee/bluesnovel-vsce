@@ -80,7 +80,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 	const bIconPng = await readFile(fnIcon);
 	await mkdirs(PATH_WORKSPACE +'build/icon/');
 
-	await Promise.allSettled([
+	const aRes = await Promise.allSettled([
 		(async ()=> {
 			const fn = PATH_WORKSPACE +'build/icon/icon.icns';
 			const b = createICNS(bIconPng, BILINEAR, 0);
@@ -94,6 +94,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 		// 「このアプリについて」用
 		copy(fnIcon, PATH_WORKSPACE +`doc/${ order.is_new_tmp ?'' :'app/' }icon.png`),
 	]);
+	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
 
 	log_exit('終了しました');
 

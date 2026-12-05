@@ -14,13 +14,13 @@ import * as T_PSD from 'psd';
 import PSD from 'psd.js';
 
 import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {remove, outputFile, ensureFile, writeJson} from 'fs-extra/esm';
 
 
 export class BatPsdFace {
 	readonly	#PATH_BJ;
-
-	readonly	#PATH_TMP = mkdtempSync('/tmp/SKYNovel_PsdFace-');
 
 
 	constructor(private readonly pc: PrjCmn) {
@@ -28,7 +28,18 @@ export class BatPsdFace {
 	}
 
 	//MARK: バッチ処理
-	async go(src: string) {
+	// 指示ファイル（#PATH_BJ）を共有するので、一つずつ処理する
+	#last	: Promise<void>	= Promise.resolve();
+	go(src: string): Promise<void> {
+		const p = this.#last.then(async ()=> {
+			const pathTmp = mkdtempSync(join(tmpdir(), 'SKYNovel_PsdFace-'));
+			try {await this.#go(src, pathTmp)}
+			finally {await remove(pathTmp)}
+		});
+		this.#last = p.catch(()=> { /* 失敗は呼び出し元へ。次の処理は続ける */ });
+		return p;
+	}
+	async #go(src: string, pathTmp: string) {
 		const oBJ: T_BJ_Psd2Layer = {
 			aOrder: [],
 			err: '',
@@ -70,7 +81,7 @@ export class BatPsdFace {
 				if (nm !== '') out += ';#ED FACE_FOLDER /\n';
 				nm = '';
 			}
-			out += this.#genPsd2Layer(hn + nm, nc, idxLast <= i, width, height, aP, oBJ);
+			out += this.#genPsd2Layer(hn + nm, nc, idxLast <= i, width, height, aP, oBJ, pathTmp);
 		});
 
 		out += `
@@ -86,11 +97,8 @@ export class BatPsdFace {
 
 		await writeJson(this.#PATH_BJ, oBJ, {encoding: 'utf8'});
 		await this.pc.exeBatch('cnv_psd_face', '');
-
-
-		await remove(this.#PATH_TMP);
 	}
-	#genPsd2Layer(fld: string, {name, left, top, width, height, layer}: T_PSD.Node.Layer, is_canvas_size: boolean, cvsW: number, cvsH: number, aP: Promise<void>[], oLog: T_BJ_Psd2Layer) {
+	#genPsd2Layer(fld: string, {name, left, top, width, height, layer}: T_PSD.Node.Layer, is_canvas_size: boolean, cvsW: number, cvsH: number, aP: Promise<void>[], oLog: T_BJ_Psd2Layer, pathTmp: string) {
 		const fn = fld +'_'+ name.replaceAll(this.#REG_NG_PSD_LAYNM, '#');	// ファイル名的にアカン文字を置換
 		const pp_out = `face/${fn}.png`;
 		const path_out = this.pc.PATH_PRJ + pp_out;
@@ -112,7 +120,7 @@ export class BatPsdFace {
 		}
 
 		// tmp に出力 -> キャンバス拡大してprj下へ
-		const fp_tmp = <FULL_PATH>`${this.#PATH_TMP}/${fn}.png`;
+		const fp_tmp = <FULL_PATH>`${pathTmp}/${fn}.png`;
 		const right = cvsW -left -width;
 		const bottom= cvsH -top -height;
 		if (left < 0 || right < 0 || top < 0 || bottom < 0) {

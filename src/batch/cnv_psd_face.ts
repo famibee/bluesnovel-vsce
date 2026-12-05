@@ -36,11 +36,12 @@ readJson(fnBJ, {encoding: 'utf8'})
 		exit(mes, exit_code);
 	}
 
-	await Promise.allSettled(oBJ.aOrder.map(({fp_tmp, extend, pp_out})=>
+	const aRes = await Promise.allSettled(oBJ.aOrder.map(({fp_tmp, extend, pp_out})=>
 		sharp(fp_tmp)
 		.extend(extend)
 		.toFile(PATH_PRJ + pp_out)
 	));
+	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
 
 	log_exit('終了しました');
 
