@@ -1109,9 +1109,11 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 		// 古い（暗号化ファイル名）更新ファイルを削除
 		const REG_OLD_SAMEKEY = new RegExp('^'+ key +'-');
+		const aDel: Promise<void>[] = [];
 		foldProc(pathUpd, (fp, nm)=> {
-			if (REG_OLD_SAMEKEY.test(nm)) void remove(fp);
+			if (REG_OLD_SAMEKEY.test(nm)) aDel.push(remove(fp));
 		}, ()=> { /* empty */ });
+		await Promise.all(aDel);
 
 		// （暗号化ファイル名）更新ファイルをコピー
 		await copy(pathPkg +'/'+ path, pathUpd +'/'+ key +'-'+ cn);
