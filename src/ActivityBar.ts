@@ -20,7 +20,7 @@ import {copyFile, mkdirs, existsSync, move, outputJson, readFile, readJson, remo
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
 const AdmZip = require('adm-zip');
 
-const nNodeReqVer = 24_019_000;
+const VER_NODE_REQ = '24.19.0';
 
 // テンプレートの取得元。進捗表示でユーザーに見せる
 const URL_TMP_ZIP = (nm: string)=> `https://github.com/famibee/${nm}/archive/main.zip`;
@@ -194,6 +194,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 			await this.#workSps.start();
 			await Promise.allSettled([pEnv, pDoc, pTb]);
+			// node / npm が使えない時は、押しても何も起きないボタンを出さない
+			if (! ActivityBar.getReady('NPM')) this.#workSps.enableBtn(false);
 			traceMs('起動.環境確認まで.ms', performance.now() - T_BOOT);
 		})
 		.catch((e: unknown)=> console.error('fn:ActivityBar.ts constructor %o', e))
@@ -201,9 +203,14 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 	#dispose() {if (this.#wp) this.#wp.dispose()}
 
+	/** 環境確認の結果、node / npm が使えないと分かった（確認前・確認中は false） */
+	get isEnvNg() {return this.#isEnvNg}
+	#isEnvNg = false;
+
 	//MARK: 環境確認
 	// ここでは「検出」のみ行う。ユーザー環境へのインストールはしない
 	async #chkEnv(again = false): Promise<boolean> {
+		this.#isEnvNg = false;
 		const tiNode = ActivityBar.#hEnv.NODE.ti;
 		const tiNpm = ActivityBar.#hEnv.NPM.ti;
 		const tiBun = ActivityBar.#hEnv.BUN.ti;
@@ -216,6 +223,32 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			e.ti.iconPath = oIcon(e.icon);
 			this.#onDidChangeTreeData.fire(e.ti);
 		}
+
+		// npm の判定は node の判定結果を使う
+		const pNode = new Promise<void>(re=> exec('node -v', (e, stdout)=> {
+			if (e) {
+				tiNode.description = '-- 見つかりません';
+				tiNode.iconPath = oIcon('error');
+				this.#onDidChangeTreeData.fire(tiNode);
+				re();
+				return;
+			}
+
+			const vNode = stdout.slice(1, -1);
+				// compare-versions だと windows10 で不具合になるので手作りに
+			if (verNum(vNode) < verNum(VER_NODE_REQ)) {
+				tiNode.description = `-- ${vNode} (${VER_NODE_REQ} 以上必須)`;
+				tiNode.iconPath = oIcon('error');
+				this.#onDidChangeTreeData.fire(tiNode);
+				re();
+				return;
+			}
+			ActivityBar.#hEnv.NODE.ready = true;
+			tiNode.description = `-- ${vNode}`;
+			tiNode.iconPath = oIcon('node-js-brands');
+			this.#onDidChangeTreeData.fire(tiNode);
+			re();
+		}));
 
 		await Promise.allSettled([
 			new Promise<void>(re=> exec('pip list', (e, stdout)=> {
@@ -240,55 +273,25 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				this.#onReadyPyFontTools();
 				re();
 			})),
-			new Promise<void>(re=> exec('node -v', (e, stdout)=> {
-				if (e) {
-					tiNode.description = '-- 見つかりません';
-					tiNode.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiNode);
-
+			pNode,
+			new Promise<void>(re=> exec('npm -v', (e, stdout)=> void pNode.then(()=> {
+				// NPM.ready がタスク実行の可否になるので、node が使えなければ立てない
+				if (! ActivityBar.#hEnv.NODE.ready) {
 					tiNpm.description = '-- （割愛）';
 					tiNpm.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiNpm);
-					re();
-					return;
 				}
-
-				const vNode = stdout.slice(1, -1);
-				const splVNode = vNode.split('.');
-				const nVNode = Number(splVNode[0]) *1_000_000
-					+Number(splVNode[1]) *1_000 +Number(splVNode[2]);
-					// compare-versions だと windows10 で不具合になるので手作りに
-				if (nVNode < nNodeReqVer) {
-					tiNode.description = `-- ${vNode} (${(nNodeReqVer / 1_000_000).toFixed(3)}.0 以上必須)`;
-					tiNode.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiNode);
-
-					tiNpm.description = '-- （割愛）';
-					tiNpm.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiNpm);
-					re();
-					return;
-				}
-				ActivityBar.#hEnv.NODE.ready = true;
-				tiNode.description = `-- ${vNode}`;
-				tiNode.iconPath = oIcon('node-js-brands');
-				this.#onDidChangeTreeData.fire(tiNode);
-				re();
-			})),
-			new Promise<void>(re=> exec('npm -v', (e, stdout)=> {
-				if (e) {
+				else if (e) {
 					tiNpm.description = '-- 見つかりません';
 					tiNpm.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiNpm);
-					re();
-					return;
 				}
-				ActivityBar.#hEnv.NPM.ready = true;
-				tiNpm.description = `-- ${stdout.trimEnd()}`;
-				tiNpm.iconPath = oIcon('npm-brands');
+				else {
+					ActivityBar.#hEnv.NPM.ready = true;
+					tiNpm.description = `-- ${stdout.trimEnd()}`;
+					tiNpm.iconPath = oIcon('npm-brands');
+				}
 				this.#onDidChangeTreeData.fire(tiNpm);
 				re();
-			})),
+			}))),
 			// bun の有無は WorkSpaces.start() も待つので、結果を共有して二重に
 			// exec しない（again=true で再確認）
 			chkBun(again).then(({ok, ver})=> {
@@ -304,7 +307,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				this.#onDidChangeTreeData.fire(tiBun);
 			}),
 		]);
-		return true;
+		this.#isEnvNg = ! ActivityBar.#hEnv.NPM.ready;
+		return ActivityBar.#hEnv.NPM.ready;
 	}
 
 	// fonttools / brotli が揃っている場合の処理

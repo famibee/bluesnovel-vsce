@@ -507,12 +507,16 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 		|| ! existsSync(pathWs +'/doc/prj/prj.json')) return;
 
 		this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, this.#hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
+		// 環境確認の後に追加されたフォルダも、node / npm が使えなければボタンを出さない
+		if (this.actBar.isEnvNg) this.#mPrj.get(pathWs)?.enableBtn(false);
 	}
 
 	#hOnEndTask = new Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>([]);
 
 	getTreeItem = (t: TreeItem)=> t;
-	getChildren = (t?: TreeItem)=> t ?(<PrjTreeItem>t).children :this.#aTiRoot;
+	getChildren = (t?: TreeItem)=> t
+		?(<PrjTreeItem>t).children.filter(c=> ! (<PrjTreeItem>c).cfg.hide)	// 隠す項目は空行も出さない
+		:this.#aTiRoot;
 
 	/**
 	 * 統合テストから観測するための入口（src/extension.ts の activate() 戻り値経由）。

@@ -79,14 +79,11 @@ export class PrjTreeItem extends TreeItem {
 		is_new_tmp	: boolean,
 		is_blues	: boolean,
 	): PrjTreeItem {
-		const bld = `npm i -D electron-builder@26.0.15 ${statBreak} npm run webpack:pro ${statBreak} npx electron-builder`;
-
-		// const bld = `npm i -D electron-builder@26.0.15 ${statBreak} npm run webpack:pro ${statBreak} export PYTHON_PATH="/usr/bin/python3" ${statBreak} alias python="python3" ${statBreak} npx electron-builder`;
-			// 26.0.15だと、下の【GitHub Personal Access Token is not set】も出ない
-		// const bld = `export PYTHON_PATH="/usr/bin/python3" ${statBreak} alias python="python3" ${statBreak} npx electron-builder`;
-			// FileNotFoundError: [Errno 2] No such file or directory: 'build/include/readme.txt'
-			// 【build/include/readme.txt】部分を消すと
-			//  ⨯ GitHub Personal Access Token is not set, neither programmatically, nor using env "GH_TOKEN"
+		const bld = `npm i -D "electron-builder@^26.18.0" ${statBreak} npm run webpack:pro ${statBreak} npx electron-builder --publish never`;
+			// 過去のビルドで 26.0.15 固定になったプロジェクトを引き上げる。下限まで指定するのは、
+			// bun はロック済みの版が範囲を満たすと再解決しないため（`@26` では上がらない）。
+			// 引用符は Windows の cmd.exe で `^` が消えないように。
+			// --publish never … 手元で生成するだけ。GH_TOKEN を要求する公開処理に入らせない
 
 		const cfg: TREEITEM_CFG = {
 			cmd		: '',
@@ -122,7 +119,8 @@ export class PrjTreeItem extends TreeItem {
 					{cmd: 'PackWin',	icon: 'windows',	label: 'Windows exe x64', npm: `${bld} -w --x64`},
 					//	-w --x64 --ia32`},
 							// 一パッケージに統合型、ファイルサイズ二倍になる
-					{cmd: 'PackWin32',	icon: 'windows',	label: 'Windows exe ia32', npm: `${bld} -w --ia32`},
+					{cmd: 'PackWin32',	icon: 'windows',	label: 'Windows exe ia32', npm: `${bld} -w --ia32`,
+						hide: is_new_tmp},	// 新テンプレの Electron には win32-ia32 の配布物が無い（45.6.1 で確認）
 					{cmd: 'PackMacUniv',	icon: 'macosx',	label: 'macOS dmg universal', npm: `${bld} -m --universal`, forMac: true,},
 					{cmd: 'PackMacArm64',	icon: 'macosx',	label: 'macOS dmg arm64', npm: `${bld} -m --arm64`, forMac: true,},
 					{cmd: 'PackMac',	icon: 'macosx',		label: 'macOS dmg x64', npm: `${bld} -m --x64`, forMac: true,},
