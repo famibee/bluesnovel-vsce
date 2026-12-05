@@ -49,6 +49,9 @@ export class Config extends ConfigBase {
 		const fpPrj = this.sys.arg.cur +'prj.json';
 		const fpPath= this.sys.arg.cur +'path.json';
 		try {
+			// super.load() は path.json を読む。無い・壊れている時は、ここで作り直せるように空にする
+			await readJson(fpPath).catch(()=> outputJson(fpPath, {}));
+
 			const o = <T_CFG_RAW>await readJson(fpPrj, {encoding: 'utf8'});
 			const d = creCFG();
 			await super.load({
