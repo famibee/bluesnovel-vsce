@@ -37,7 +37,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 	}
 
 	const {quality, FLD_PRJ_BASE} = oBJ.order;
-	await Promise.allSettled(oBJ.aOrder.map(async ({
+	const aRes = await Promise.allSettled(oBJ.aOrder.map(async ({
 		pathPrj,
 		pathBase,
 	})=> {
@@ -63,6 +63,12 @@ readJson(fnBJ, {encoding: 'utf8'})
 
 		await move(pathWk, dir +'/'+ name +'.webp', {overwrite: true});
 	}));
+	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
+
+	// 合計は一覧から出し直す（失敗した素材があっても、ずれが残らない）
+	const aSize = Object.values(oBJ.hSize);
+	oBJ.sum.baseSize = aSize.reduce((n, v)=> n + v.baseSize, 0);
+	oBJ.sum.webpSize = aSize.reduce((n, v)=> n + v.webpSize, 0);
 
 	log_exit('終了しました');
 

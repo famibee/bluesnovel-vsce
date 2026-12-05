@@ -31,6 +31,10 @@ export class WfbOptPic extends WatchFile {
 
 	//MARK: 初期化
 	async init() {
+		// 監視の初回処理（PSD）が使うので、先に作る
+		this.#bat = new BatOptPic(this.pc);
+		this.#batPsdFace = new BatPsdFace(this.pc);
+
 		await Promise.allSettled([
 			// 画像最適化
 			this.watchFld(
@@ -62,8 +66,6 @@ export class WfbOptPic extends WatchFile {
 				true,
 			),
 		]);
-		this.#bat = new BatOptPic(this.pc);
-		this.#batPsdFace = new BatPsdFace(this.pc);
 	}
 
 	//MARK: #on追加・更新
@@ -138,9 +140,7 @@ export class WfbOptPic extends WatchFile {
 	//MARK: 変換無効化
 	disable() {return this.#procOnOff('disable', ptnSrcBaseInPrj)}
 
-	async #procOnOff(proc: 'enable'|'disable', ptn: string) {
-		this.pc.watchFile = false;
-
+	#procOnOff(proc: 'enable'|'disable', ptn: string) {return this.pc.muteWatch(async ()=> {
 		// 暗号化状態での最適化状態切り替えの場合、切り替え前の暗号化ファイルを削除
 		await this.delOldDiff(/\.(jpe?g|png|svg|webp)$/);
 
@@ -148,11 +148,12 @@ export class WfbOptPic extends WatchFile {
 		await this.#bat.go(proc);
 
 		// 最適化ファイル・復元したファイルを暗号化
+		await this.#encAll(ptn);
+	})}
+	async #encAll(ptn: string) {
 		await Promise.allSettled((await workspace.findFiles(ptn))
 			.map(uri=> this.pc.encIfNeeded(uri))
 		);
-
-		this.pc.watchFile = true;
 	}
 
 
@@ -231,33 +232,30 @@ export class WfbOptPic extends WatchFile {
 		// 変化のたびに動作するので 'update.oWss' と統合してはいけない
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
-		this.pc.watchFile = false;
+		await this.pc.muteWatch(async ()=> {
+			await this.pc.wss.update('cnv.mat.webp_quality', this.pc.ps.oWss['cnv.mat.webp_quality'] = e.webp_q);
 
-		await this.pc.wss.update('cnv.mat.webp_quality', this.pc.ps.oWss['cnv.mat.webp_quality'] = e.webp_q);
-
-		await this.#bat.go('reconv');
-
-		this.pc.watchFile = true;
+			await this.#bat.go('reconv');
+			await this.#encAll(ptnSrcOptInPrj);
+		});
 	}
 
 	//MARK: ファイル個別変換画質変更
 	async chgWebp_q(o: T_V2E_CHG_RANGE_WEBP_Q) {
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
-		this.pc.watchFile = false;
+		await this.pc.muteWatch(async ()=> {
+			const fi = this.#bat.oBJ.hSize[o.nm];
+			if (! fi) return;
 
-		await this.#bat.chgBJ(async ()=> {
-			const {oBJ} = this.#bat;
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			const fi = oBJ.hSize[o.nm]!;
 			if (o.no_def) fi.webp_q = o.webp_q;
 			else delete fi.webp_q;
+			await this.#bat.chgBJ();
 
-			// Baseフォルダを渡す事で再変換
-			await this.#onCreChg(Uri.file(this.pc.PATH_PRJ_BASE + fi.fld_nm +'.'+ fi.ext));
+			// 素材の日付は変わらないので、走査ではなく指定して再変換する
+			await this.#bat.go('reconv', o.nm);
+			await this.pc.encIfNeeded(Uri.file(`${this.pc.PATH_PRJ}${fi.fld_nm}.webp`));
 		});
-
-		this.pc.watchFile = true;
 	}
 
 }

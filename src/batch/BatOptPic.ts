@@ -49,24 +49,28 @@ const DEST_REP_JSON_RESTORE	= '$1"';
 
 
 export class BatOptPic {
-				oBJ	: T_BJ_OPTPIC;
+				oBJ	: T_BJ_OPTPIC	= creBJ_OPTPIC();
 	readonly	#PATH_BJ;
+	readonly	#ready;
 
 	constructor(private readonly pc: PrjCmn) {
 		this.#PATH_BJ	= this.pc.PATH_WS +`/${this.pc.FLD_SRC}/batch/cnv_mat_pic.json`;
 
-		(async ()=> {
-			if (existsSync(this.#PATH_BJ)) {
-				this.oBJ = <T_BJ_OPTPIC>await readJson(this.#PATH_BJ, {encoding: 'utf8'});
-				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-				if (this.oBJ.order) return;	// v4.26.0 以前への対応
-			}
-			await writeJson(this.#PATH_BJ, this.oBJ = creBJ_OPTPIC());
-		})();
+		this.#ready = this.#load()
+		.catch((e: unknown)=> {console.error('fn:BatOptPic.ts load %o', e)});
+	}
+	async #load() {
+		if (existsSync(this.#PATH_BJ)) {
+			const o = <T_BJ_OPTPIC>await readJson(this.#PATH_BJ, {encoding: 'utf8'});
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+			if (o.order) {this.oBJ = o; return}	// v4.26.0 以前への対応
+		}
+		await writeJson(this.#PATH_BJ, this.oBJ);
 	}
 
 	//MARK: バッチ処理
-	async go(modeInp: T_modeInp) {
+	async go(modeInp: T_modeInp, target?: string) {
+		await this.#ready;
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_PIC, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
 
@@ -82,7 +86,7 @@ export class BatOptPic {
 			case 'prj_scan':	oWp.title = 'prjフォルダ走査';	break;
 			case 'base_scan':	oWp.title = 'baseフォルダ走査';	break;
 		}
-		await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel));
+		await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel, target));
 
 		o.mode = 'comp';
 		await this.pc.ps.cmd2Vue(o);
@@ -113,9 +117,15 @@ export class BatOptPic {
 	async #proc(modeInp: T_modeInp, prg: Progress<{
 		message?: string;
 		increment?: number;
-	}>, tknCancel: CancellationToken) {
+	}>, tknCancel: CancellationToken, target?: string) {
+		// 有効化・無効化はログを作り直す。他は引き継ぐ（サイズ一覧と個別画質を持つ）
+		const {sum, hSize} = modeInp === 'enable' || modeInp === 'disable'
+			? creBJ_OPTPIC()
+			: this.oBJ;
 		this.oBJ = {
-			...creBJ_OPTPIC(),
+			sum,
+			hSize,
+			aOrder	: [],
 			order: {
 				quality		: this.pc.ps.oWss['cnv.mat.webp_quality'],
 				FLD_PRJ_BASE: `${this.pc.FLD_SRC}/${FLD_PRJ_BASE}/`,
@@ -206,10 +216,12 @@ export class BatOptPic {
 			case 'reconv':		// 再変換
 				// 現状、UI的に「常にエンコーダー同一・パラメータ変更」なので、上書き全変換でよい
 				this.#log_enter(this.pc.PATH_PRJ, this.pc.PATH_PRJ_BASE);
-				this.oBJ.sum.baseSize =
-				this.oBJ.sum.webpSize = 0;
+				for (const [nm, {ext, fld_nm, baseSize, webpSize}] of Object.entries(this.oBJ.hSize)) {
+					if (target !== undefined && nm !== target) continue;
 
-				for (const {ext, fld_nm} of Object.values(this.oBJ.hSize)) {
+					// 合計値から過去サイズを差し引く（変換後に足される）
+					this.oBJ.sum.baseSize -= baseSize;
+					this.oBJ.sum.webpSize -= webpSize;
 					aP.push(()=> this.#cnv(
 						rsv(this.pc.PATH_PRJ, fld_nm + '.'+ ext),
 						rsv(this.pc.PATH_PRJ_BASE, fld_nm + '.'+ ext),
@@ -368,18 +380,19 @@ export class BatOptPic {
 			const {fld_nm, ext, baseSize, webpSize} = of;
 			const pp = fld_nm + '.'+ ext;
 			if (existsSync(rsv(curPrj, pp))
-			|| existsSync(rsv(curPrjBase, pp))) o.hSize[fn] = of;
-			else {
-				o.sum.baseSize -= baseSize;
-				o.sum.webpSize -= webpSize;
-			}
+			|| existsSync(rsv(curPrjBase, pp))) continue;
+
+			o.sum.baseSize -= baseSize;
+			o.sum.webpSize -= webpSize;
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+			delete o.hSize[fn];
 		}
-		this.oBJ = o;
 	}
 
 
 	//MARK: リソース削除
 	async delRes(path: string) {
+		await this.#ready;
 		const fn = getFn(path);
 		if (! (fn in this.oBJ.hSize)) return;
 

@@ -36,20 +36,24 @@ const REG_EXT_ORG	= /\.(mp3|wav)$/;	// (mp3|opus|m4a|ogg|aac|flac|wav)
 
 
 export class BatOptSnd {
-				#oBJ	: T_OPTSND;
+				#oBJ	: T_OPTSND	= creOPTSND();
 	readonly	#PATH_BJ;
+	readonly	#ready;
 
 	constructor(private readonly pc: PrjCmn) {
 		this.#PATH_BJ = this.pc.PATH_WS +`/${this.pc.FLD_SRC}/batch/cnv_mat_snd.json`;
 
-		(async ()=> {
-			if (existsSync(this.#PATH_BJ)) this.#oBJ = <T_OPTSND>await readJson(this.#PATH_BJ, {encoding: 'utf8'});
-			else await writeJson(this.#PATH_BJ, this.#oBJ = creOPTSND());
-		})();
+		this.#ready = this.#load()
+		.catch((e: unknown)=> {console.error('fn:BatOptSnd.ts load %o', e)});
+	}
+	async #load() {
+		if (existsSync(this.#PATH_BJ)) this.#oBJ = <T_OPTSND>await readJson(this.#PATH_BJ, {encoding: 'utf8'});
+		else await writeJson(this.#PATH_BJ, this.#oBJ);
 	}
 
 	//MARK: バッチ処理
 	async go(modeInp: T_modeInp) {
+		await this.#ready;
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_SND, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
 
@@ -72,7 +76,8 @@ export class BatOptSnd {
 	}
 
 	//MARK: 情報出力・表示更新
-	disp() {
+	async disp() {
+		await this.#ready;
 		return this.pc.ps.cmd2Vue({
 			cmd: 'update.optSnd',
 			oOptSnd: {...this.#oBJ, sum: {
@@ -105,15 +110,8 @@ export class BatOptSnd {
 		const extCnv = '.'+ codec;
 		const extOut = '.'+ (codec === 'opus' ?'m4a' :codec);
 
-		this.#oBJ = {
-			sum		: {
-				baseSize	: 0,
-				optSize		: 0,
-				pathSndOpt	: '',
-				pathSndBase	: '',
-			},
-			hSize	: {},
-		};
+		// 有効化・無効化はログを作り直す。他は引き継ぐ（サイズ一覧を持つ）
+		if (modeInp === 'enable' || modeInp === 'disable') this.#oBJ = creOPTSND();
 
 
 		// 実処理
@@ -151,10 +149,10 @@ export class BatOptSnd {
 			case 'reconv':		// 再変換
 				// 現状、UI的に「常にエンコーダー同一・パラメータ変更」なので、上書き全変換でよい
 				this.#log_enter(this.pc.PATH_PRJ, this.pc.PATH_PRJ_BASE);
-				this.#oBJ.sum.baseSize =
-				this.#oBJ.sum.optSize = 0;
-
-				for (const {ext, fld_nm} of Object.values(this.#oBJ.hSize)) {
+				for (const {ext, fld_nm, baseSize, optSize} of Object.values(this.#oBJ.hSize)) {
+					// 合計値から過去サイズを差し引く（変換後に足される）
+					this.#oBJ.sum.baseSize -= baseSize;
+					this.#oBJ.sum.optSize -= optSize;
 					aP.push(()=> this.#cnv(
 				 		extCnv, extOut,
 						rsv(this.pc.PATH_PRJ, fld_nm + '.'+ ext),
@@ -200,7 +198,7 @@ export class BatOptSnd {
 					foldProc(wdBase, (url, nm)=> {
 						if (! REG_EXT_ORG.test(url)) return;
 
-						const toPath = rsv(wdPrj, nm.replace(REG_EXT_ORG, '.webp'));
+						const toPath = rsv(wdPrj, nm.replace(REG_EXT_ORG, extOut));
 						if (! chkUpdate(url, toPath)) return;
 
 						// ログにあるならいったん合計値から過去サイズを差し引く（log_enter() とセット）
@@ -247,6 +245,10 @@ export class BatOptSnd {
 				return 0;
 			});
 			this.#oBJ.hSize = Object.fromEntries(a);
+
+			// 合計は一覧から出し直す（失敗した素材があっても、ずれが残らない）
+			this.#oBJ.sum.baseSize = a.reduce((n, [, v])=> n + v.baseSize, 0);
+			this.#oBJ.sum.optSize = a.reduce((n, [, v])=> n + v.optSize, 0);
 		});
 
 		switch (modeInp) {
@@ -263,17 +265,17 @@ export class BatOptSnd {
 	//MARK: ログ準備
 	#log_enter(curPrj: string, curPrjBase: string) {
 		const o = this.#oBJ;
-		for (const [fn, of] of Object.entries(this.#oBJ.hSize)) {
+		for (const [fn, of] of Object.entries(o.hSize)) {
 			const {fld_nm, ext, baseSize, optSize} = of;
 			const pp = fld_nm + '.'+ ext;
 			if (existsSync(rsv(curPrj, pp))
-			|| existsSync(rsv(curPrjBase, pp))) o.hSize[fn] = of;
-			else {
-				o.sum.baseSize -= baseSize;
-				o.sum.optSize -= optSize;
-			}
+			|| existsSync(rsv(curPrjBase, pp))) continue;
+
+			o.sum.baseSize -= baseSize;
+			o.sum.optSize -= optSize;
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+			delete o.hSize[fn];
 		}
-		this.#oBJ = o;
 	}
 
 
@@ -319,6 +321,7 @@ export class BatOptSnd {
 
 	//MARK: リソース削除
 	async delRes(path: string) {
+		await this.#ready;
 		const fn = getFn(path);
 		if (! (fn in this.#oBJ.hSize)) return;
 

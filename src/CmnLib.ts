@@ -272,7 +272,7 @@ export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string][], v
 //MARK: ファイル新旧チェック
 export function chkUpdate(path1: FULL_PATH, path2: FULL_PATH, doesnt_exist = true): boolean {
 	// Node jsで始めるfilesystem3 | https://kawano-shuji.com/justdiary/2020/08/09/node-js%E3%81%A7%E5%A7%8B%E3%82%81%E3%82%8Bfilesystem3/
-	if (! existsSync(path1)) console.error(`chkUpdate err path1=${path1}=`);
+	if (! existsSync(path1)) {console.error(`chkUpdate err path1=${path1}=`); return false}
 	if (! existsSync(path2)) return doesnt_exist;
 
 	const s1 = statSync(path1, {bigint: true});

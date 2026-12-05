@@ -23,6 +23,8 @@ export class WfbOptSnd extends WatchFile {
 
 	//MARK: 初期化
 	async init() {
+		this.#bat = new BatOptSnd(this.pc);
+
 		await Promise.allSettled([
 			// 音声最適化
 			this.watchFld(
@@ -43,7 +45,6 @@ export class WfbOptSnd extends WatchFile {
 				true,
 			),
 		]);
-		this.#bat = new BatOptSnd(this.pc);
 	}
 
 	//MARK: #on追加・更新
@@ -118,9 +119,7 @@ export class WfbOptSnd extends WatchFile {
 	//MARK: 変換無効化
 	disable() {return this.#procOnOff('disable', ptnSrcBaseInPrj)}
 
-	async #procOnOff(proc: 'enable'|'disable', ptn: string) {
-		this.pc.watchFile = false;
-
+	#procOnOff(proc: 'enable'|'disable', ptn: string) {return this.pc.muteWatch(async ()=> {
 		// 暗号化状態での最適化状態切り替えの場合、切り替え前の暗号化ファイルを削除
 		await this.delOldDiff(this.#REG_DiffExtSnd);
 
@@ -128,11 +127,12 @@ export class WfbOptSnd extends WatchFile {
 		await this.#bat.go(proc);
 
 		// 最適化ファイル・復元したファイルを暗号化
+		await this.#encAll(ptn);
+	})}
+	async #encAll(ptn: string) {
 		await Promise.allSettled((await workspace.findFiles(ptn))
 			.map(uri=> this.pc.encIfNeeded(uri))
 		);
-
-		this.pc.watchFile = true;
 	}
 	readonly	#REG_DiffExtSnd	= /\.(mp3|m4a|ogg|aac|flac|wav)$/;
 
@@ -141,15 +141,14 @@ export class WfbOptSnd extends WatchFile {
 	async reconv() {
 		if (! this.pc.ps.oWss[PROC_ID_SND]) return;
 
-		this.pc.watchFile = false;
+		await this.pc.muteWatch(async ()=> {
+			// 現状、UI的に「常にエンコーダー変更」なので、旧全生成物削除→全変換
+			// 暗号化状態でのエンコーダー変更の場合、変更前の暗号化ファイルを削除
+			await this.delOldDiff(this.#REG_DiffExtSnd);
 
-		// 現状、UI的に「常にエンコーダー変更」なので、旧全生成物削除→全変換
-		// 暗号化状態でのエンコーダー変更の場合、変更前の暗号化ファイルを削除
-		await this.delOldDiff(this.#REG_DiffExtSnd);
-
-		await this.#bat.go('reconv');
-
-		this.pc.watchFile = true;
+			await this.#bat.go('reconv');
+			await this.#encAll(ptnSrcOptInPrj);
+		});
 	}
 
 }
