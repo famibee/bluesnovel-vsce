@@ -701,8 +701,10 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 	#hFp2AHoverProc: {[fp: FULL_PATH]: ((o: T_S2L_hover_res)=> void)[]} = {};
 	provideHover(doc: TextDocument, pos: Position): ProviderResult<Hover> {
 		const fp = normFp(doc.uri.fsPath);
-		const {promise, resolve, reject} = Promise.withResolvers<Hover>();
+		const {promise, resolve, reject} = Promise.withResolvers<Hover | null>();
 		(this.#hFp2AHoverProc[fp] ??= []).push(({value})=> {
+			if (! value) {resolve(null); return}	// 表示するものがない
+
 			const a = value.split(/(?=\n---\n)/);
 // console.log(`fn:Project.ts hover.res 受信 len:${String(a.length)} o:${value}:`);
 			if (a.length !== 3) {
