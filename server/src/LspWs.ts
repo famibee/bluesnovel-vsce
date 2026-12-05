@@ -1590,7 +1590,9 @@ WorkspaceEdit
 	#tScanEnd = 0;
 
 	#scanAll({pp2s, hDefPlg, haDiag}: T_SCAN_SRC) {
-		this.#oCfg = <T_CFG>JSON.parse(pp2s['prj.json'] ?? '{}');
+		// 書きかけなどで壊れていたら、前の内容のまま進める
+		try {this.#oCfg = <T_CFG>JSON.parse(pp2s['prj.json'] ?? '{}')}
+		catch (e) {console.error('fn:LspWs.ts prj.json %o', e)}
 		this.#grm.setEscape(this.#oCfg?.init?.escape ?? '');
 
 		this.#hDefPlugin = hDefPlg;
@@ -1702,7 +1704,9 @@ WorkspaceEdit
 	}
 		#updPath(sJson: string) {
 			this.#hPathFn2Exts = {};
-			const oJs = <T_Fn2Path>JSON.parse(sJson);
+			let oJs: T_Fn2Path = {};
+			try {oJs = <T_Fn2Path>JSON.parse(sJson)}
+			catch (e) {console.error('fn:LspWs.ts path.json %o', e)}
 			for (const [nm, v] of Object.entries(oJs)) {
 				const h = this.#hPathFn2Exts[nm] = v;
 				for (const [ext, w] of Object.entries(h)) {
