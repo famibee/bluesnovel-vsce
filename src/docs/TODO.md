@@ -72,11 +72,17 @@
 依頼は `.claude/win-request.md`、結果は Win 側が `.claude/win-report.md` に追記する
 （どちらも git 管理外・Syncthing で届く）。**次の mac 側セッションは、まず報告を読む。**
 
-1. 同期の調査：mac の `node_modules/.bin` と `server/node_modules/.bin` に、Windows 用の
-   `*.exe` / `*.bunx` が混ざった原因。`server/node_modules/.bin` の2つは vsix に入るので、
-   **原因が分かったら mac 側から消す。次のリリースより前に必ず**
+1. Windows 実機確認（下の【Win】の項目と `test:int` / `test:ui`）
 2. Win 側のグローバル設定の取り込み（Win 側でユーザーの承認が要る）
-3. Windows 実機確認（下の【Win】の項目と `test:int` / `test:ui`）
+
+Win 側の確認が終わってから、mac 側で行う：
+
+- `node_modules` と `server/node_modules` を消して `bun install` し直す。**次のリリースより前に必ず。**
+  同期の初回に `.stignore` の除外が無い間があり、Windows 側の分が混ざった
+  （2026-12-05 20:37〜20:55、Syncthing のログで確認）。`server/node_modules/.bin` の
+  `*.exe` / `*.bunx` は vsix に入ってしまう。消す前に `.stignore` の除外を確かめる
+- `dist/` と `views/` の `*.js` が、内容は同じまま実行権付き（100755）になっていたら戻す。
+  Windows 側との同期が原因と推定。繰り返すなら Syncthing の「パーミッションを無視」を検討する
 
 ⚠️ Win 側の確認中は、mac 側で作業ツリーを編集・ビルドしない。
 
