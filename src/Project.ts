@@ -991,11 +991,14 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			case 'PackWin':
 			case 'PackWin32':
 				if (! is_win) break;
-				if (! /(Restricted|AllSigned)/.test(
-					execFileSync('powershell', ['-NoProfile', '-Command', 'Get-ExecutionPolicy'])
-					.toString()
-				)) break;
-					// シェルを介さず、読み取り専用のコマンドだけを直接実行する
+				try {
+					if (! /(Restricted|AllSigned)/.test(
+						execFileSync('powershell', ['-NoProfile', '-Command', 'Get-ExecutionPolicy'])
+						.toString()
+					)) break;
+						// シェルを介さず、読み取り専用のコマンドだけを直接実行する
+				}
+				catch (e) {console.error('fn:Project.ts Get-ExecutionPolicy %o', e); break}	// 確認できないだけ
 
 				done();
 				await window.showErrorMessage('管理者として開いたPowerShell で実行ポリシーを RemoteSigned などに変更して下さい。\n例）Set-ExecutionPolicy RemoteSigned', {modal: true}, '参考サイトを開く')
