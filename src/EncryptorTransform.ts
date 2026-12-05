@@ -50,7 +50,7 @@ export class EncryptorTransform extends Transform {
 //console.log(`fn:EncryptorTransform.ts short_path:${short_path} id:${extname(short_path).slice(1)} ext_num:${this.#bh[1]}`);
 	}
 
-	override _transform(chunk: any, _enc: string, cb: ()=> void) {
+	override _transform(chunk: any, _enc: string, cb: (e?: Error)=> void) {
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 		const size: number = chunk.length;
 		if (this.#len_code === 0) {
@@ -70,16 +70,16 @@ export class EncryptorTransform extends Transform {
 		this.#bh.set(chunk.slice(0, this.#len_code), this.#ite);
 		this.#ite += this.#len_code;
 		const code_size = this.#len_code;
-		void this.#codeArea().then(()=> {
+		this.#codeArea().then(()=> {
 			if (size > code_size) {
 //console.log(`fn:EncryptorTransform.ts a len:${size - code_size}`);
 				this.push(chunk.slice(code_size));}
 			cb();
-		});
+		}, (e: unknown)=> {cb(<Error>e)});
 	}
-	override _final(cb: ()=> void) {
+	override _final(cb: (e?: Error)=> void) {
 //console.log(`fn:EncryptorTransform.ts _final`);
-		void this.#codeArea().then(()=> cb());
+		this.#codeArea().then(()=> {cb()}, (e: unknown)=> {cb(<Error>e)});
 	}
 	async	#codeArea() {
 		if (this.#len_code === 0) return;

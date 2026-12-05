@@ -1206,16 +1206,18 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 	//MARK: 暗号化
 	async #initCrypto() {
+		const aEnc: Promise<void>[] = [];
 		const fnc: (fp: string)=> void = this.#isCryptoMode
 			? fp=> {
 				const uri = Uri.file(fp);
-				if (this.#diff.isDiff(uri)) void this.#encFile(uri);
+				if (this.#diff.isDiff(uri)) aEnc.push(this.#encFile(uri));
 			}
 			: fp=> {
 				const uri = Uri.file(fp);
 				this.#diff.isDiff(uri);
 			};
 		treeProc(this.#pc.PATH_PRJ, fnc);
+		await Promise.all(aEnc);	// #encFile は失敗を投げない
 		await this.#diff.save();
 	}
 	//MARK: （必要なら）ファイルを暗号化する
@@ -1516,14 +1518,11 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// BlueSNovelは拡張子を秘匿しないため.bin化しない（HDiff.ts参照）
 			const u2 = this.is_blues ?fsp_enc :fsp_enc.replace(/\.[^.]+$/, '.bin');
 			await ensureFile(u2);	// touch
-			const ws = createWriteStream(u2)
-			.on('error', e=> {ws.destroy(); console.error('enc ws=%o', e);});
-
-			const rs = createReadStream(fsp)
-			.on('error', e=> console.error('enc rs=%o', e));
-
-			const tr = new EncryptorTransform(this.#encry, fsp);
-			rs.pipe(tr).pipe(ws);
+			await pipeline(
+				createReadStream(fsp),
+				new EncryptorTransform(this.#encry, fsp),
+				createWriteStream(u2),
+			);
 		}
 		catch (e) {
 			console.error(`enc other ${
