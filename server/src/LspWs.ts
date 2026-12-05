@@ -2642,20 +2642,9 @@ WorkspaceEdit
 			this.#recAddKw('サウンドバッファ', 'buf2', arg);
 		},
 
-		if: arg=> {
-			const {token, rng} = arg;
-			const ds = DocumentSymbol.create(token, '', SymbolKind.Function, rng, rng);
-			arg.aDsOutline.push(ds);
-			this.#aDsOutlineStack.push(arg.aDsOutline);
-			arg.aDsOutline = ds.children ?? [];
-		},
-		elsif: arg=> {
-			this.#hTagProc.if?.(arg);
-
-			arg.aDsOutline = this.#aDsOutlineStack.pop() ?? [];
-		},
+		if: arg=> {this.#hTagProc.s?.(arg)},
+		elsif: arg=> {this.#hTagProc.s?.(arg)},
 		// else:  = elsif
-		endif: arg=> {arg.aDsOutline = this.#aDsOutlineStack.pop() ?? []},
 
 		// event:  = s
 
@@ -2704,7 +2693,6 @@ WorkspaceEdit
 				v_ln, v_ch +v_len,
 			)));
 		},
-		endmacro: arg=> {arg.aDsOutline = this.#aDsOutlineStack.pop() ?? []},
 		macro: arg=> {
 			const {uri, token, rng, aDi, pBefore, p, hArg, hRng} = arg;
 			const nm = hArg.name?.val;
@@ -2785,8 +2773,6 @@ WorkspaceEdit
 				DocumentSymbol.create(sum.split(' ')[0] ?? '', undefined, SymbolKind.String, rng2, rng2),
 			] :undefined);
 			arg.aDsOutline.push(ds);
-			this.#aDsOutlineStack.push(arg.aDsOutline);
-			arg.aDsOutline = [];
 /*	// NOTE: Score
 			if (uri.endsWith('.ssn')) {
 				const o: {[k: string]: string} = {};
@@ -2825,7 +2811,6 @@ WorkspaceEdit
 			this.#hTagProc.span?.(arg);
 		},
 	}
-	readonly	#aDsOutlineStack	: DocumentSymbol[][]	= [];
 		#cnvFnWildcard2A(fn: string): string[] {
 			const EXT = 'sn';
 			return this.#matchPath('^'+ fn.slice(0, -1) +'.*', EXT).map(v=> decodeURIComponent(getFn(v[EXT] ?? '')))
