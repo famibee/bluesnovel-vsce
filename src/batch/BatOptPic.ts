@@ -93,13 +93,14 @@ export class BatOptPic {
 	}
 
 	//MARK: 情報出力・表示更新
-	disp() {
+	async disp() {
+		await this.#ready;
 		return this.pc.ps.cmd2Vue({
 			cmd: 'update.optPic',
-			oOptPic: <T_BJ_OPTPIC>{...this.oBJ, sum: {
+			oOptPic: {...this.oBJ, sum: {
 				...this.oBJ.sum,
-				pathPicOpt	: this.pc.ps.wvuWs +'/doc/prj/',
-				pathPicBase	: this.pc.ps.wvuWs +`/${this.pc.FLD_SRC}/${FLD_PRJ_BASE}/`,
+				pathPicCmpWebP	: this.pc.ps.wvuWs +'/doc/prj/',
+				pathPicCmpBase	: this.pc.ps.wvuWs +`/${this.pc.FLD_SRC}/${FLD_PRJ_BASE}/`,
 			}},
 		});
 	}
