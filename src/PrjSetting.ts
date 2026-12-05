@@ -384,7 +384,12 @@ export class PrjSetting implements Disposable {
 				const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id, mode: 'wait'};
 				await this.cmd2Vue(o);
 
-				const go = await this.#onSettingEvt(id, String(val));
+				const go = await this.#onSettingEvt(id, String(val))
+				.catch((e: unknown)=> {	// 失敗しても画面を操作中のままにしない
+					console.error('fn:PrjSetting.ts onSettingEvt %o', e);
+					window.showErrorMessage(`切り替えに失敗しました。${String(e)}`);
+					return false;
+				});
 				if (go) o.mode = 'comp';
 				else {
 					await this.#wss.update(id, this.#oWss[<TK_WSS>id] = old_val);
