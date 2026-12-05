@@ -224,9 +224,7 @@ class DebugAdapter extends LoggingDebugSession {
 	// The debug adapter supports the 'stepInTargets' request.
 //		res.body.supportsStepInTargetsRequest?: boolean;
 
-		// REPLでの補完をサポート
-		res.body.supportsCompletionsRequest = true;
-
+		// REPLでの補完は未実装
 	// The set of characters that should trigger completion in a REPL. If not specified, the UI should assume the '.' character.
 	// REPL で完了をトリガすべき文字のセット。指定されていない場合、UI は '.' 文字を想定する必要があります。
 //		res.body.completionTriggerCharacters?: string[];
@@ -828,115 +826,7 @@ class DebugAdapter extends LoggingDebugSession {
 		this.sendResponse(res);
 	}
 
-	protected override completionsRequest(res: DebugProtocol.CompletionsResponse, _args: DebugProtocol.CompletionsArguments): void {
-		res.body = {
-			targets: [
-				{
-					label: 'item 10',
-					sortText: '10'
-				},
-				{
-					label: 'item 1',
-					sortText: '01'
-				},
-				{
-					label: 'item 2',
-					sortText: '02'
-				},
-				{
-					label: 'array[]',
-					selectionStart: 6,
-					sortText: '03'
-				},
-				{
-					label: 'func(arg)',
-					selectionStart: 5,
-					selectionLength: 3,
-					sortText: '04'
-				}
-			]
-		};
-		this.sendResponse(res);
-	}
-
 //	protected exceptionInfoRequest(response: DebugProtocol.ExceptionInfoResponse, args: DebugProtocol.ExceptionInfoArguments, request?: DebugProtocol.Request): void;
-
-	protected override loadedSourcesRequest(res: DebugProtocol.LoadedSourcesResponse, _args: DebugProtocol.LoadedSourcesArguments, _req?: DebugProtocol.Request): void {
-//console.log(`fn:DebugAdapter.ts line:741 loadedSourcesRequest() res:${JSON.stringify(res)} args:${JSON.stringify(args)} req:${JSON.stringify(req)}`);
-
-
-		res.body.sources = [
-			{
-				name: 'main.sn とか?',
-				path: 'doc/prj/script/main.sn',
-				sourceReference: 0,
-			}
-		]
-		this.sendResponse(res);
-
-
-			/**
-			 * The short name of the source. Every source returned from the debug adapter has a name.
-			 * When sending a source to the debug adapter this name is optional.
-			ソースの短い名前。デバッグ・アダプタから返されるソースにはすべて名前があります。
-			デバッグ・アダプタにソースを送信する場合、この名前はオプションです。
-			 */
-//			name?: string;
-
-			/**
-			 * The path of the source to be shown in the UI.
-			 * It is only used to locate and load the content of the source if no sourceReference is specified (or its value is 0).
-			UIに表示されるソースのパスです。
-			sourceReference が指定されていない場合 (または値が 0 の場合) にのみ、ソースのコンテンツを検索してロードするために使用されます。
-			 */
-//			path?: string;
-
-			/**
-			 * If sourceReference > 0 the contents of the source must be retrieved through the SourceRequest (even if a path is specified).
-			 * A sourceReference is only valid for a session, so it must not be used to persist a source.
-			sourceReference > 0の場合、ソースの内容は(パスが指定されていても)SourceRequestを通して取得しなければなりません。
-			sourceReferenceはセッションに対してのみ有効なので、ソースを永続化するために使用してはいけません。
-			 * The value should be less than or equal to 2147483647 (2^31 - 1).
-			 */
-//			sourceReference?: number;
-
-			/**
-			 * An optional hint for how to present the source in the UI.
-			 * A value of 'deemphasize' can be used to indicate that the source is not available or that it is skipped on stepping.
-			ソースをUIでどのように表示するかについてのオプションのヒントです。
-			deemphasize' の値を使用すると、ソースが利用できないことを示したり、ステッピング時にスキップされたりすることができます。
-			 */
-//			presentationHint?: 'normal' | 'emphasize' | 'deemphasize';
-			// 強調, 軽視
-
-			/**
-			 * The (optional) origin of this source: possible values 'internal module', 'inlined content from source map', etc.
-			このソースの (オプションの) 原点: 可能な値は '内部モジュール'、'ソースマップからのインラインコンテンツ' などです。
-			 */
-//			origin?: string;
-
-			/**
-			 * An optional list of sources that are related to this source. These may be the source that generated this source.
-			このソースに関連するソースのオプションのリスト。これらは、このソースを生成したソースである可能性があります。
-			 */
-//			sources?: Source[];
-
-			/**
-			 * Optional data that a debug adapter might want to loop through the client.
-			 * The client should leave the data intact and persist it across sessions. The client should not interpret the data.
-			デバッグアダプタがクライアントを経由してループする可能性のあるオプションのデータです。
-			クライアントはデータをそのままにして、セッション間でデータを保持する必要があります。クライアントはデータを解釈してはいけません。
-			 */
-//			adapterData?: any;
-
-			/**
-			 * The checksums associated with this file.
-			このファイルに関連付けられたチェックサム。
-			 */
-//			checksums?: Checksum[];
-
-
-	}
 
 //	protected readMemoryRequest(response: DebugProtocol.ReadMemoryResponse, args: DebugProtocol.ReadMemoryArguments, request?: DebugProtocol.Request): void;
 //	protected disassembleRequest(response: DebugProtocol.DisassembleResponse, args: DebugProtocol.DisassembleArguments, request?: DebugProtocol.Request): void;
