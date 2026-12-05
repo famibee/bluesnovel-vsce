@@ -21,7 +21,7 @@ import {WfbSettingSn} from './batch/WfbSettingSn';
 
 import type {Disposable, WebviewPanel, WorkspaceFolder} from 'vscode';
 import {env, Uri, ViewColumn, window} from 'vscode';
-import {copyFile, ensureFile, existsSync, readFile, readFileSync, readJson, readJsonSync, writeFile} from 'fs-extra';
+import {copy, copyFile, ensureFile, existsSync, readFile, readFileSync, readJson, readJsonSync, writeFile} from 'fs-extra';
 import {basename} from 'path';
 import {randomUUID} from 'crypto';
 import {userInfo} from 'os';
@@ -131,11 +131,13 @@ export class PrjSetting implements Disposable {
 				);
 
 				const fnLaunchJs = this.pc.PATH_WS +'/.vscode/launch.json';
-				if (! existsSync(fnLaunchJs)) await copyFile(
+				if (! existsSync(fnLaunchJs)) await copy(	// .vscode が無くてもよい
 					path_ext +'/res/launch.json', fnLaunchJs
 				);
 			},
-		].map(p=> p()));
+		].map(p=> p().catch((e: unknown)=> {	// 一つ失敗しても他は続ける
+			console.error('fn:PrjSetting.ts 初期化 %o', e);
+		})));
 	}
 	readonly	#setTmp_save_ns	= new Set([
 		'tmp_esm_uc',

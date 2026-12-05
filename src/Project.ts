@@ -369,7 +369,7 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 						await writeFile(pathStgJS, JSON.stringify(o, null, '\t'));
 					}
 				}
-				else await copyFile(ctx.extensionPath +'/res/settings.json', pathStgJS);
+				else await copy(ctx.extensionPath +'/res/settings.json', pathStgJS);
 			},
 
 			async ()=> {
@@ -438,7 +438,9 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 					}}),
 				);
 			}),
-		].map(p=> p()))).then(async ()=> {
+		].map(p=> p().catch((e: unknown)=> {	// 一つ失敗しても他は続ける
+			console.error('fn:Project.ts 初期化 %o', e);
+		})))).then(async ()=> {
 			await this.#optPic.init2th();
 
 // console.log('Seq_ 3 fn:Project.ts constructor.ready');
