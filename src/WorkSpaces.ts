@@ -519,7 +519,16 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 
 		const hOnEndTask = new Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>;
 		this.#mHOnEndTask.set(pathWs, hOnEndTask);
-		this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
+		try {
+			this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
+		}
+		catch (e) {	// 一つのプロジェクトが壊れていても、他は開く
+			console.error('fn:WorkSpaces.ts #makePrj %o', e);
+			window.showErrorMessage(`プロジェクト【${wsFld.name}】を読み込めません。${String(e)}`);
+			const i = this.#aTiRoot.findIndex(v=> (<PrjTreeItem>v).pathWs === pathWs);
+			if (i !== -1) this.#aTiRoot.splice(i, 1);
+			this.#mHOnEndTask.delete(pathWs);
+		}
 	}
 
 	// タスク完了の処理はプロジェクトごと。共有すると別プロジェクトの完了で呼ばれる
