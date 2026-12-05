@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {escJsonStr, escRep, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -94,4 +94,22 @@ it('isVerNum は版番号一つだけを true とする', ()=> {
 	for (const v of ['', '1.2', 'latest', '>=1.2.3', '1.2.3 - 2.0.0', '1.2.3 || ^2.0.0', 'file:../a', '../a']) {
 		expect(isVerNum(v)).toBe(false);
 	}
+});
+
+
+//MARK: 置換への埋め込み
+
+it('escRep は置換文字列の $ を無効にする', ()=> {
+	const v = 'a$1$&$$b';
+	expect('xKEYy'.replace('KEY', escRep(v))).toBe(`x${v}y`);
+});
+
+it('escJsonStr は引用符と円記号を JSON として読める形にする', ()=> {
+	const v = 'a"b\\c';
+	expect(JSON.parse(`"${escJsonStr(v)}"`)).toBe(v);
+});
+
+it('isPrjFldName は半角英数記号のフォルダ名だけを通す', ()=> {
+	for (const nm of ['abc', 'my-game_01', 'a.b', 'x$y']) expect(isPrjFldName(nm)).toBe(true);
+	for (const nm of ['', 'a/b', 'a\\b', 'a:b', 'a"b', 'a b', 'あ', '.', '..']) expect(isPrjFldName(nm)).toBe(false);
 });

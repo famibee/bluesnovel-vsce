@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {T_TMPWIZ} from './types';
-import {isRefSpec, isVerNum} from './CmnShare';
+import {escRep, isPrjFldName, isRefSpec, isVerNum} from './CmnShare';
 import {chkBun, is_win, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
@@ -807,11 +807,11 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				replaceRegsFile(fnPkgJs, [
 					[
 						/("name"\s*:\s*").*(")/,
-						`$1${this.#save_ns}$2`,
+						`$1${escRep(this.#save_ns)}$2`,
 					],
 					[
 						/("(?:appBundleId|appId)"\s*:\s*").*(")/g,
-						`$1com.fc2.blog.famibee.skynovel.${this.#save_ns}$2`,
+						`$1com.fc2.blog.famibee.skynovel.${escRep(this.#save_ns)}$2`,
 					],
 					[
 						/("artifactName"\s*:\s*").*(")/,
@@ -851,8 +851,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 		});
 	});
 	#save_ns	= '';
-	#chkSave_ns = ()=> /^([a-zA-Z0-9!-/:-@¥[-`{-~]{1,})$/.test(this.#save_ns);	// https://regex101.com/r/JGxtnR/1
-		// 正規表現を可視化してまとめたチートシート - Qiita https://qiita.com/grrrr/items/0b35b5c1c98eebfa5128
+	#chkSave_ns = ()=> isPrjFldName(this.#save_ns);
 
 
 	//MARK: テンプレから更新

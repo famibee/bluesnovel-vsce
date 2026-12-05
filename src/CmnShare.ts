@@ -94,3 +94,15 @@ export	function getFn(path: string) {
 export function isRefSpec(spec: string) {return /[:/]|^\./.test(spec)}
 /** 版番号一つの指定（x.y.z。範囲やタグ名は含まない） */
 export function isVerNum(spec: string) {return /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(spec)}
+
+/** 文字列を、String.replace の置換文字列へそのまま埋め込めるようにする（`$` を無効化） */
+export function escRep(s: string) {return s.replaceAll('$', '$$$$')}
+/** JSON や JS の二重引用符の中へ埋め込めるようにする（引用符は含まない） */
+export function escJsonStr(s: string) {return JSON.stringify(s).slice(1, -1)}
+
+/** プロジェクトフォルダ名として使えるか。半角英数記号で、パスに使えない記号は除く */
+export function isPrjFldName(nm: string) {
+	return /^[!-~¥]+$/.test(nm)
+	&& ! /[\\/:*?"<>|]/.test(nm)
+	&& ! /^\.+$/.test(nm);
+}

@@ -7,6 +7,7 @@
 
 import type {T_V2E_CFG, T_E2V_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
+import {escJsonStr, escRep} from './CmnShare';
 import {chkBoolean, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {ActivityBar, getNonce} from './ActivityBar';
 import type {Config} from './Config';
@@ -327,7 +328,7 @@ export class PrjSetting implements Disposable {
 			else replaceRegsFile(this.#PATH_APP_JS, [
 			[
 				/(companyName\s*:\s*)(['"]).*\2/,
-				`$1"${c.book.publisher}"`
+				`$1"${escRep(escJsonStr(c.book.publisher))}"`
 			],		// https://regex101.com/r/JydRMl/1
 			[	// ついでに発表年を
 				/(pkg.appCopyright \+' )\d+/,
@@ -337,21 +338,22 @@ export class PrjSetting implements Disposable {
 
 			// build/include/readme.txt
 			replaceRegsFile(this.#PATH_README4FREEM, [
-			[/(【Version】)[^\n]+/g, `$1${c.book.version}`],
-			[/(【タイトル】)[^\n]+/g, `$1${c.book.title}`],
-			[/(【著 作 者】)[^\n]+/g, `$1${c.book.creator}`],
-			[/(【連 絡 先】メール： )[^\n]+/, `$1${c.book.cre_url}`],
+			[/(【Version】)[^\n]+/g, `$1${escRep(c.book.version)}`],
+			[/(【タイトル】)[^\n]+/g, `$1${escRep(c.book.title)}`],
+			[/(【著 作 者】)[^\n]+/g, `$1${escRep(c.book.creator)}`],
+			[/(【連 絡 先】メール： )[^\n]+/, `$1${escRep(c.book.cre_url)}`],
 			[	// ついでに発表年を
 				/(Copyright \(C\) )\d+ "([^"]+)"/g,
-				`$1${String(CopyrightYear)} "${c.book.publisher}"`
+				`$1${String(CopyrightYear)} "${escRep(c.book.publisher)}"`
 			],
 			// eslint-disable-next-line no-irregular-whitespace
-			[/(　　　　　　ＷＥＢ： )[^\n]+/g, `$1${c.book.pub_url}`],
+			[/(　　　　　　ＷＥＢ： )[^\n]+/g, `$1${escRep(c.book.pub_url)}`],
 			], false);
 
 			// build/installer.nsh
 			replaceRegsFile(this.#PATH_INS_NSH, [
-				[/(!define PUBLISHER ").+"/, `$1${c.book.publisher}"`],
+				// NSIS の文字列では `$` は `$$`、`"` は `$\"`
+				[/(!define PUBLISHER ").+"/, `$1${escRep(c.book.publisher.replaceAll('$', '$$$$').replaceAll('"', '$\\"'))}"`],
 			], false);
 
 		}	break;

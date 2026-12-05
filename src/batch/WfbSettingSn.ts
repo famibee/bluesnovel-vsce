@@ -8,6 +8,7 @@
 import type {T_TEMP, T_V2E_aTemp} from '../types';
 import {REG_SN2TEMP} from '../types';
 import type {FULL_PATH} from '../CmnLib';
+import {escJsonStr, escRep} from '../CmnShare';
 import {replaceRegsFile, normFp} from '../CmnLib';
 import type {T_reqPrj2LSP} from '../Project';
 import type {PrjCmn} from '../PrjCmn';
@@ -127,7 +128,7 @@ export class WfbSettingSn extends WatchFile {
 			for (const {nm, val} of e.aRes) {
 				a.push([
 					this.#regValnm2Val(nm),
-					`$1$3${val}$3`,		// https://regex101.com/r/jD2znK/1
+					`$1$3${escRep(val)}$3`,		// https://regex101.com/r/jD2znK/1
 				]);	// (new RegExp('\')) の場合は、バックスラッシュは２つ必要
 
 				// 値変化時に処理
@@ -140,7 +141,7 @@ export class WfbSettingSn extends WatchFile {
 								/("productName": ").*"/,	// 最初のだけ
 	// 二つ目（build内）のはインストール exe 名になり、
 	// 製品版インストール時に別扱いになり、上書き置き換えできないので
-								'$1'+ this.cfg.oCfg.book.title + (val === 'true' ?' 体験版' :'') +'"',
+								'$1'+ escRep(escJsonStr(this.cfg.oCfg.book.title)) + (val === 'true' ?' 体験版' :'') +'"',
 							], [
 								/(\${arch})(_ex)?(\.\${ext})/,
 								'$1'+ (this.#is体験版 ?'_ex' :'') +'$3',
