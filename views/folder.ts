@@ -12,6 +12,8 @@
 type T_V2E_FOLDER = {
 	cmd		: 'info' | 'warn';
 	text	: string;
+} | {
+	cmd		: 'ready';
 };
 // 拡張機能から来るメッセージ（送り side は src/WPFolder.ts #update()）。
 //	cmd は今のところ 'refresh' だけだが、増えたときに誤動作しないよう
@@ -59,5 +61,7 @@ window.addEventListener('message', e=> {
 		});
 	}
 });
+
+cmd2Ex({cmd: 'ready'});
 
 export {};	// TS にモジュールと認識させる（素のスクリプトだとグローバル衝突する）

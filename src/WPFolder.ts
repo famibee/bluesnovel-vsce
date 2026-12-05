@@ -48,9 +48,8 @@ export class WPFolder {
 		// フォルダビュー
 		const column = window.activeTextEditor?.viewColumn;
 		const wp = this.#wp;
-		if (this.#uriOpen === uri && wp) {wp.reveal(column); return;}
-
-		if (! wp) {
+		if (wp) wp.reveal(column);
+		else {
 			const wp = this.#wp = window.createWebviewPanel('SKYNovel-folder', '', column ?? ViewColumn.One, {
 				enableScripts		: true,
 			//	retainContextWhenHidden: true,// 楽だがメモリオーバーヘッド高らしい
@@ -64,6 +63,9 @@ export class WPFolder {
 				wp.onDidDispose(()=> {this.#wp = undefined}),	// 閉じられたとき
 
 				wv.onDidReceiveMessage(({cmd, text}: {cmd: string, text: string})=> {switch (cmd) {
+					// 画面は読み込みのたびに空なので、求められたら一覧を送る
+					// （別タブから戻ると作り直される）
+					case 'ready': if (this.#uriOpen) this.#update(this.#uriOpen); break;
 					case 'info': window.showInformationMessage(text); break;
 					case 'warn': window.showWarningMessage(text); break;
 				}}),
@@ -79,14 +81,15 @@ export class WPFolder {
 	}
 	//MARK: ビュー更新
 	#update(uri: Uri) {
+		const wp = this.#wp;
+		if (! wp) return;	// 閉じられた
+
 		const fp = normFp(uri.fsPath);
 		const pp = this.pc.diff.fp2pp(fp);
-		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-		this.#wp!.title = pp +' フォルダ';
+		wp.title = pp +' フォルダ';
 
 		let htm = '';
-		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-		const wv = this.#wp!.webview;
+		const wv = wp.webview;
 		this.#uriWvPrj = wv.asWebviewUri(Uri.file(this.pc.PATH_PRJ));
 		const pathWp = String(this.#uriWvPrj);	// 必ず String() で
 		foldProc(fp, (vfp2, nm)=> {
@@ -139,8 +142,8 @@ export class WPFolder {
 	}
 		readonly #REG_MOV = /\.(mp4|webm)$/;
 		// (new RegExp('\')) の場合は、バックスラッシュは２つ必要
-		readonly #REG_GRP = new RegExp(`\\.${SEARCH_PATH_ARG_EXT.SP_GSM}$`);
-		readonly #REG_SND = new RegExp(`\\.${SEARCH_PATH_ARG_EXT.SOUND}$`);
+		readonly #REG_GRP = /\.(png|jpg|jpeg|svg|webp)$/;	// SP_GSM のうち静止画
+		readonly #REG_SND = new RegExp(`\\.(${SEARCH_PATH_ARG_EXT.SOUND})$`);
 
 	//MARK: ビュー遅延更新
 	updateDelay(uriChg: Uri) {
@@ -150,7 +153,6 @@ export class WPFolder {
 		const fpOF = normFp(uri.fsPath);
 		if (! isUnderPath(fp, fpOF)) return;
 
-		// TODO: [解放5] 破棄時に止めていない（src/docs/multiroot.md リソースの解放5）
 		if (this.#tiDelay) clearTimeout(this.#tiDelay);	// 遅延
 		this.#tiDelay = setTimeout(()=> {
 			this.#tiDelay = undefined;
@@ -167,6 +169,7 @@ export class WPFolder {
 
 	//MARK: ビュークローズ
 	close() {
+		if (this.#tiDelay) clearTimeout(this.#tiDelay);
 		this.#wp?.dispose();
 		this.#wp = undefined;
 		this.#uriOpen = null;
