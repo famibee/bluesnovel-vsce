@@ -39,6 +39,10 @@ const CFG_CHK_EXT_VER = 'skynovel.chkExtUpdate';
 // 旧 ID は復活しないので、この2つは**別の拡張機能として共存できてしまう**
 const ID_OLD_EXT = 'famibee2.skynovel2';
 
+// Windows では pip.exe と python.exe が別の Python を指すことがある。
+// 有無の判定・導入・Scripts の場所の特定を、同じ python に揃える
+const CMD_PIP = is_win ?'python -m pip' :'pip';
+
 /**
  * 「4.31.1」を比較可能な数値に。`v` 接頭辞にも対応。
  * compare-versions は Windows10 で不具合が出たので手作り。
@@ -288,7 +292,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		}));
 
 		await Promise.allSettled([
-			new Promise<void>(re=> exec('pip list', (e, stdout)=> {
+			new Promise<void>(re=> exec(`${CMD_PIP} list`, (e, stdout)=> {
 				if (isOld()) {re(); return}
 
 				if (e) {
@@ -395,7 +399,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	async #prepPyFontTools(): Promise<boolean> {
 		if (ActivityBar.getReady('PY_FONTTOOLS')) return true;
 
-		const CMD = `pip install ${is_win ?'--user ' :''}fonttools brotli`;
+		const CMD = `${CMD_PIP} install ${is_win ?'--user ' :''}fonttools brotli`;
 		const a = await window.showInformationMessage(
 			'フォント最適化には Python パッケージ fonttools と brotli が必要です',
 			{modal: true, detail: `この拡張機能から次のコマンドを実行してもよろしいですか？
