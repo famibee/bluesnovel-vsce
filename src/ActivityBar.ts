@@ -697,7 +697,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 		wp.webview.onDidReceiveMessage((m: T_TMPWIZ)=> {
 //console.log(`fn:ActivityBar.ts line:198 common m:%o`, m);
 			switch (m.cmd) {
-			case 'get':		wp.webview.postMessage({cmd: 'res', o: {}});	break;
+			case 'get':		wp.webview.postMessage({cmd: 'res', o: {save_ns: this.#save_ns}});	break;
 			case 'info':	window.showInformationMessage(m.text); break;
 
 			case 'input':

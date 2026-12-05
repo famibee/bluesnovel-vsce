@@ -23,7 +23,7 @@ type T_V2E_TMPWIZ =
 // 拡張機能から来るメッセージ（送り side は src/ActivityBar.ts #openTempWizard()）
 type T_E2V_TMPWIZ = {
 	cmd	: 'res';
-	o	: object;
+	o	: {save_ns: string};
 } | {
 	cmd	: 'vld';
 	o	: {id: string, valid: boolean};
@@ -47,6 +47,12 @@ window.addEventListener('message', e=> {
 				inp.addEventListener('input', ()=> {
 					cmd2Ex({cmd: 'input', id: inp.id, val: inp.value});
 				}, {passive: true});
+
+				// 画面は作り直されるので、拡張側が覚えている値を戻して再判定する
+				if (inp.id === 'save_ns') {
+					inp.value = d.o.save_ns;
+					if (inp.value) cmd2Ex({cmd: 'input', id: inp.id, val: inp.value});
+				}
 			}
 
 			for (const b of document.getElementsByClassName('btn_tmp')) {
