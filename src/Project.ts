@@ -38,8 +38,9 @@ import type {DebugSession, Disposable, DocumentDropEdit, EventEmitter, Extension
 import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
 import {basename, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
+import {pipeline} from 'node:stream/promises';
 import {readFileSync} from 'node:fs';
-import {createReadStream, createWriteStream, existsSync, outputFile, outputJson, readJsonSync, remove, removeSync, copy, readJson, ensureFile, copyFile, statSync, writeFile, unlink, move, mkdirs, moveSync} from 'fs-extra';
+import {createReadStream, createWriteStream, existsSync, outputFile, outputJson, readJsonSync, remove, removeSync, copy, readJson, ensureFile, copyFile, statSync, writeFile, unlink, move, mkdirs, moveSync, ensureDirSync} from 'fs-extra';
 
 
 type BtnEnable = '_off'|'Stop'|'';
@@ -1138,27 +1139,41 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				break;
 
 			case 'PackFreem':	this.hOnEndTask.set(task_type, ()=> {
+				const fail = (e: unknown)=> {
+					console.error('fn:Project.ts PackFreem %o', e);
+					void window.showErrorMessage(`${cfg.label} 出力に失敗しました…${String(e)}`);
+					done();
+				};
 				const cwd = `${this.#pc.PATH_WS}/${
 					this.#isCryptoMode ?FLD_CRYPT_DOC :'doc'
 				}/`;
-				const arc = new archiver.ZipArchive({zlib: {level: 9}})
-				.append(createReadStream(cwd +'web.htm'), {name: 'index.html'})
-				.append(createReadStream(this.#pc.PATH_WS +'/build/include/readme.txt'), {name: 'readme.txt'})
-				.glob('web.js', {cwd})
+				const fn_out = `${basename(this.#pc.PATH_WS)}_1.0freem.zip`;
+				const fp_out = <FULL_PATH>`${this.#pc.PATH_WS}/build/package/${fn_out}`;
+				const aSrc = <const>[
+					[cwd +'web.htm', 'index.html'],
+					[this.#pc.PATH_WS +'/build/include/readme.txt', 'readme.txt'],
+				];
+				const lost = aSrc.find(([fp])=> ! existsSync(fp));
+				if (lost) {fail(`ファイルがありません ${lost[0]}`); return}
+
+				ensureDirSync(this.#pc.PATH_WS +'/build/package');
+				const arc = new archiver.ZipArchive({zlib: {level: 9}});
+				for (const [fp, name] of aSrc) arc.append(createReadStream(fp), {name});
+				arc.glob('web.js', {cwd})
 				.glob('web.*.js', {cwd})
 				.glob('prj/**/*', {cwd})
 				.glob('favicon.ico', {cwd});
 
-				const fn_out = `${basename(this.#pc.PATH_WS)}_1.0freem.zip`;
-				const ws = createWriteStream(`${this.#pc.PATH_WS}/build/package/${fn_out}`)
-				.on('close', ()=> {
+				const ws = createWriteStream(fp_out);
+				pipeline(arc, ws)
+				.then(()=> {
 					done();
-					window.showInformationMessage(
+					void window.showInformationMessage(
 						`ふりーむ！形式で出力（${fn_out}）しました`,
 						'出力フォルダを開く',
-					).then(a=> {if (a) void revealInOS(<FULL_PATH>`${this.#pc.PATH_WS}/build/package/${fn_out}`)})
-				});
-				arc.pipe(ws);
+					).then(a=> {if (a) void revealInOS(fp_out)});
+				})
+				.catch(fail);
 				void arc.finalize();	// zip圧縮実行
 			});
 				break;
