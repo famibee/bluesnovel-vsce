@@ -687,6 +687,12 @@ sys:TextLayer.Back.Alpha`.split('\n');
 
 	/** URI を導出する唯一の口。ドライブ・%3A 等は vscode-uri が面倒を見る */
 	#uri4fp(fp: FULL_PATH): URI {return URI.file(fp)}
+	// 内部の Location.uri はファイルパス。クライアントへ返す時はここで URI にする
+	// （Windows の 'c:/…' はそのままだと 'c' という scheme の URI と解釈される）
+	#uriStr(fp: string): string {
+		return /^https?:/.test(fp) ?fp :String(this.#uri4fp(<FULL_PATH>fp));
+	}
+	#loc2cli({uri, range}: Location): Location {return {uri: this.#uriStr(uri), range}}
 
 
 	//MARK: コンストラクタ
@@ -946,7 +952,7 @@ ${sum}`,
 				// このファイルで定義されたマクロ、を使用している別ファイル
 				for (const locUse of this.#hMacro2aLocUse[nm] ?? []) {
 					//if (locUse.uri !== uri) // 略、.delete(uri)するので
-					this.#sFpNeedScan.add(uri2fp(locUse.uri));	// 'file://'付き
+					this.#sFpNeedScan.add(<FULL_PATH>locUse.uri);
 				}
 			}
 
@@ -1037,7 +1043,7 @@ ${sum}`,
 ~~~`}
 ---
 ${
-	(sum +' \n').replace('\n', `[定義位置：${ getFn(loc.uri) }](file://${ loc.uri }#L${ String(loc.range.start.line +1) })${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
+	(sum +' \n').replace('\n', `[定義位置：${ getFn(loc.uri) }](${ this.#uriStr(loc.uri) }#L${ String(loc.range.start.line +1) })${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
 }`
 			};
 		}
@@ -1068,7 +1074,7 @@ ${
 (プラグイン定義タグ) [${u.nm}]
 ~~~
 ---
-[定義位置：${ getFn(pd.uri) }](file://${ pd.uri }#L${ String(pd.sl +1) })`
+[定義位置：${ getFn(pd.uri) }](${ this.#uriStr(pd.uri) }#L${ String(pd.sl +1) })`
 		};
 
 		return undefined;
@@ -1390,7 +1396,7 @@ ${
 		const locMd = this.#hDefMacro[name]?.loc;
 	//	if (locMd) return locMd;	// シンプル版
 		return locMd ?[{
-			targetUri	: locMd.uri,
+			targetUri	: this.#uriStr(locMd.uri),
 			targetRange	: locMd.range,
 			targetSelectionRange	: locMd.range,	// 一瞬だけ選択する？
 		}] :[];
@@ -1422,7 +1428,7 @@ ${
 			}
 		}
 
-		return this.#hMacro2aLocUse[name];
+		return this.#hMacro2aLocUse[name]?.map(l=> this.#loc2cli(l));
 	}
 
 
@@ -1524,7 +1530,7 @@ ${
 			delete this.#hMacro2aLocUse[oldName];
 
 			for (const {uri, range} of aUse) {
-				(changes[uri] ??= []).push(TextEdit.replace(range, newName));
+				(changes[this.#uriStr(uri)] ??= []).push(TextEdit.replace(range, newName));
 			}
 		}
 
@@ -1533,7 +1539,7 @@ ${
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		delete this.#hDefMacro[oldName];
 
-		(changes[locMd.uri] ??= []).push(TextEdit.replace(
+		(changes[this.#uriStr(locMd.uri)] ??= []).push(TextEdit.replace(
 			Range.create(
 				md.name_v_ln, md.name_v_ch,
 				md.name_v_ln, md.name_v_ch +oldName.length,
@@ -2369,7 +2375,7 @@ WorkspaceEdit
 								setUri2Links.add(fn_lbl);
 								(this.#Uri2Links[fp] ??= []).push({
 									range: this.#genPrm2Rng(prm),
-									target: `${to_uri}#L${String(lnOpen)}`,
+									target: `${this.#uriStr(to_uri)}#L${String(lnOpen)}`,
 									tooltip: `${argFn}.sn の${lbl} を開く`,
 								});
 							}
@@ -2506,7 +2512,7 @@ WorkspaceEdit
 				aDi.push(d);
 			}
 			d.relatedInformation.push(DiagnosticRelatedInformation.create(
-				Location.create(uri, rng),
+				Location.create(this.#uriStr(uri), rng),
 				'その他の箇所'
 			));
 		}
