@@ -324,8 +324,10 @@ export class Debugger extends EventEmitter {
 			o[v.ln] = v;
 			this.#sendEvent2Adpt('breakpointValidated', v);
 		}
-		this.send2SN('add_break', {fn, o});
-		this.#hFn2hLineBP[fn] = o;
+		// エンジンは「/」区切りでファイル名を切り出すので、Windows の「\」は渡せない
+		const fp = normFp(fn);
+		this.send2SN('add_break', {fn: fp, o});
+		this.#hFn2hLineBP[fp] = o;
 
 		return aBp;
 	}

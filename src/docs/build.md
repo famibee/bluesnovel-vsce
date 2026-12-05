@@ -144,9 +144,8 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 
 ### Windows実機確認が必要な項目（mac側テストでは検証できない）
 
-D ドライブでの起動・空白入りフォルダ名でのサムネイル・ホバーの `%3A` 一致・
-診断表示位置・`revealFileInOS`／`env.openExternal`・pyftsubsetへの `c:/` パス・
-タスク実行のシェル連結・マルチルートでのLspWs解放。次のWindows機会に
+D ドライブでの起動・`env.openExternal`・タスク実行のシェル連結・マルチルートでのLspWs解放
+（LspWs は `test:int` のマルチルートの件が通ることまで確認）。次のWindows機会に
 [testing.md](testing.md) の手順で確認すること。
 
 
