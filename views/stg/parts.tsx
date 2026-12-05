@@ -65,6 +65,11 @@ type T_NUM_PROPS = {
 // 数値項目：入力中の文字列は部品側で保持。検証を通ったときだけ onCommit(Number) を呼ぶ
 export function NumField({id, label, value, validate, onCommit}: T_NUM_PROPS) {
 	const [str, setStr] = useState(()=> String(value));
+	const [prev, setPrev] = useState(value);
+	if (value !== prev) {	// 本体から後で届いた値を映す（入力中の表記はそのまま）
+		setPrev(value);
+		if (Number(str) !== value) setStr(String(value));
+	}
 	const err = validate?.(str) ?? '';
 	const onInput = (e: TargetedInputEvent<HTMLInputElement>)=> {
 		const v = e.currentTarget.value;
