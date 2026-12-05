@@ -192,8 +192,6 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 			await this.#workSps.start();
 			await Promise.allSettled([pEnv, pDoc, pTb]);
-			// node / npm が使えない時は、押しても何も起きないボタンを出さない
-			if (! ActivityBar.getReady('NPM')) this.#workSps.enableBtn(false);
 			traceMs('起動.環境確認まで.ms', performance.now() - T_BOOT);
 		})
 		.catch((e: unknown)=> console.error('fn:ActivityBar.ts constructor %o', e))
@@ -207,7 +205,15 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 	//MARK: 環境確認
 	// ここでは「検出」のみ行う。ユーザー環境へのインストールはしない
-	async #chkEnv(again = false): Promise<boolean> {
+	// 実行中の確認があれば、その結果を共有する。NPM.ready などを書き換えながら
+	// 進むので、二重に走らせると先の確認が途中の値を見て NG と誤判定する
+	#chkEnv(again = false): Promise<boolean> {
+		this.#pChkEnv ??= this.#chkEnvMain(again)
+			.finally(()=> {this.#pChkEnv = undefined});
+		return this.#pChkEnv;
+	}
+	#pChkEnv	: Promise<boolean> | undefined;
+	async #chkEnvMain(again: boolean): Promise<boolean> {
 		this.#isEnvNg = false;
 		const tiNode = ActivityBar.#hEnv.NODE.ti;
 		const tiNpm = ActivityBar.#hEnv.NPM.ti;
@@ -292,6 +298,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 					tiNpm.iconPath = oIcon('npm-brands');
 				}
 				this.#onDidChangeTreeData.fire(tiNpm);
+				// 押しても何も起きないボタンは、pip などの確認を待たずに消す
+				if (! ActivityBar.#hEnv.NPM.ready) {
+					this.#isEnvNg = true;
+					this.#workSps.enableBtn(false);
+				}
 				re();
 			}))),
 			// bun の有無は WorkSpaces.start() も待つので、結果を共有して二重に
@@ -309,7 +320,6 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				this.#onDidChangeTreeData.fire(tiBun);
 			}),
 		]);
-		this.#isEnvNg = ! ActivityBar.#hEnv.NPM.ready;
 		return ActivityBar.#hEnv.NPM.ready;
 	}
 
@@ -378,9 +388,14 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 
 
 	// refreshEnvボタン
+	#isRefreshing = false;
 	async #refreshEnv() {
+		if (this.#isRefreshing) return;	// 連打
+
+		this.#isRefreshing = true;
 		this.#workSps.enableBtn(false);
-		const ok = await this.#chkEnv(true);	// 再確認なので bun も調べ直す
+		const ok = await this.#chkEnv(true)	// 再確認なので bun も調べ直す
+			.finally(()=> {this.#isRefreshing = false});
 		this.#workSps.enableBtn(ok);
 		if (ok) await this.chkLastSNVer(this.#workSps.aLocalSNVer);
 		else this.#openEnvInfo();
@@ -589,6 +604,10 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				ActivityBar.#actBar.#onDidChangeTreeData.fire(tiSV);
 			}),
 		]);
+
+		// node / npm が使えない時は【ベース更新】ボタンが無いので、押すよう案内しない
+		await this.#pChkEnv;
+		if (this.#isEnvNg) return;
 
 		for (const o of aLocalSNVer) {
 			const newVerSN = o.is_blues ?newVerBluesSN :o.is_new_tmp ?newVerEsmSN :newVerCjsSN;

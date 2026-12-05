@@ -820,9 +820,9 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 				for (const ti of this.#aTiFlat) {
 					const tc = ti.contextValue;
-					if (tc && (tc.endsWith('_off') || tc.endsWith('Stop'))) {
-						ti.contextValue = tc.slice(0, -4);
-					}
+					// 末尾の空白は enableBtn(false) が足したもの。実行中に無効化されても
+					// 接尾辞は外し、空白は残す
+					if (tc) ti.contextValue = tc.replace(/(?:_off|Stop)( *)$/, '$1');
 					this.emPrjTD.fire(ti);
 				}	// 値を戻してボタン表示
 
