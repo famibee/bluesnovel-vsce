@@ -31,3 +31,6 @@ tsconfig*.json
 **/*.tsbuildinfo
 **/eslint.config.*
 	# 同梱する server/node_modules/ の中にも入っているので ** で
+.stignore
+.stfolder/**
+	# Syncthing（mac↔Windows同期）の設定

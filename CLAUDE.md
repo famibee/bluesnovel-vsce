@@ -8,6 +8,7 @@
 - **[src/docs/TODO.md](src/docs/TODO.md)** … 行動項目だけを持つ TODO。今後の予定・優先度を相談するときはまずここを見る
 - **src/docs/** … 設計判断の経緯・調査結果・実測値・宿題の詳細（[索引](src/docs/README.md)）
 - **src/docs/TODO.private.md**（git 管理外） … 非公開にすべき交渉経緯・個人情報を含む記録
+- **src/docs/CLAUDE.private.md**（git 管理外） … 非公開の指示・機器固有の情報
 
 
 ## 機械可読なデータ（grep する前にここを読む）
@@ -41,6 +42,25 @@ SKYNovel の全タグの仕様。**タグの引数・既定値・値域を調べ
 ```
 
 拡張機能が生成・更新する（`src/Project.ts` の `updPathJson()`）。
+
+
+## mac↔Windows の2環境（Syncthing）
+
+開発機の mac と Windows 実機で、別々の Claude セッションが使う。作業ツリーは
+Syncthing で同期し、`.git` は各側で別に持つ。**共通の決まりと手順はグローバルの
+CLAUDE.md と skill（`win-ping`・`win-task-dispatch` など）。** ここはこのリポジトリの分だけ。
+
+- 【Win】で確かめるもの：パス・URI・exe 起動など実機依存の動作、`test:int` / `test:ui`
+- 既定ブランチは `master`
+- 依存は各側で `bun install`（`bun.lock` は同期しない）。`dist/` は同期されるので、
+  両側で同時にビルドしない
+
+## 公開しない情報
+
+このリポジトリは Public。非公開の指示・機器固有の情報は、git 管理外の
+`src/docs/CLAUDE.private.md`（下で読み込む）、経緯の記録は `src/docs/TODO.private.md`。
+
+@src/docs/CLAUDE.private.md
 
 
 ## 規約

@@ -28,6 +28,10 @@ tools/skynovel-Mac2Win
 /.vscode-test/
 .claude/
 /src/docs/TODO.private.md
+/src/docs/CLAUDE.private.md
+
+# Syncthing の目印フォルダ
+/.stfolder/
 
 # 確認用ページが使う旧 FontAwesome（1.17MB）。git には入れない。
 # 消えたら: git show 741389e:views/lib/fontawesome/all.min.js > test/icon-check/fa_old.min.js
