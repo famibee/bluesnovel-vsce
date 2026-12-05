@@ -1700,10 +1700,9 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 						break;
 
 					default:{
-						aコピー先候補.push('キャンセル');
 						const ans = await window.showInformationMessage(
 							basename(fp) +' のコピー先を選んでください',
-							...aコピー先候補,
+							...aコピー先候補, 'キャンセル',
 						);
 						if (! ans || ans === 'キャンセル') return null;
 
