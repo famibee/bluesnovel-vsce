@@ -6,7 +6,8 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {isRefSpec} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
 import {ActivityBar} from './ActivityBar';
@@ -34,7 +35,7 @@ import AsyncReplace from 'str-async-replace';
 import Encoding from 'encoding-japanese';
 
 import type {DebugSession, Disposable, DocumentDropEdit, EventEmitter, ExtensionContext, Position, ProviderResult, TaskProcessEndEvent,  TextDocument, TreeItem, WorkspaceFolder} from 'vscode';
-import {commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
+import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
 import {basename, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
@@ -76,6 +77,7 @@ const	mExt2aFld = new Map<SEARCH_PATH_ARG_EXT, string[]>([
 
 
 export type T_LocalSNVer = {
+	nm			: string;	// ワークスペースフォルダ名
 	ver_sn		: string;
 	is_new_tmp	: boolean;
 	is_blues	: boolean;
@@ -137,7 +139,6 @@ export class Project {
 		this.#pc = new PrjCmn(
 			ctx,
 			wsFld,
-			this.hOnEndTask,
 		);
 
 		// 暗号化処理
@@ -233,13 +234,17 @@ export class Project {
 		const aTi = pti.children;
 		const aC = (<PrjTreeItem>aTi.at(-1)).children;
 		this.#aTiFlat = [...aTi.slice(0, -1), ...aC];
+		// package.json の Electron の版で、ia32 の行の使用可否が変わる
+		const fwPkg = workspace.createFileSystemWatcher(new RelativePattern(wsFld, 'package.json'));
+		const redraw = ()=> emPrjTD.fire(pti);
+		this.#ds.push(fwPkg, fwPkg.onDidChange(redraw), fwPkg.onDidCreate(redraw));
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		const tiSnUpd = aTi[eDevTreeView.SnUpd]!;
 		this.getLocalSNVer = ()=> {
 			const o = this.#ps.getLocalSNVer(this.is_blues);
 			tiSnUpd.description = o.ver_sn
-				? o.ver_sn.startsWith('ile:') || o.ver_sn.startsWith('./')
-				? '（相対パス参照中）'
+				? isRefSpec(o.ver_sn)
+				? '（参照先を指定中）'
 				: `-- ${o.ver_sn}${o.ver_temp ?` - ${o.ver_temp}` :''}`
 				: '取得できません';
 			emPrjTD.fire(tiSnUpd);
@@ -371,10 +376,11 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 				const firstInit = ! existsSync(this.#pc.PATH_WS +'/node_modules');
 				await this.#updPlugin(firstInit);	// updPlugin で goAll() が走る
 				if (firstInit) {
-					 if (ActivityBar.getReady('NPM')) window.showInformationMessage('初期化中です。ターミナルの処理が終わって止まるまでしばらくお待ち下さい。', {modal: true});
-					//  if (ActivityBar.aReady[eTreeEnv.NPM]) window.showInformationMessage('初期化中です。ターミナルの処理が終わって止まるまでしばらくお待ち下さい。', {modal: true});
+					void ActivityBar.whenNpmOk().then(()=> {
+						if (! this.#disposed) void window.showInformationMessage('初期化中です。ターミナルの処理が終わって止まるまでしばらくお待ち下さい。', {modal: true});
+					});
 				}
-				else await actBar.chkLastSNVer([this.getLocalSNVer()]);
+				else void actBar.chkLastSNVer([this.getLocalSNVer()]);	// 通知だけなので準備完了を待たせない
 			},
 
 			// {jpg,jpeg,png} -> webp
@@ -447,7 +453,9 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 	//MARK: デストラクタ
 	// DisposableStack is not implemented
 //	[Symbol.dispose]() {this.#ds.dispose()}
+	#disposed = false;
 	dispose() {
+		this.#disposed = true;
 		clearTimeout(this.#tmNeedGo);
 		for (const d of this.#ds) d.dispose();
 		void this.#termDbgSS();
@@ -790,7 +798,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		['TaskAppDbgStop', ['','','','','','','','','','','','','']],
 	]);
 	async #onBtn(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG) {
-		if (! ActivityBar.getReady('NPM')) return;
+		// 停止は npm を使わないので、環境確認の結果に関わらず受け付ける
+		if (! btn_nm.endsWith('Stop') && ! ActivityBar.chkNpm()) return;
 
 		// 値を壊してボタン消去など
 		const aBtnEnable = this.#hPush2BtnEnable.get(btn_nm)
@@ -844,13 +853,20 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			case 'SnUpd':
 				try {
 					await this.#termDbgSS();
-					await this.actBar.updPrjFromTmp(this.#pc.PATH_WS);
-					// updPrjFromTmp が vite.electron.config.ts をテンプレ版（非暗号化）で
-					// 上書きするため、暗号化モード中のプロジェクトはここで再パッチする
-					if (this.#isCryptoMode && this.#pc.IS_NEW_TMP) this.#patchViteElectronPublicDir(true);
+					try {
+						await this.actBar.updPrjFromTmp(this.#pc.PATH_WS);
+					}
+					finally {
+						// updPrjFromTmp が vite.electron.config.ts をテンプレ版（非暗号化）で
+						// 上書きするため、暗号化モード中のプロジェクトはここで再パッチする。
+						// 途中で失敗しても上書き済みのことがあるので、必ず行う
+						if (this.#isCryptoMode && this.#pc.IS_NEW_TMP) this.#patchViteElectronPublicDir(true);
+					}
 					// package.json の更新（ncu 相当）は SnUpd_waited のタスク内で行う
 					await this.#onBtn_sub(ti, 'SnUpd_waited', cfg, done);
 				} catch (e) {
+					if (e instanceof CancellationError) {done(0); return}	// 取り消しは通知済み
+
 					const mes = 'fn:Project.ts onBtn_sub SnUpd ';
 					console.error(`${mes}e:%o`, e);
 					window.showErrorMessage('ベース更新処理でエラーが発生しました', {detail: mes+ String(e), modal: true});
@@ -904,6 +920,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					this.#dspSwitchEngineLabel();
 					await this.#onBtn_sub(ti, 'SwitchEngine_waited', cfg, done);
 				} catch (e) {
+					if (e instanceof CancellationError) {done(0); return}	// 取り消しは通知済み
+
 					const mes = 'fn:Project.ts onBtn_sub SwitchEngine ';
 					console.error(`${mes}e:%o`, e);
 					window.showErrorMessage(`${toBlues ?'BlueSNovel' :'SKYNovel'}への切替でエラーが発生しました`, {detail: mes+ String(e), modal: true});
@@ -981,7 +999,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 		const task_type = cfg.task_type ?? 'Pkg';
 		const t = new Task(
-			{type: PRE_TASK_TYPE + task_type},	// タスクの一意性
+			newTaskDef(PRE_TASK_TYPE + task_type),
 			this.wsFld,
 			cfg.label,		// UIに表示
 			'SKYNovel',		// source
@@ -1016,7 +1034,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			case 'PackMacArm64':
 			case 'PackMacUniv':
 			case 'PackLinux':
-				if (this.#ps.is体験版) {done(); break}
+				if (this.#ps.is体験版) break;	// 後処理なし。完了は上で登録した処理で
 
 				this.hOnEndTask.set(task_type, ()=> void (async ()=> {
 	const pathPkg = <FULL_PATH>(this.#pc.PATH_WS +'/build/package');
@@ -1134,10 +1152,28 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			});
 				break;
 		}
+		// プロセスが起動せずに終わると、完了処理（onDidEndTaskProcess）が来ない
+		const isMine = (e: {execution: {task: Task}})=> e.execution.task.definition.task === t.definition.task;
+		let ran = false;
+		const aD = [
+			tasks.onDidEndTaskProcess(e=> {if (isMine(e)) ran = true}),
+			tasks.onDidEndTask(e=> {
+				if (! isMine(e)) return;
+
+				setTimeout(()=> {
+					for (const d of aD) d.dispose();
+					if (! ran) done(0);
+				}, 1000);
+			}),
+		];
 		await tasks.executeTask(t)
 		.then(
 			re=> this.#pc.hTaskExe.set(btn_nm, re),
-			(e: unknown)=> console.error(`fn:Project onBtn_sub() rj:${String(e)}`)
+			(e: unknown)=> {	// 起動に失敗すると完了イベントは来ない
+				console.error(`fn:Project onBtn_sub() rj:${String(e)}`);
+				for (const d of aD) d.dispose();
+				done(0);
+			}
 		);
 	}
 
@@ -1309,7 +1345,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		const toKey   = toBlues ?'@famibee/bluesnovel'   :'@famibee/skynovel_esm';
 		if (fromKey in oPkg.dependencies) {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			oPkg.dependencies[toKey] = oPkg.dependencies[fromKey]!;
+			const v = oPkg.dependencies[fromKey]!;
+			// 参照先の指定は旧エンジンを指しているので持ち越さない（テンプレの版になる）
+			if (isRefSpec(v)) void window.showWarningMessage(`エンジンの参照先指定（${v}）は引き継がず、テンプレの版にします`);
+			else oPkg.dependencies[toKey] = v;
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 			delete oPkg.dependencies[fromKey];
 		}
@@ -1396,10 +1435,21 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 		// 6. テンプレ取り込み（依存・scripts・vite.electron.config.ts）。
 		// 3. で repository.url を直してあるので切替先テンプレから取得される
-		await this.actBar.updPrjFromTmp(this.#pc.PATH_WS);
-
-		// 7. 再暗号化（is_blues 更新後なので正しいテンプレ・.bin化可否で作り直される）
-		if (wasCrypto) await this.#tglCryptoMode();
+		try {
+			await this.actBar.updPrjFromTmp(this.#pc.PATH_WS);
+		}
+		catch (e) {
+			// ここまでの書き換えは済んでいるので、表示を合わせて知らせる
+			this.#dspSwitchEngineLabel();
+			this.getLocalSNVer();
+			void window.showWarningMessage('エンジンの切替は途中です。package.json などは書き換え済みです。git で元に戻すか、【ベース更新】を実行して仕上げて下さい', {modal: true});
+			throw e;
+		}
+		finally {
+			// 7. 再暗号化（is_blues 更新後なので正しいテンプレ・.bin化可否で作り直される）
+			// 取り込みに失敗しても、解除した暗号化は戻す
+			if (wasCrypto) await this.#tglCryptoMode();
+		}
 	}
 
 
@@ -1543,9 +1593,13 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		}
 	}
 	#build = ()=> {
-		if (! ActivityBar.getReady('NPM')) return;
-
 		this.#build = ()=> { /* empty */ };	// onceにする
+		// 環境確認と並行して呼ばれるので、npm が使えると分かるまで待つ
+		void ActivityBar.whenNpmOk()
+		.then(()=> {if (! this.#disposed) this.#runBuild()})
+		.catch((e: unknown)=> console.error('Project build() e:%o', e));
+	}
+	#runBuild() {
 		// 起動時にビルドが走るのはこれ
 		// 終了イベントは Project.ts の tasks.onDidEndTaskProcess で
 		let cmd = `cd "${this.#pc.PATH_WS}"`;
@@ -1562,10 +1616,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// 遅延処理でだけ毎回実行して自己修復する
 			cmd += ` ${statBreak} node node_modules/electron/install.js`;
 		}
-		const type = PRE_TASK_TYPE +'Sys';
+		const def = newTaskDef(PRE_TASK_TYPE +'Build');
 		const name = '自動ビルド';
 		const t = new Task(
-			{type},			// タスクの一意性
+			def,
 			this.wsFld,
 			name,			// UIに表示
 			'SKYNovel',		// source
@@ -1578,19 +1632,22 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			title		: name,
 			cancellable	: false
 		}, _prg=> new Promise<void>(done=> {
-			let fnc = (e: TaskProcessEndEvent)=> {
-				if (e.execution.task.definition.type !== type) return;
-				fnc = ()=> { /* empty */ };
+			const finish = ()=> {
+				for (const d of aD) d.dispose();
 				this.enableBtn(true);
 				done();
 			};
-			tasks.onDidEndTaskProcess(e=> fnc(e));
+			const isMine = (t: Task)=> t.definition.task === def.task;
+			const aD = [
+				tasks.onDidEndTaskProcess(e=> {if (isMine(e.execution.task)) finish()}),
+				// プロセスが起動せずに終わると、上は来ない
+				tasks.onDidEndTask(e=> {if (isMine(e.execution.task)) finish()}),
+			];
 
-			try {
-				void tasks.executeTask(t);
-			} catch (e) {console.error('Project build() e:%o', e)}
-				// この resolve は「executeTask()できたかどうか」だけで、
-				// Task終了を待って呼んでくれるわけではない
+			tasks.executeTask(t).then(
+				()=> { /* 終了は onDidEndTaskProcess で受ける */ },
+				(e: unknown)=> {console.error('Project build() e:%o', e); finish()},
+			);
 		}));
 	}
 

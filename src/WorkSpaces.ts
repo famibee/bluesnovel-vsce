@@ -10,12 +10,12 @@ import {type ActivityBar, oIcon} from './ActivityBar';
 import {Project} from './Project';
 import {initDebug} from './DebugAdapter';
 import {Debugger} from './Debugger';
-import {type PrjTreeItem, TASK_TYPE, updStatBreak} from './PrjTreeItem';
+import {PrjTreeItem, SCHEME_NA, TASK_TYPE, updStatBreak} from './PrjTreeItem';
 import type {T_MES_L2S} from '../server/src/LangSrv';
 import type {T_ALL_L2S, T_ALL_S2L, T_ALL_S2L_WS} from '../server/src/LspWs';
 import type {MD_STRUCT} from './md2json';
 
-import {commands, EventEmitter, ExtensionContext, TaskProcessEndEvent, tasks, TreeDataProvider, TreeItem, TreeItemCollapsibleState, window, workspace, WorkspaceFolder, WorkspaceFoldersChangeEvent, languages, LanguageStatusItem, QuickPickItem, Uri, Hover, Position, ProviderResult, TextDocument, HoverProvider, DocumentDropEditProvider, CancellationToken, DataTransfer, DocumentDropEdit, env, window as vsc_win, ThemeIcon} from 'vscode';
+import {commands, EventEmitter, ExtensionContext, TaskProcessEndEvent, tasks, TreeDataProvider, TreeItem, TreeItemCollapsibleState, window, workspace, WorkspaceFolder, WorkspaceFoldersChangeEvent, languages, LanguageStatusItem, QuickPickItem, Uri, Hover, Position, ProviderResult, TextDocument, HoverProvider, DocumentDropEditProvider, CancellationToken, DataTransfer, DocumentDropEdit, env, window as vsc_win, ThemeIcon, ThemeColor} from 'vscode';
 import {existsSync, readJsonSync} from 'fs-extra';
 import {
 	LanguageClient,
@@ -93,6 +93,12 @@ export class WorkSpaces implements TreeDataProvider<TreeItem>, HoverProvider, Do
 
 	//MARK: コンストラクタ
 	constructor(private readonly ctx: ExtensionContext, private readonly actBar: ActivityBar) {
+		ctx.subscriptions.push(window.registerFileDecorationProvider({
+			provideFileDecoration: uri=> uri.scheme === SCHEME_NA
+				? {color: new ThemeColor('disabledForeground')}
+				: undefined,
+		}));
+
 		const itmStt = this.#addStatusItem('init');
 		itmStt.text = '初期化中...';	// $(icon-name)使用可能
 		itmStt.busy = true;	// ピン留めしてなくてもアイコン回転で表示してくれる
@@ -141,9 +147,14 @@ export class WorkSpaces implements TreeDataProvider<TreeItem>, HoverProvider, Do
 		);
 
 		const LEN_PRE_TASK_TYPE = PRE_TASK_TYPE.length;
-		tasks.onDidEndTaskProcess(e=> this.#hOnEndTask.get(
-			<TASK_TYPE>(e.execution.task.definition.type.slice(LEN_PRE_TASK_TYPE))
-		)?.(e));
+		tasks.onDidEndTaskProcess(e=> {
+			const {definition, scope} = e.execution.task;
+			if (typeof scope !== 'object') return;
+
+			this.#mHOnEndTask.get(normFp(scope.uri.fsPath))?.get(
+				<TASK_TYPE>(definition.type.slice(LEN_PRE_TASK_TYPE))
+			)?.(e);
+		});
 
 		// デバッガ
 		itmStt.detail = 'initDebug';	// text - detail と表示される
@@ -416,7 +427,10 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 
 
 	get aLocalSNVer() {
-		return this.#mPrj.values().map(v=> v.getLocalSNVer()).toArray();
+		return [...this.#mPrj.values()].flatMap(v=> {
+			try {return [v.getLocalSNVer()]}
+			catch (e) {console.error('fn:WorkSpaces.ts aLocalSNVer %o', e); return []}	// package.json が壊れているものは飛ばす
+		});
 	}
 
 /*
@@ -475,6 +489,7 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 			// Project が対象判定などで選ばれうる（src/docs/multiroot.md 不具合3）
 			this.#mPrj.get(pathWs)?.dispose();
 			this.#mPrj.delete(pathWs);
+			this.#mHOnEndTask.delete(pathWs);
 		}
 		this.#emPrjTD.fire(undefined);
 	}
@@ -495,25 +510,23 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 	}
 
 
-	enableBtn(enable: boolean): void {
-		for (const prj of this.#mPrj.values()) prj.enableBtn(enable);
-	}
-
-
 	#makePrj(wsFld: WorkspaceFolder) {
 		const pathWs = normFp(wsFld.uri.fsPath);
 // console.log(`010 fn:WorkSpaces.ts #makePrj  pathWs=${pathWs}=`);
 		if (! existsSync(pathWs +'/package.json')
 		|| ! existsSync(pathWs +'/doc/prj/prj.json')) return;
 
-		this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, this.#hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
-		// 環境確認の後に追加されたフォルダも、node / npm が使えなければボタンを出さない
-		if (this.actBar.isEnvNg) this.#mPrj.get(pathWs)?.enableBtn(false);
+		const hOnEndTask = new Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>;
+		this.#mHOnEndTask.set(pathWs, hOnEndTask);
+		this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
 	}
 
-	#hOnEndTask = new Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>([]);
+	// タスク完了の処理はプロジェクトごと。共有すると別プロジェクトの完了で呼ばれる
+	readonly #mHOnEndTask = new Map<string, Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>>;
 
-	getTreeItem = (t: TreeItem)=> t;
+	getTreeItem = (t: TreeItem)=> t instanceof PrjTreeItem ?t.view :t;
+	/** 環境確認の結果が変わった時に描き直す */
+	redraw() {this.#emPrjTD.fire(undefined)}
 	getChildren = (t?: TreeItem)=> t
 		?(<PrjTreeItem>t).children.filter(c=> ! (<PrjTreeItem>c).cfg.hide)	// 隠す項目は空行も出さない
 		:this.#aTiRoot;

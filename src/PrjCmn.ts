@@ -6,13 +6,13 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, PROJECT_PATH, T_PKG_JSON, WORKSPACE_PATH} from './CmnLib';
-import {cnvPM, normFp} from './CmnLib';
+import {cnvPM, newTaskDef, normFp} from './CmnLib';
 import {PRE_TASK_TYPE} from './WorkSpaces';
 import type {HDiff} from './HDiff';
 import type {PrjSetting} from './PrjSetting';
-import {PrjBtnName, statBreak, type TASK_TYPE} from './PrjTreeItem';
+import {PrjBtnName, statBreak} from './PrjTreeItem';
 
-import type {Disposable, ExtensionContext, Memento, TaskExecution, TaskProcessEndEvent, WorkspaceFolder} from 'vscode';
+import type {Disposable, ExtensionContext, Memento, TaskExecution, WorkspaceFolder} from 'vscode';
 import {ProgressLocation, window, tasks, Task, ShellExecution, Uri} from 'vscode';
 import {copySync, existsSync, readJsonSync} from 'fs-extra';
 
@@ -87,7 +87,6 @@ export class PrjCmn {
 	constructor(
 		readonly ctx		: ExtensionContext,
 		readonly wsFld		: WorkspaceFolder,
-		readonly hOnEndTask	: Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>,
 	) {
 		this.uriWs = wsFld.uri;
 
@@ -175,28 +174,47 @@ export class PrjCmn {
 			const pathJs = this.PATH_WS +`/${this.FLD_SRC}/batch/${nm}.js`;
 			copySync(this.ctx.extensionPath +`/dist/${nm}.js`, pathJs);
 
-			try {
-				tasks.executeTask(new Task(
-					{type: PRE_TASK_TYPE +'Sys'},	// タスクの一意性
-					this.wsFld,
-					inf.title,		// UIに表示
-					'SKYNovel',		// source
-					new ShellExecution(cnvPM(
-						`cd "${this.PATH_WS}" ${statBreak} ${
-							sNeedInst
-							? `npm i -D ${sNeedInst} ${statBreak}`
-							: ''
-						} node ./${this.FLD_SRC}/batch/${nm}.js ${arg}`
-					)),
-				))
-				.then(r=> this.hTaskExe.set('Batch', r));
-			} catch (e) {console.error('Project exeTask() e:%o', e)}
+			const def = newTaskDef(PRE_TASK_TYPE +'Batch');
+			let finished = false;
+			const finish = (exit_code: number)=> {
+				if (finished) return;
 
-			this.hOnEndTask.set('Sys', e=> {
+				finished = true;
+				for (const d of aD) d.dispose();
 				prg.report({message: '完了', increment: 100});
-				fisish(e.exitCode ?? 0);
+				if (! this.#disposed) fisish(exit_code);
 				setTimeout(donePrg, 4000);
-			});
+			};
+			const isMine = (t: Task)=> t.definition.task === def.task;
+			const aD = [
+				tasks.onDidEndTaskProcess(e=> {
+					// 途中で止めると exitCode は無い。成功とは扱わない
+					if (isMine(e.execution.task)) finish(e.exitCode ?? 1);
+				}),
+				// プロセスが起動せずに終わると、上は来ない
+				tasks.onDidEndTask(e=> {if (isMine(e.execution.task)) setTimeout(()=> finish(1), 1000)}),
+			];
+
+			tasks.executeTask(new Task(
+				def,
+				this.wsFld,
+				inf.title,		// UIに表示
+				'SKYNovel',		// source
+				new ShellExecution(cnvPM(
+					`cd "${this.PATH_WS}" ${statBreak} ${
+						sNeedInst
+						? `npm i -D ${sNeedInst} ${statBreak}`
+						: ''
+					} node ./${this.FLD_SRC}/batch/${nm}.js ${arg}`
+				)),
+			))
+			.then(
+				r=> this.hTaskExe.set('Batch', r),
+				(e: unknown)=> {	// 起動に失敗すると完了イベントは来ない
+					console.error('fn:PrjCmn.ts exeBatch() rj:%o', e);
+					finish(1);
+				},
+			);
 		}));
 	}
 
@@ -239,7 +257,9 @@ export class PrjCmn {
 
 
 	//MARK: デストラクタ
+	#disposed	= false;
 	dispose() {
+		this.#disposed = true;
 		for (const d of this.#ds) d.dispose();
 		if (this.#tiLasyPathJson) clearTimeout(this.#tiLasyPathJson);
 		if (this.#tiLasyQ) clearTimeout(this.#tiLasyQ);

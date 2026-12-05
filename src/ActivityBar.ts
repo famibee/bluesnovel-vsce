@@ -6,6 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {T_TMPWIZ} from './types';
+import {isRefSpec, isVerNum} from './CmnShare';
 import {chkBun, is_win, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
@@ -13,7 +14,7 @@ import type {T_LocalSNVer} from './Project';
 import type {T_CFG_RAW} from './ConfigBase';
 
 import type {TreeDataProvider, ExtensionContext, WebviewPanel} from 'vscode';
-import {TreeItem, window, commands, Uri, EventEmitter, ViewColumn, ProgressLocation, workspace, env, ConfigurationTarget, extensions} from 'vscode';
+import {CancellationError, TreeItem, window, commands, Uri, EventEmitter, ViewColumn, ProgressLocation, workspace, env, ConfigurationTarget, extensions} from 'vscode';
 import {exec} from 'child_process';
 import {tmpdir} from 'os';
 import {copyFile, mkdirs, existsSync, move, outputJson, readFile, readJson, remove, writeFile} from 'fs-extra';
@@ -199,22 +200,50 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 	#dispose() {if (this.#wp) this.#wp.dispose()}
 
-	/** 環境確認の結果、node / npm が使えないと分かった（確認前・確認中は false） */
-	get isEnvNg() {return this.#isEnvNg}
-	#isEnvNg = false;
+	/**
+	 * npm を使う操作の前に呼ぶ。使えない時のボタンは灰色（package.json の
+	 * `skynovel.noNpm`）なので、ここに来るのは主に起動直後などの確認中
+	 */
+	static chkNpm(): boolean {
+		if (this.getReady('NPM')) return true;
+
+		void window.showInformationMessage('Node.js / npm を確認中か、使えません。【開発環境】欄を確認して下さい');
+		return false;
+	}
+	/** node / npm が使えないと分かっている（再確認中は直前の結果のまま） */
+	static get isNoNpm() {return this.#noNpm}
+	static #noNpm = false;
+	/** npm が使える状態になったら解決する。bun の有無の判定も済ませる */
+	static async whenNpmOk() {
+		do {
+			while (! this.getReady('NPM')) await new Promise<void>(re=> this.#aReNpmOk.push(re));
+			await chkBun();	// 調べ直し中なら、その結果を待つ
+		} while (! this.getReady('NPM'));	// 待つ間に再確認が始まっていたら待ち直す
+	}
+	static #aReNpmOk	: (()=> void)[]	= [];
+	/** 必要な版は package.json の engines.node（`>=24.19` の形）だけに書く */
+	get #verNodeReq() {
+		return (<{engines: {node: string}}>this.ctx.extension.packageJSON)
+			.engines.node.replace(/^\D+/, '');
+	}
+	#genChkEnv		= 0;
+	// node / npm の判定が出るまで待つための Promise。追い越された確認は解決せず、
+	// 最新の確認が解決する
+	#npmJudged		= true;
+	#pNpmJudge		= Promise.resolve();
+	#reNpmJudge		: ()=> void = ()=> { /* empty */ };
 
 	//MARK: 環境確認
 	// ここでは「検出」のみ行う。ユーザー環境へのインストールはしない
-	// 実行中の確認があれば、その結果を共有する。NPM.ready などを書き換えながら
-	// 進むので、二重に走らせると先の確認が途中の値を見て NG と誤判定する
-	#chkEnv(again = false): Promise<boolean> {
-		this.#pChkEnv ??= this.#chkEnvMain(again)
-			.finally(()=> {this.#pChkEnv = undefined});
-		return this.#pChkEnv;
-	}
-	#pChkEnv	: Promise<boolean> | undefined;
-	async #chkEnvMain(again: boolean): Promise<boolean> {
-		this.#isEnvNg = false;
+	// 起動時の確認中にも更新ボタンで呼ばれる。後から始めた確認を正とし、
+	// 追い越された確認は結果を書き込まず undefined を返す
+	async #chkEnv(again = false): Promise<boolean | undefined> {
+		const gen = ++this.#genChkEnv;
+		const isOld = ()=> gen !== this.#genChkEnv;
+		if (this.#npmJudged) {
+			this.#npmJudged = false;
+			this.#pNpmJudge = new Promise<void>(re=> {this.#reNpmJudge = re});
+		}
 		const tiNode = ActivityBar.#hEnv.NODE.ti;
 		const tiNpm = ActivityBar.#hEnv.NPM.ti;
 		const tiBun = ActivityBar.#hEnv.BUN.ti;
@@ -228,12 +257,12 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			this.#onDidChangeTreeData.fire(e.ti);
 		}
 
-		// 必要な版は package.json の engines.node（`>=24.19` の形）だけに書く
-		const verNodeReq = (<{engines: {node: string}}>this.ctx.extension.packageJSON)
-			.engines.node.replace(/^\D+/, '');
+		const verNodeReq = this.#verNodeReq;
 
 		// npm の判定は node の判定結果を使う
 		const pNode = new Promise<void>(re=> exec('node -v', (e, stdout)=> {
+			if (isOld()) {re(); return}
+
 			if (e) {
 				tiNode.description = '-- 見つかりません';
 				tiNode.iconPath = oIcon('error');
@@ -260,6 +289,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 		await Promise.allSettled([
 			new Promise<void>(re=> exec('pip list', (e, stdout)=> {
+				if (isOld()) {re(); return}
+
 				if (e) {
 					tiPFT.description = '-- pip error';
 					tiPFT.iconPath = oIcon('error');
@@ -283,6 +314,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			})),
 			pNode,
 			new Promise<void>(re=> exec('npm -v', (e, stdout)=> void pNode.then(()=> {
+				if (isOld()) {re(); return}
+
 				// NPM.ready がタスク実行の可否になるので、node が使えなければ立てない
 				if (! ActivityBar.#hEnv.NODE.ready) {
 					tiNpm.description = '-- （割愛）';
@@ -298,16 +331,20 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 					tiNpm.iconPath = oIcon('npm-brands');
 				}
 				this.#onDidChangeTreeData.fire(tiNpm);
-				// 押しても何も起きないボタンは、pip などの確認を待たずに消す
-				if (! ActivityBar.#hEnv.NPM.ready) {
-					this.#isEnvNg = true;
-					this.#workSps.enableBtn(false);
-				}
+				// 灰色表示。ボタンは package.json の menus、行は WorkSpaces.getTreeItem
+				ActivityBar.#noNpm = ! ActivityBar.#hEnv.NPM.ready;
+				void commands.executeCommand('setContext', 'skynovel.noNpm', ActivityBar.#noNpm);
+				this.#workSps.redraw();
+				if (! ActivityBar.#noNpm) for (const re of ActivityBar.#aReNpmOk.splice(0)) re();
+				this.#npmJudged = true;
+				this.#reNpmJudge();
 				re();
 			}))),
 			// bun の有無は WorkSpaces.start() も待つので、結果を共有して二重に
 			// exec しない（again=true で再確認）
 			chkBun(again).then(({ok, ver})=> {
+				if (isOld()) return;
+
 				if (! ok) {
 					tiBun.description = '-- 見つかりません（npm を使います）';
 					tiBun.iconPath = oIcon('warn');
@@ -320,7 +357,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				this.#onDidChangeTreeData.fire(tiBun);
 			}),
 		]);
-		return ActivityBar.#hEnv.NPM.ready;
+		return isOld() ?undefined :ActivityBar.#hEnv.NPM.ready;
 	}
 
 	// fonttools / brotli が揃っている場合の処理
@@ -388,15 +425,10 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 
 
 	// refreshEnvボタン
-	#isRefreshing = false;
 	async #refreshEnv() {
-		if (this.#isRefreshing) return;	// 連打
+		const ok = await this.#chkEnv(true);	// 再確認なので bun も調べ直す
+		if (ok === undefined) return;	// 後から押された確認に任せる
 
-		this.#isRefreshing = true;
-		this.#workSps.enableBtn(false);
-		const ok = await this.#chkEnv(true)	// 再確認なので bun も調べ直す
-			.finally(()=> {this.#isRefreshing = false});
-		this.#workSps.enableBtn(ok);
 		if (ok) await this.chkLastSNVer(this.#workSps.aLocalSNVer);
 		else this.#openEnvInfo();
 	}
@@ -605,21 +637,23 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 			}),
 		]);
 
-		// node / npm が使えない時は【ベース更新】ボタンが無いので、押すよう案内しない
-		await this.#pChkEnv;
-		if (this.#isEnvNg) return;
+		// node / npm が使えない時は【ベース更新】が押せないので、案内しない
+		await this.#pNpmJudge;
+		if (ActivityBar.#noNpm) return;
 
 		for (const o of aLocalSNVer) {
 			const newVerSN = o.is_blues ?newVerBluesSN :o.is_new_tmp ?newVerEsmSN :newVerCjsSN;
 			const newVerTemp = o.is_blues ?newVerBluesTemp :o.is_new_tmp ?newVerEsmTemp :newVerCjsTemp;
 
-			if (o.ver_temp && newVerTemp !== o.ver_temp) {
-				window.showInformationMessage(`更新があります。【ベース更新】ボタンを押してください（テンプレ ${o.ver_temp}->${newVerTemp}）`);
-				return;
+			// 最新版が空なのは取得失敗。比べない
+			if (o.ver_temp && newVerTemp && newVerTemp !== o.ver_temp) {
+				window.showInformationMessage(`【${o.nm}】更新があります。【ベース更新】ボタンを押してください（テンプレ ${o.ver_temp}->${newVerTemp}）`);
+				continue;	// 通知はプロジェクトごとに一つ
 			}
-			if (o.ver_sn === '' || o.ver_sn.startsWith('ile:') || o.ver_sn.startsWith('./')) return;
+			// 版番号でない指定（相対パス・link:・latest・範囲など）は比べない
+			if (! isVerNum(o.ver_sn)) continue;
 
-			if (newVerSN !== o.ver_sn) window.showInformationMessage(`更新があります。【ベース更新】ボタンを押してください（エンジン ${o.ver_sn}->${newVerSN}）`);
+			if (newVerSN && newVerSN !== o.ver_sn) window.showInformationMessage(`【${o.nm}】更新があります。【ベース更新】ボタンを押してください（エンジン ${o.ver_sn}->${newVerSN}）`);
 		}
 	}
 
@@ -737,7 +771,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 		let fncAbort = ()=> ac.abort();
 		tknCancel.onCancellationRequested(()=> fncAbort());
 
-		return new Promise<void>((re, rj)=> {
+		return new Promise<void>(re=> {
 			// == zipダウンロード＆解凍
 			const url = URL_TMP_ZIP(nm);
 			prg.report({increment: 10, message: `ダウンロード中 ${url}`,});	// 取得元を明示
@@ -746,7 +780,8 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 			.then(async res=> {
 				fncAbort = ()=> { /* empty */ };
 				prg.report({increment: 40, message: 'ZIP生成中',});
-				if (tknCancel.isCancellationRequested || ! res.ok) {rj(new Error('キャンセルボタンが押されました')); return;}
+				if (tknCancel.isCancellationRequested) throw new CancellationError;
+				if (! res.ok) throw new Error(`テンプレートを取得できません ${String(res.status)} ${url}`);
 
 				const ab = await res.arrayBuffer();
 				await writeFile(pathZip, Buffer.from(ab));
@@ -754,7 +789,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 				new AdmZip(pathZip).extractAllTo(td, true);	// overwrite
 				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-				if (tknCancel.isCancellationRequested) {rj(new Error('キャンセルボタンが押されました')); return;}
+				if (tknCancel.isCancellationRequested) throw new CancellationError;
 
 				// == ファイル調整
 				prg.report({increment: 10, message: 'ファイル調整',});
@@ -789,7 +824,11 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 
 				prg.report({increment: 30, message: '完了。フォルダを開きます',});
 				setTimeout(()=> {
-					if (tknCancel.isCancellationRequested) {rj(new Error('キャンセルボタンが押されました')); return;}
+					if (tknCancel.isCancellationRequested) {
+						void window.showInformationMessage(`キャンセルしました（フォルダは作成済みです：${fnTo}）`);
+						re();
+						return;
+					}
 
 					// フォルダをワークスペースで開く
 					commands.executeCommand('vscode.openFolder', Uri.file(fnTo), false);
@@ -800,12 +839,14 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				// td配下の後始末は、書き込み中の処理が完全に終わってから一箇所でだけ行う
 				// （キャンセル直後に割り込ませると、書き込み・展開中のtdと競合してADM-ZIPが
 				// 破損zip扱いで Invalid filename を出す）
-				await remove(td);
+				await remove(td).catch((e2: unknown)=> console.error('remove %o', e2));	// 失敗しても必ず決着させる
 				if (tknCancel.isCancellationRequested) {
 					window.showInformationMessage('キャンセルしました');
+					re();	// 進捗表示を終える
 					return;
 				}
 				window.showErrorMessage(`エラーです:${String(e)}`);
+				re();
 			});
 		});
 	});
@@ -844,7 +885,8 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 			.then(async res=> {
 				fncAbort = ()=> { /* empty */ };
 				prg.report({increment: 40, message: 'ZIP生成中',});
-				if (tknCancel.isCancellationRequested || ! res.ok) {rj(new Error('キャンセルボタンが押されました')); return;}
+				if (tknCancel.isCancellationRequested) throw new CancellationError;
+				if (! res.ok) throw new Error(`テンプレートを取得できません ${String(res.status)} ${url}`);
 
 				const ab = await res.arrayBuffer();
 				await writeFile(pathZip, Buffer.from(ab));
@@ -852,7 +894,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 				new AdmZip(pathZip).extractAllTo(td, true);	// overwrite
 				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-				if (tknCancel.isCancellationRequested) {rj(new Error('キャンセルボタンが押されました')); return;}
+				if (tknCancel.isCancellationRequested) throw new CancellationError;
 
 				// == ファイル調整
 				prg.report({increment: 10, message: 'ファイル調整',});
@@ -894,7 +936,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				const v = <string | undefined>oOldPkgJS.dependencies[lib_name];
 					// 旧package.jsonに同名の依存が無い場合がある（cjs→esm移行・SKYNovel⇔BlueSNovel切替等で
 					// キー名が変わる）ため未定義を許容
-				if (v?.startsWith('file:') || v?.startsWith('./')) {
+				if (v && isRefSpec(v)) {
 					oNewPkgJS.dependencies[lib_name] = v;
 				}
 				await outputJson(fnTo +'/package.json', {
@@ -912,12 +954,13 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				// td配下の後始末は、書き込み中の処理が完全に終わってから一箇所でだけ行う
 				// （キャンセル直後に割り込ませると、書き込み・展開中のtdと競合してADM-ZIPが
 				// 破損zip扱いで Invalid filename を出す）
-				await remove(td);
+				await remove(td).catch((e2: unknown)=> console.error('remove %o', e2));	// 失敗しても必ず決着させる
 				if (tknCancel.isCancellationRequested) {
 					window.showInformationMessage('キャンセルしました');
+					rj(new CancellationError);
 					return;
 				}
-				window.showErrorMessage(`エラーです:${String(e)}`);
+				rj(e instanceof Error ?e :new Error(String(e)));	// 表示は呼び出し元
 			});
 		});
 	});

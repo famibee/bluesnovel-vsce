@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {isUnderPath, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -75,4 +75,23 @@ it('longestUnderPath はどの候補の配下でもなければ undefined を返
 	];
 	const got = longestUnderPath(fp('/other/doc/prj/script/main.sn'), entries);
 	expect(got).toBeUndefined();
+});
+
+
+//MARK: 依存の指定の見分け
+
+it('isRefSpec は参照先の指定を true とする', ()=> {
+	for (const v of ['file:../a', 'link:../a', 'workspace:*', '../a', './a', '/abs/a', 'github:u/r', 'u/r', 'git+https://x/y.git']) {
+		expect(isRefSpec(v)).toBe(true);
+	}
+	for (const v of ['1.2.3', '^1.2.3', '~1.2.3', 'latest', '>=1.2', '1.2.3 || ^2.0.0']) {
+		expect(isRefSpec(v)).toBe(false);
+	}
+});
+
+it('isVerNum は版番号一つだけを true とする', ()=> {
+	for (const v of ['1.2.3', '0.18.1', '1.0.0-alpha.1', '1.0.0+build.5']) expect(isVerNum(v)).toBe(true);
+	for (const v of ['', '1.2', 'latest', '>=1.2.3', '1.2.3 - 2.0.0', '1.2.3 || ^2.0.0', 'file:../a', '../a']) {
+		expect(isVerNum(v)).toBe(false);
+	}
 });

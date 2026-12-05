@@ -107,7 +107,9 @@ export class PrjSetting implements Disposable {
 				.replaceAll('${nonce}', getNonce());
 
 				// テンプレのままなら変更をうながすため設定画面を開く
-				if (this.#setTmp_save_ns.has(cfg.oCfg.save_ns)) this.open();
+				if (this.#setTmp_save_ns.has(cfg.oCfg.save_ns)) void ActivityBar.whenNpmOk()
+				.then(()=> {if (! this.#disposed) this.open()})
+				.catch((e: unknown)=> console.error('fn:PrjSetting.ts open %o', e));
 			},
 
 			// setting.sn
@@ -147,7 +149,9 @@ export class PrjSetting implements Disposable {
 	]);
 
 	//MARK: デストラクタ
+	#disposed = false;
 	dispose() {
+		this.#disposed = true;
 		this.#wp?.dispose();
 		for (const d of this.#ds) d.dispose();
 	}
@@ -168,8 +172,9 @@ export class PrjSetting implements Disposable {
 			)?.[1] ?? ''
 			: '';
 		return {
+			nm		: basename(this.pc.PATH_WS),
 			// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-			ver_sn	: oPkg.dependencies?.[lib_name]?.slice(1) ?? '',
+			ver_sn	: oPkg.dependencies?.[lib_name]?.replace(/^[\^~]/, '') ?? '',
 			is_new_tmp	: this.pc.IS_NEW_TMP,
 			is_blues	: isBlues,
 			ver_temp,

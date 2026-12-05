@@ -335,6 +335,21 @@
 				}
 			},
 			{
+				"command": "skynovel.devNoNpm",
+				"title": "Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）",
+				"icon": "$(circle-slash)",
+				"enablement": "false"
+			},
+			{
+				"command": "skynovel.devPackWin32Na",
+				"title": "このプロジェクトの Electron（44 以降）では ia32 版を生成できません",
+				"icon": {
+					"light": "res/light/baggage.svg",
+					"dark": "res/dark/baggage.svg"
+				},
+				"enablement": "false"
+			},
+			{
 				"command": "skynovel.doc/0",
 				"title": "開く",
 				"icon": {
@@ -529,37 +544,37 @@
 				{
 					"group": "inline",
 					"command": "skynovel.devSnUpd",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devSnUpd'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devSnUpd' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devReBuild",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devReBuild'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devReBuild' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPrjSet",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPrjSet'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPrjSet' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devCrypto",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devCrypto'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devCrypto' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devSwitchEngine",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devSwitchEngine'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devSwitchEngine' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devTaskWeb",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskWeb'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskWeb' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devTaskWebDbg",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskWeb'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskWeb' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
@@ -569,12 +584,12 @@
 				{
 					"group": "inline",
 					"command": "skynovel.devTaskApp",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskApp'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskApp' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devTaskAppDbg",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskApp'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devTaskApp' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
@@ -584,37 +599,47 @@
 				{
 					"group": "inline",
 					"command": "skynovel.devPackWin",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackWin'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackWin' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackWin32",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackWin32'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackWin32' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackMac",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMac'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMac' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackMacArm64",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMacArm64'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMacArm64' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackMacUniv",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMacUniv'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackMacUniv' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackLinux",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackLinux'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackLinux' && !skynovel.noNpm"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devPackFreem",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackFreem'"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackFreem' && !skynovel.noNpm"
+				},
+				{
+					"group": "inline",
+					"command": "skynovel.devPackWin32Na",
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPackWin32Na'"
+				},
+				{
+					"group": "inline",
+					"command": "skynovel.devNoNpm",
+					"when": "view == skynovel-ws && viewItem =~ /^skynovel\\.dev(?!\\w*(?:Stop|Na|_off)$)\\w+$/ && skynovel.noNpm"
 				},
 				{
 					"group": "inline",
@@ -734,25 +759,73 @@
 				"type": "SKYNovel TaskSys",
 				"required": [
 					"task"
-				]
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
 			},
 			{
 				"type": "SKYNovel TaskWeb",
 				"required": [
 					"task"
-				]
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
 			},
 			{
 				"type": "SKYNovel TaskApp",
 				"required": [
 					"task"
-				]
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
+			},
+			{
+				"type": "SKYNovel TaskBatch",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
+			},
+			{
+				"type": "SKYNovel TaskBuild",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
 			},
 			{
 				"type": "SKYNovel TaskPkg",
 				"required": [
 					"task"
-				]
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "実行ごとの ID"
+					}
+				}
 			}
 		],
 		"viewsWelcome": [

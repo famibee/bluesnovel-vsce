@@ -88,3 +88,9 @@ export	function getFn(path: string) {
 	const i = fn.lastIndexOf('.');
 	return i > 0 ?fn.slice(0, i) :fn;	// 先頭の「.」は拡張子とみなさない
 }
+
+
+/** 依存の指定が、版ではなく参照先（file: link: workspace: git の URL・相対や絶対のパスなど）か */
+export function isRefSpec(spec: string) {return /[:/]|^\./.test(spec)}
+/** 版番号一つの指定（x.y.z。範囲やタグ名は含まない） */
+export function isVerNum(spec: string) {return /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(spec)}

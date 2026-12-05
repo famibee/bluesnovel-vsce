@@ -6,10 +6,12 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import {is_win, normFp, type FULL_PATH} from './CmnLib';
-import {oIcon} from './ActivityBar';
+import {ActivityBar, oIcon} from './ActivityBar';
+
+import {readJsonSync} from 'fs-extra';
 
 import type {ExtensionContext, WorkspaceFolder} from 'vscode';
-import {TreeItem, TreeItemCollapsibleState, commands, ThemeIcon} from 'vscode';
+import {TreeItem, TreeItemCollapsibleState, commands, ThemeIcon, ThemeColor, Uri} from 'vscode';
 
 
 export type PrjBtnName =
@@ -49,6 +51,7 @@ export type TREEITEM_CFG = {
 	npm?	: string,
 	children?	: TREEITEM_CFG[],
 	forMac?		: boolean,
+	chkIa32?	: boolean,	// プロジェクトの Electron に ia32 の配布物が無ければ使えない
 	hide?		: boolean,	// ボタンを隠す（コマンド自体は常に登録する。multi-rootでプロジェクトごとに
 							// 出し分けると、最初に開いたプロジェクトで登録が決まる既存の仕組みと噛み合わない）
 }
@@ -69,6 +72,22 @@ export const enum eDevTreeView {
 	TaskApp,
 	Pack,
 }
+
+
+// これ以降の Electron には win32-ia32 の配布物が無い（43.0.0 は有り、44.0.0 は 404）
+const VER_ELECTRON_NO_IA32 = 44;
+/** プロジェクトが指定する Electron のメジャー版。分からなければ 0 */
+function verElectron(pathWs: string): number {
+	try {
+		const o = <{devDependencies?: {electron?: string}}>readJsonSync(pathWs +'/package.json');
+		return Number(/\d+/.exec(o.devDependencies?.electron ?? '')?.[0] ?? 0);
+	}
+	catch {return 0}
+}
+
+
+/** 使えない行の resourceUri の scheme。文字を灰色にする装飾の目印 */
+export const SCHEME_NA = 'skynovel-na';
 
 
 export class PrjTreeItem extends TreeItem {
@@ -120,7 +139,7 @@ export class PrjTreeItem extends TreeItem {
 					//	-w --x64 --ia32`},
 							// 一パッケージに統合型、ファイルサイズ二倍になる
 					{cmd: 'PackWin32',	icon: 'windows',	label: 'Windows exe ia32', npm: `${bld} -w --ia32`,
-						hide: is_new_tmp},	// 新テンプレの Electron には win32-ia32 の配布物が無い（45.6.1 で確認）
+						chkIa32: true},
 					{cmd: 'PackMacUniv',	icon: 'macosx',	label: 'macOS dmg universal', npm: `${bld} -m --universal`, forMac: true,},
 					{cmd: 'PackMacArm64',	icon: 'macosx',	label: 'macOS dmg arm64', npm: `${bld} -m --arm64`, forMac: true,},
 					{cmd: 'PackMac',	icon: 'macosx',		label: 'macOS dmg x64', npm: `${bld} -m --x64`, forMac: true,},
@@ -202,4 +221,36 @@ export class PrjTreeItem extends TreeItem {
 	}
 
 	get children() {return this.#children}
+
+	/**
+	 * 画面に出す姿。使えない行は、ホバーしなくても分かるように灰色にして注記する。
+	 * 本体は書き換えない（版の表示や実行中アイコンを Project が更新するため）
+	 */
+	get view(): TreeItem {
+		const {cmd, chkIa32} = this.cfg;
+		if (! cmd || ! this.label) return this;
+		// 実行中（停止ボタンか回転アイコンの行）は、そのまま見せる
+		if (this.contextValue?.trimEnd().endsWith('Stop')
+		|| this.iconPath instanceof ThemeIcon && this.iconPath.id === 'sync~spin') return this;
+
+		// ベース更新で Electron が変わるので、描くたびに読む
+		const na = chkIa32 === true && verElectron(this.pathWs) >= VER_ELECTRON_NO_IA32;
+		if (! na && ! ActivityBar.isNoNpm) return this;
+
+		const why = na
+			? 'このプロジェクトの Electron（44 以降）では生成できません'
+			: 'Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）';
+		const ti = new TreeItem(this.label);
+		ti.iconPath = new ThemeIcon('circle-slash', new ThemeColor('disabledForeground'));
+		const desc = typeof this.description === 'string' ?this.description :'';
+		ti.description = `使用不可 ${desc}`.trimEnd();	// 長いと切れる。理由は tooltip
+		ti.tooltip = why;
+		ti.resourceUri = Uri.from({scheme: SCHEME_NA, path: '/'+ cmd});
+		// 末尾 Na は、package.json で常に無効なコマンドを割り当てる
+		const cv = this.contextValue;
+		if (cv !== undefined) ti.contextValue = na
+			? cv.replace('skynovel.dev'+ cmd, `skynovel.dev${cmd}Na`)
+			: cv;
+		return ti;
+	}
 }

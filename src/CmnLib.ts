@@ -23,12 +23,19 @@ let useBun = false;		// bun が使える環境か（chkBun/cnvPM のみが読む
  */
 export function chkBun(again = false): Promise<{ok: boolean, ver: string}> {
 	if (again) pChkBun = undefined;
-	pChkBun ??= new Promise(re=> exec('bun -v', (e, stdout)=> {
-		useBun = ! e;	// あればタスクを bun / bunx で実行する
-		re({ok: ! e, ver: stdout.trimEnd()});
-	}));
+	if (! pChkBun) {
+		const gen = ++genChkBun;
+		pChkBun = new Promise(re=> exec('bun -v', (e, stdout)=> {
+			// 調べ直しに追い越されたら、古い結果は使わず最新の結果を返す
+			if (gen !== genChkBun) {void pChkBun?.then(re); return}
+
+			useBun = ! e;	// あればタスクを bun / bunx で実行する
+			re({ok: ! e, ver: stdout.trimEnd()});
+		}));
+	}
 	return pChkBun;
 }
+let genChkBun = 0;
 let pChkBun: Promise<{ok: boolean, ver: string}> | undefined;
 
 /**
@@ -41,6 +48,15 @@ export function cnvPM(cmd: string) {return ! useBun ? cmd : cmd
 	.replaceAll(/(?<=^|\s)npm (update|run)(?=\s)/g, 'bun $1')
 	.replaceAll(/(?<=^|\s)npx (?:--yes )?(?=\S)/g, 'bunx ')	// bunx は確認なしで取得する
 }
+
+/**
+ * タスクの定義を作る。`task` は実行ごとに変える。同じ定義のタスクを重ねると、
+ * VSCode は同じタスクとみなし、後の実行の完了イベントが届かない
+ * （package.json の taskDefinitions で `task` を宣言していないと捨てられる）
+ */
+export function newTaskDef(type: string) {return {type, task: `${String(Date.now())}-${String(++seqTask)}`}}
+let seqTask = 0;
+
 
 /**
  * プロジェクトが BlueSNovel か（false なら SKYNovel）。
