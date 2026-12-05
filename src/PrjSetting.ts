@@ -66,10 +66,10 @@ export class PrjSetting implements Disposable {
 		private readonly optFont: WfbOptFont,
 	) {
 		this.#wss = this.pc.ctx.workspaceState;
-		const oWss = DEF_WSS;
+		const oWss = {...DEF_WSS};	// 定数は書き換えない（プロジェクトごとに別の値）
 		for (const [nm, v] of Object.entries(oWss)) {
 			const d = this.#wss.get(nm);
-			if (d) oWss[<TK_WSS>nm] = <never>d;
+			if (d !== undefined) oWss[<TK_WSS>nm] = <never>d;
 			else void this.#wss.update(nm, v);
 		}
 		this.#oWss = oWss;
