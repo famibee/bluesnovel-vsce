@@ -74,9 +74,13 @@ export class Debugger extends EventEmitter {
 		// socket.io から ws に置き換え
 		// (使用機能は単一ソケットでの (type, o) メッセージングのみで、
 		// room/namespace/ack/自動再接続などの高度機能は未使用なので代替可)
-		new WebSocketServer({
+		const wss = this.#wss = new WebSocketServer({
 			port		: args.port,
 			verifyClient: (info, cb)=> {cb(info.origin === args.weburi)},
+		});
+		wss.on('error', e=> {
+			window.showErrorMessage(`デバッガの待ち受けに失敗しました。${e.message}`);
+			this.#sendEvent2Adpt('end');
 		})
 		.on('connection', (sk: WebSocket)=> {
 			sk.on('message', (data: RawData)=> {
@@ -112,7 +116,10 @@ export class Debugger extends EventEmitter {
 		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 		delete Debugger.#hcurPrj2Dbg[Debugger.#key(this.#pathWs)];
 		this.hookTag({タグ名: ':disconnect'});
+		this.#wss?.close();	// ポートを空けて、次のセッションが待ち受けられるように
+		this.#wss = undefined;
 	}
+	#wss	: WebSocketServer | undefined;
 
 	readonly	#hProcSnRes
 	: {[type: string]: (type: string, o: any)=> boolean}	= {

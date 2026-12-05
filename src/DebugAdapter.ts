@@ -100,14 +100,12 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 		createDebugAdapterDescriptor: ds=> {
 			if (! ds.workspaceFolder) return undefined;
 
-			daii ??= new DebugAdapterInlineImplementation(new DebugAdapter(ds.workspaceFolder, hookTag));
-			return daii;
+			return new DebugAdapterInlineImplementation(new DebugAdapter(ds.workspaceFolder, hookTag));
 		},
 	};
 	ctx.subscriptions.push(debug.registerDebugAdapterDescriptorFactory(lng, dadf));
 //	if ('dispose' in dadf) ctx.subscriptions.push(dadf);
 }
-	let daii: DebugAdapterInlineImplementation | null = null;
 
 
 // function timeout(ms: number) {return new Promise(re=> setTimeout(()=> re(0), ms));}
@@ -317,7 +315,10 @@ class DebugAdapter extends LoggingDebugSession {
 	// 停止ボタンなど
 	//	ただしVSCode終了・フォルダを閉じるなどではコールされない場合あり
 	//	子プロセスなどは終了してくれるらしい
-	protected override disconnectRequest(_res: DebugProtocol.DisconnectResponse, _args: DebugProtocol.DisconnectArguments, _req?: DebugProtocol.Request): void {this.#dbg.end();}
+	protected override disconnectRequest(res: DebugProtocol.DisconnectResponse, _args: DebugProtocol.DisconnectArguments, _req?: DebugProtocol.Request): void {
+		this.#dbg.end();
+		this.sendResponse(res);
+	}
 
 	// コンフィギュレーションシーケンスの最後にコールされる
 	// すべてのブレークポイントなどがDAに送信され、「起動」を開始できることを示す
