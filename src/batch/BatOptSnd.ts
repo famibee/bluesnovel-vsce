@@ -59,7 +59,7 @@ export class BatOptSnd {
 
 		const oWp = {
 			location	: ProgressLocation.Notification,
-			title		: '画像最適化処理',
+			title		: '音声最適化処理',
 			cancellable	: true,
 		};
 		switch (modeInp) {
@@ -221,16 +221,20 @@ export class BatOptSnd {
 
 		let start_cnt = 0;
 		const cnt = ()=> prg.report({
-			increment: ++start_cnt /aP.length *100,
-			message: `処理中 ${String(start_cnt)}/${String(aP.length)} tasks`,
+			increment: 100 /aP.length,
+			message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
 		});
 
-		await Promise.allSettled(aP.map(v=> (async ()=> {
+		const aRes = await Promise.allSettled(aP.map(v=> (async ()=> {
 			if (tknCancel.isCancellationRequested) return;
 			await v();
 			cnt();
-		})()))
-		.catch((e: unknown)=> console.log(`fn:BatOptSnd.ts ${String(e)}`));
+		})()));
+		const aNG = aRes.filter(r=> r.status === 'rejected');
+		if (aNG.length > 0) {
+			for (const r of aNG) console.error('fn:BatOptSnd.ts %o', r.reason);
+			window.showErrorMessage(`${String(aNG.length)} 件の処理に失敗しました。${String(aNG[0]?.reason)}`);
+		}
 
 
 		// finish
@@ -300,12 +304,13 @@ export class BatOptSnd {
 		const pathWk = dirBase +'/'+ name + extCnv;
 		const fi = this.#oBJ.hSize[name] ??= {fld_nm: basename(dir) +'/'+ name, baseSize: 0, optSize: 0, ext: '',};
 
-		await new Promise<void>(re=> ffmpeg(pathBase)
-		.save(pathWk)	// 一度作業中ファイルは退避先に作る
+		await new Promise<void>((re, rj)=> ffmpeg(pathBase)
 	//	.on('start', (cl: any)=> console.log(`@@ ${cl} @@`))
-		.on('error', (e: unknown)=> console.error(e))
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		.on('end', (_stdout: any, _stderr: any)=> {
+		.on('error', (e: Error)=> {
+			void remove(pathWk);
+			rj(new Error(`音声変換に失敗しました。元の素材は ${pathBase} にあります：${e.message}`));
+		})
+		.on('end', ()=> {try {
 			const baseSize = statSync(pathBase).size;
 			const optSize = statSync(pathWk).size;
 			this.#oBJ.hSize[name] = {...fi, baseSize, optSize, ext: <T_OPTSND_FILE['ext']>ext.slice(1),};
@@ -315,7 +320,8 @@ export class BatOptSnd {
 
 			moveSync(pathWk, dir +'/'+ name + extOut, {overwrite: true});
 			re();
-		}));
+		} catch (e) {rj(e instanceof Error ?e :new Error(String(e)))}})
+		.save(pathWk));	// 一度作業中ファイルは退避先に作る
 	}
 
 

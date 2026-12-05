@@ -291,8 +291,8 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 				outputFileSync(fnTmp, err, {encoding: 'utf8'});
 
 				prg.report({
-					increment: ++start_cnt /aP.length *100,
-					message: `処理中 ${String(start_cnt)}/${String(aP.length)} tasks`,
+					increment: 100 /aP.length,
+					message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
 				});
 
 				const a = /Missing glyphs for requested Unicodes: (\[[^\]]+])/.exec(err);	// 1 match (45 steps, 100us) PCRE2 https://regex101.com/r/q0SRoe/1
@@ -438,7 +438,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 				iSize	: ssf.iSize,
 				oSize	: ssf.oSize,
 				err		: ssf.err,
-			})).sort(),
+			})).sort((a, b)=> a.nm.localeCompare(b.nm)),
 		};
 		await this.pc.ps.cmd2Vue(o);
 	}

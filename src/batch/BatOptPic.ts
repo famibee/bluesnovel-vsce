@@ -308,16 +308,20 @@ export class BatOptPic {
 
 		let start_cnt = 0;
 		const cnt = ()=> prg.report({
-			increment: ++start_cnt /aP.length *100,
-			message: `処理中 ${String(start_cnt)}/${String(aP.length)} tasks`,
+			increment: 100 /aP.length,
+			message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
 		});
 
-		await Promise.allSettled(aP.map(v=> (async ()=> {
+		const aRes = await Promise.allSettled(aP.map(v=> (async ()=> {
 			if (tknCancel.isCancellationRequested) return;
 			await v();
 			cnt();
-		})()))
-		.catch((e: unknown)=> console.log(`fn:BatOptPic.ts ${String(e)}`));
+		})()));
+		const aNG = aRes.filter(r=> r.status === 'rejected');
+		if (aNG.length > 0) {
+			for (const r of aNG) console.error('fn:BatOptPic.ts %o', r.reason);
+			window.showErrorMessage(`${String(aNG.length)} 件の処理に失敗しました。${String(aNG[0]?.reason)}`);
+		}
 
 
 		// finish
