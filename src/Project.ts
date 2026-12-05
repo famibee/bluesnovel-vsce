@@ -422,8 +422,13 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 					fw,
 					fw.onDidChange(uri=> this.#encIfNeeded(uri)),
 
-					debug.onDidTerminateDebugSession(_=> this.#onDidTermDbgSS()),
-					debug.onDidStartDebugSession(ds=> this.#aDbgSS.push(ds)),
+					debug.onDidTerminateDebugSession(ds=> {
+						if (! this.#isMyDbgSS(ds)) return;
+
+						this.#aDbgSS = this.#aDbgSS.filter(v=> v !== ds);
+						this.#onDidTermDbgSS();
+					}),
+					debug.onDidStartDebugSession(ds=> {if (this.#isMyDbgSS(ds)) this.#aDbgSS.push(ds)}),
 
 					// デバッグ中のみ有効なホバー
 					languages.registerEvaluatableExpressionProvider(docsel, {provideEvaluatableExpression(doc, pos): ProviderResult<EvaluatableExpression> {
@@ -451,6 +456,9 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 	readonly	getLocalSNVer	: ()=> T_LocalSNVer;
 				#aDbgSS			: DebugSession[]	= [];
 	#onDidTermDbgSS = ()=> { /* empty */ }
+	#isMyDbgSS(ds: DebugSession) {
+		return ds.workspaceFolder?.uri.toString() === this.wsFld.uri.toString();
+	}
 
 	//MARK: デストラクタ
 	// DisposableStack is not implemented
