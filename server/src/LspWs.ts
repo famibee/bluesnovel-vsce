@@ -337,6 +337,7 @@ type T_KW_VAR = typeof KW_VAR[number]; // union type
 type T_KW = T_KW_FIX | T_KW_VAR;
 
 const	ACT_NFD_CODE	= 'NFD警告';
+const	DATA_DIAG_CLI	= 'cli';	// 拡張機能本体から届いた警告の目印
 
 
 // 診断メッセージ表。キーを型として使えるよう satisfies で（index signature に
@@ -863,6 +864,9 @@ ${sum}`,
 
 		const fp = uri2fp(uri);
 		const pp = this.#fp2pp(fp);
+		// 前の NFD 警告を除いてから調べ直す
+		const aOld = this.#fp2Diag[fp];
+		if (aOld) this.#fp2Diag[fp] = aOld.filter(d=> d.code !== ACT_NFD_CODE);
 		this.#scanNFD(pp, document.getText());
 
 		// == 情報集積仕上げ（ここまでの情報を必要とする）
@@ -874,12 +878,6 @@ ${sum}`,
 		for (const j of this.#aEndingJob) j();
 		this.#aEndingJob = [];
 		this.#msScan.job = performance.now() - tJob;
-
-		const aOld = this.#fp2Diag[fp];
-		if (aOld) {
-			const a = this.#fp2Diag[fp] = aOld.filter(d=> d.code !== ACT_NFD_CODE);
-			if (aOld.length === a.length) return;
-		}
 
 		const aNew = this.#fp2Diag[fp];
 		if (aNew) void this.#sendDiag(fp, aNew);
@@ -1738,20 +1736,28 @@ WorkspaceEdit
 
 	//MARK: ファイル走査系情報追加
 	#addDiag(haDiag	: T_H_ADIAG_L2S) {
+		// haDiag はクライアントが持つ警告の全部。前回の分は一度全て外す
+		for (const [fp, aD] of <[FULL_PATH, Diagnostic[]][]>Object.entries(this.#fp2Diag)) {
+			this.#fp2Diag[fp] = aD.filter(d=> d.data !== DATA_DIAG_CLI);
+		}
+
 		for (const [fp, aD] of <[FULL_PATH, T_H_ADIAG[]][]>Object.entries(haDiag)) {
 			// クライアントからの情報を追加
-			(this.#fp2Diag[fp] ??= []).push(...aD.map(d=> Diagnostic.create(
-				Range.create(0,0,0,0), d.mes, this.#cnvDiagCh2DS(d.sev),
-			)));
+			(this.#fp2Diag[fp] ??= []).push(...aD.map(d=> ({
+				...Diagnostic.create(
+					Range.create(0,0,0,0), d.mes, this.#cnvDiagCh2DS(d.sev),
+				),
+				data	: DATA_DIAG_CLI,
+			})));
+		}
 
-			// 重複削除
-			for (const [fp, aD] of <[FULL_PATH, Diagnostic[]][]>Object.entries(this.#fp2Diag)) {
-				this.#fp2Diag[fp] = [...new Map(aD.map(
-					d=> [`r:${JSON.stringify(d.range)} m:${
-						typeof d.message === 'string' ?d.message :d.message.value
-					}`, d]	// LSP 3.18 で message は string | MarkupContent になった
-				))].map(([,d])=> d);
-			}
+		// 重複削除
+		for (const [fp, aD] of <[FULL_PATH, Diagnostic[]][]>Object.entries(this.#fp2Diag)) {
+			this.#fp2Diag[fp] = [...new Map(aD.map(
+				d=> [`r:${JSON.stringify(d.range)} m:${
+					typeof d.message === 'string' ?d.message :d.message.value
+				}`, d]	// LSP 3.18 で message は string | MarkupContent になった
+			))].map(([,d])=> d);
 		}
 	}
 
