@@ -144,7 +144,8 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 
 ### Windows実機確認が必要な項目（mac側テストでは検証できない）
 
-残り：D ドライブでの起動（D ドライブのある PC が要る）。手順は [testing.md](testing.md)。
+C: 以外のドライブは、`subst` の仮想ドライブと VHD（V:）で確認済み（2026-12-07、Win。空白入りパス、`test:int`・`test:ui`、ホバー、デバッガ）。
+**未実施**：C: 以外のドライブでの、ビルド・パッケージ化・暗号化・アプリ版（VHD の node_modules は C: への junction だった）。手順は [testing.md](testing.md)。
 アプリ版のデバッガの残件は [TODO.md](TODO.md) の「確認できていないこと」。
 **注意**：VSCode の設定で `terminal.integrated.defaultProfile.windows` を「Windows PowerShell」にするだけでは、
 機種によりタスクは pwsh（7 系）で走る。5.1 にするには `terminal.integrated.profiles.windows` に

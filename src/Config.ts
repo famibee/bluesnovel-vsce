@@ -144,6 +144,9 @@ export class Config extends ConfigBase {
 							animationSpeed: 1,	// 0.01~1.00
 						},
 					};
+					// 番号は縦方向（上→下、次の列へ）の順。意図した仕様：同梱の breakline.5x20.png は、
+					// 1列が1周分の20コマで、5列に同じ周期が並ぶ。横方向に数えると、同じ明るさが5コマずつ続いて
+					// 周期が崩れる。同梱の breakline.json も、この順（21コマ目が x=24, y=0）
 					let cnt = 0;
 					for (let ix=0; ix<xLen; ++ix) {
 						for (let iy=0; iy<yLen; ++iy) {
