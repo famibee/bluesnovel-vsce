@@ -5,14 +5,18 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
+			// Vite の開発サーバーを起動し、デバッガ用の dip 付きの URL でブラウザを開く。
+			// （package.json の web スクリプトの vite --open は dip が付かず、デバッガに接続できない）
 			"name": "10.ブラウザ版",
 			"request": "launch",
 			"type": "pwa-node",
-			"runtimeExecutable": "npm",
-			"runtimeArgs": [
-				"run-script",
-				"web"
-			],
+			"program": "${workspaceFolder}/node_modules/vite/bin/vite.js",
+			"args": ["--port", "5173", "--strictPort"],
+			"serverReadyAction": {
+				"pattern": "Local:.*http://localhost:(\\d+)",
+				"uriFormat": "http://localhost:%s/?dip={\"dbg\":true,\"port\":3776}",
+				"action": "openExternally"
+			},
 			"skipFiles": [
 				"<node_internals>/**"
 			],

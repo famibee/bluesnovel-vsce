@@ -20,7 +20,7 @@ const URL_VITE_DEV	= 'http://localhost:5173';	// Vite の既定ポート（新�
 const URL_WDS_DEV	= 'http://localhost:8080';	// webpack-dev-server の既定ポート（旧テンプレート）
 
 /** 新テンプレート（Vite + Electron）か。アプリ版の起動設定 vite.electron.config.ts の有無で見る */
-function isNewTmp(folder: WorkspaceFolder | undefined): boolean {
+export function isNewTmp(folder: WorkspaceFolder | undefined): boolean {
 	return !! folder && existsSync(`${folder.uri.fsPath}/vite.electron.config.ts`);
 }
 
@@ -29,13 +29,30 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 	// デバッグ構成解決【.vscode/launch.json がない場合のデバッグ構成作成初期値】
 	const lng = docsel.language || '';
 	debug.registerDebugConfigurationProvider(lng, {
-		provideDebugConfigurations: _=> [
-			{
+		// 旧テンプレート（webpack-dev-server）は 8080・watch:wdsdbg。新テンプレート（Vite）は 5173・web
+		provideDebugConfigurations: folder=> [
+			isNewTmp(folder)
+			? {	// vite --open は dip（デバッガの印）の無い URL を開くので、vite を直に起動して dip 付きで開く
+				name	: '10.ブラウザ版',
+				request	: 'launch',
+				type	: 'pwa-node',
+				program	: '${workspaceFolder}/node_modules/vite/bin/vite.js',
+				args	: ['--port', '5173', '--strictPort'],
+				serverReadyAction	: {
+					pattern		: 'Local:.*http://localhost:(\\d+)',
+					uriFormat	: 'http://localhost:%s/?dip={"dbg":true,"port":3776}',
+					action		: 'openExternally',
+				},
+				skipFiles	: ['<node_internals>/**'],
+				console		: 'internalConsole',
+				internalConsoleOptions	: 'openOnSessionStart'
+			}
+			: {
 				name	: '10.ブラウザ版',
 				request	: 'launch',
 				type	: 'pwa-node',
 				runtimeExecutable	: 'npm',
-				runtimeArgs	: ['run-script', 'web'],
+				runtimeArgs	: ['run-script', 'watch:wdsdbg'],
 				skipFiles	: ['<node_internals>/**'],
 				console		: 'internalConsole',
 				internalConsoleOptions	: 'openOnSessionStart'
@@ -53,7 +70,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				request	: 'attach',
 				type	: 'skynovel',
 				port	: 3776,
-				weburi	: 'http://localhost:5173',
+				weburi	: isNewTmp(folder) ?URL_VITE_DEV :URL_WDS_DEV,
 				stopOnEntry	: false,
 			},
 		]
