@@ -188,7 +188,7 @@ Windows でも無改変で通った。しかし `bun run test:int` は Mocha 側
 
 ```
 rejected promise not handled within 1 second: Error: ENOENT: no such file or directory,
-open 'C:\c:\Users\ks-24\AppData\Local\Temp\sn_ext_test\main\doc\prj\script\setting.sn'
+open 'C:\c:\Users\<ユーザー>\AppData\Local\Temp\sn_ext_test\main\doc\prj\script\setting.sn'
 ```
 
 ドライブレターが `C:\c:\...` と二重になっている。
