@@ -85,6 +85,19 @@ input.form-control:focus, textarea.form-control:focus {
 	border: solid var(--vscode-input-border, #fff);
 }
 
+/* 仮表示（placeholder）。Bootstrap 既定は暗い灰色（rgba(33,37,41,.75)）で、
+	ダークテーマでは入力欄の背景とほぼ同じ明るさになり読めない（対比 1.14）。テーマの色を使う */
+input.form-control::placeholder, textarea.form-control::placeholder {
+	color: var(--vscode-input-placeholderForeground, #a6a6a6);
+	opacity: 1;
+}
+
+/* 補助文字（Bootstrap の .text-secondary は #6c757d 固定で、ダークでは対比 3.5）。
+	Bootstrap 側が !important なので、こちらも付ける */
+.text-secondary {
+	color: var(--vscode-descriptionForeground, #9d9d9d) !important;
+}
+
 /* select */
 .sn_select {
 	position: relative;
