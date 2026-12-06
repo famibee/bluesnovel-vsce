@@ -33,7 +33,7 @@ const H_ALLOW_EXEC: {[fp: string]: {cmd: string, why: string}[]} = {
 	'src/ActivityBar.ts': [
 		{cmd: 'pip list',			why: '検出のみ。導入はしない'},
 		{cmd: 'pip install',		why: 'モーダルで同意を得た後だけ実行（#prepPyFontTools）'},
-		{cmd: 'python -m site',		why: 'pyftsubset の場所を得る（読み取りのみ）'},
+		{cmd: 'python -c',			why: 'pyftsubset の場所を得る（sysconfig の Scripts パスを表示するだけ。固定の文字列で、利用者の入力を含まない）'},
 		{cmd: 'node -v',			why: 'バージョン検出'},
 		{cmd: 'npm -v',				why: 'バージョン検出'},
 	],
