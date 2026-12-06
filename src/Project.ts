@@ -376,12 +376,8 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 			async ()=> {
 				const firstInit = ! existsSync(this.#pc.PATH_WS +'/node_modules');
 				await this.#updPlugin(firstInit);	// updPlugin で goAll() が走る
-				if (firstInit) {
-					void ActivityBar.whenNpmOk().then(()=> {
-						if (! this.#disposed) void window.showInformationMessage('初期化中です。ターミナルの処理が終わって止まるまでしばらくお待ち下さい。', {modal: true});
-					});
-				}
-				else void actBar.chkLastSNVer([this.getLocalSNVer()]);	// 通知だけなので準備完了を待たせない
+				// 初回は「自動ビルド」の進捗通知（#runBuild）が、完了まで「初期化中」と出す
+				if (! firstInit) void actBar.chkLastSNVer([this.getLocalSNVer()]);	// 通知だけなので準備完了を待たせない
 			},
 
 			// {jpg,jpeg,png} -> webp
@@ -1630,7 +1626,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		// 起動時にビルドが走るのはこれ
 		// 終了イベントは Project.ts の tasks.onDidEndTaskProcess で
 		const aCmd: string[] = [];	// statBreak で連結する。作業フォルダは cd ではなく cwd で渡す（下）
-		if (! existsSync(this.#pc.PATH_WS +'/node_modules')) {
+		const firstInit = ! existsSync(this.#pc.PATH_WS +'/node_modules');
+		if (firstInit) {
 			aCmd.push('npm i');		// 自動で「npm i」
 			removeSync(this.#pc.PATH_WS +'/package-lock.json');
 		}
@@ -1658,7 +1655,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		this.enableBtn(false);
 		window.withProgress({
 			location	: ProgressLocation.Notification,
-			title		: name,
+			// 初回は node_modules の導入に時間がかかる。終われば通知ごと消える（モーダルだと、終わっても OK を押すまで残った）
+			title		: firstInit ?`${name}：初期化中です。終わるまでしばらくお待ち下さい` :name,
 			cancellable	: false
 		}, _prg=> new Promise<void>(done=> {
 			const finish = ()=> {
