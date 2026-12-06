@@ -30,7 +30,6 @@
 | # | 内容 | 節 |
 |---|---|---|
 | 1 | テンプレ本体（tmp_cjs_hatsune 等、外部リポジトリ）の package.json 手改修。devDependencies の `rimraf` 記載と旧スクリプト文言を消す（拡張機能側の自動パッチで機能的には対応できているので、見た目上の負債） | - |
-| 5 | Windows で fonttools が Python 本体側にあると、`pyftsubset` の場所がずれる恐れ | - | 同上 |
 | 7 | Windows で `bun run build` すると `md.json` 系と `dist/LangSrv.js` のキー順が変わる | - | 同上 |
 
 ### 前提が揃うまで着手できない
@@ -70,13 +69,6 @@ mac・Windows とも 2026-12-06 に `test:ui` が全件成功（mac は Finder �
 2026-12-05 の mac で Finder の D&D 3件が失敗したのは、Finder のウィンドウが System Events から取れなかったため
 （`window 1 of process "Finder"`、-1719）。テストが毎回 `activate` し直す作りで、原因は環境の状態と見られる。再発したら調べる。
 
-### `pyftsubset` の場所（Windows）
-
-`python -m site --user-site` から作った Scripts フォルダを使う（`ActivityBar.ts` の
-`#onReadyPyFontTools`）。fonttools が `--user` ではなく Python 本体側に入っていると、
-`pip list` では見つかるのに、実行するパスに `pyftsubset` が無いと読める。
-**コードを読んだだけで、再現はしていない。**
-
 ### Windows でのビルド結果の差
 
 `dist/md.json`・`server/src/md.json`・`dist/LangSrv.js` は、内容が同じまま
@@ -90,8 +82,8 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
     `launch.json` でも接続、「appデバッグ」、Web 版の従来動作）。**未確認**：旧テンプレ（8080・`doc/app.js`）、
     `1.アプリ版` だけ先に始めて後からアタッチする順序、`bunx` 経由の起動、パッケージ版
   - `10.ブラウザ版`（vite を直に起動し dip 付きで開く）は、2026-12-06 に Win 実機で確認済み（新テンプレ、「webデバッグ」で
-    冒頭停止・ステップ・続行。3回中3回）。**ただし、依存の初回最適化の直後のコールドな起動で1回だけ、90秒待ってもブラウザが
-    開かなかった**（原因は未特定。2回目以降は再現せず）。旧テンプレ（`watch:wdsdbg`・8080）は下の項
+    冒頭停止・ステップ・続行。3回中3回）。**ただし、初回起動（依存の最適化が同時に走る状況）で1回だけ、90秒待ってもブラウザが
+    開かなかった**（原因は未特定。`node_modules/.vite` を消した3回は、どれも2秒で開き、再現しない）。旧テンプレ（`watch:wdsdbg`・8080）は下の項
   - 旧テンプレ（tmp_cjs_uc、エンジン `@famibee/skynovel` 2.0.x）のデバッガは、ユーザー判断で**対象外**（2026-12-06。Win 実機で
     接続できないことを確認：Web 版は dip 付きで `ext_fg2.sn:40` のマクロ重複エラー、アプリ版は接続が来ない）。
     拡張機能は、デバッグ開始時に警告を出し、README に書いた（`DebugAdapter.ts`）
