@@ -200,12 +200,17 @@ import {readdirSync, existsSync, readFileSync, ensureFileSync, statSync, writeFi
 const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
 	// 6 matches (144 steps, 0.1ms)【\n 入注意】 https://regex101.com/r/uFkUrb/1
 
+// readdirSync の列挙順は OS・ファイルシステムで違う（Windows は名前順、mac はハッシュ順）。
+// path.json のキー順などが環境で変わらないよう、コード単位（ロケール非依存）で並べる
+const lsDir = (wd: string)=> readdirSync(wd, {withFileTypes: true})
+	.sort((a, b)=> a.name < b.name ?-1 :a.name > b.name ?1 :0);
+
 // ⚠️ resolve() ではなく wd への単純連結にすること。resolve() は OS ネイティブの
 // 区切り文字を使うため、Windows では wd が '/' 区切りでも結果に '\' が混ざる
 // （呼び出し元の正規表現が '/' 前提のため、混ざると壊れる）
 export function treeProc(wd: FULL_PATH, fnc: (fp: FULL_PATH)=> void) {
 	const base = <FULL_PATH>(wd.endsWith('/') ? wd : wd +'/');
-	for (const d of readdirSync(wd, {withFileTypes: true})) {
+	for (const d of lsDir(wd)) {
 		const nm = d.name.normalize('NFC');
 		if (REG_SYS_FN.test(nm)) continue;
 		const fp = <FULL_PATH>(base + nm);
@@ -217,7 +222,7 @@ export function treeProc(wd: FULL_PATH, fnc: (fp: FULL_PATH)=> void) {
 
 export function foldProc(wd: FULL_PATH, fnc: (fp: FULL_PATH, nm: string)=> void, fncFld: (nm: string)=> void) {
 	const base = <FULL_PATH>(wd.endsWith('/') ? wd : wd +'/');
-	for (const d of readdirSync(wd, {withFileTypes: true})) {
+	for (const d of lsDir(wd)) {
 		const nm = d.name.normalize('NFC');
 		if (REG_SYS_FN.test(nm)) continue;
 		if (d.isDirectory()) {fncFld(nm); continue;}
