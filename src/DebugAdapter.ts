@@ -135,9 +135,10 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 			// 新テンプレートの開発サーバー（Vite）は、Web 版・アプリ版とも既定で 5173。
 			// 旧テンプレート（webpack-dev-server）の 8080 は、旧い launch.json に書かれたまま残るので、
 			// 新テンプレートでは 8080 を指定していても 5173 を足して許す
+			const uri0 = <string | string[] | undefined>cfg.weburi;
 			const weburi = isNewTmp(folder)
-				? [...new Set([...[cfg.weburi ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
-				: (cfg.weburi ?? URL_WDS_DEV);
+				? [...new Set([...[uri0 ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
+				: uri0 ?? URL_WDS_DEV;
 			// 旧テンプレートのエンジン（@famibee/skynovel 2.0.x）は、デバッガに対応していない（2026-12-06 に接続できないことを確認）
 			if (folder && ! isNewTmp(folder)) void window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
 			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};

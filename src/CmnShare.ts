@@ -111,7 +111,7 @@ export function pickSnQuote(val: string, orig = ''): string | null {
 	const needQuote = /[\s;]/.test(val) || /^["'#]/.test(val);
 	if (orig === '' && ! needQuote) return '';
 
-	for (const q of [orig, '"', "'", '#']) {
+	for (const q of [orig, '"', '\'', '#']) {
 		if (q !== '' && ! val.includes(q)) return q;
 	}
 	return null;

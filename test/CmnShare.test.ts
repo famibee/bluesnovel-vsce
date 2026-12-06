@@ -119,13 +119,13 @@ it('isPrjFldName は半角英数記号のフォルダ名だけを通す', ()=> {
 
 it('pickSnQuote は、元の囲み文字が使えるならそれを選ぶ', ()=> {
 	expect(pickSnQuote('abc', '"')).toBe('"');
-	expect(pickSnQuote('a b', "'")).toBe("'");
+	expect(pickSnQuote('a b', '\'')).toBe('\'');
 });
 
 it('pickSnQuote は、値に含まれる囲み文字を避ける', ()=> {
-	expect(pickSnQuote('a"b', '"')).toBe("'");
-	expect(pickSnQuote(`a"b'c`, '"')).toBe('#');
-	expect(pickSnQuote('a"b c', '')).toBe("'");	// 裸だった行も、空白があれば囲んで書く
+	expect(pickSnQuote('a"b', '"')).toBe('\'');
+	expect(pickSnQuote('a"b\'c', '"')).toBe('#');
+	expect(pickSnQuote('a"b c', '')).toBe('\'');	// 裸だった行も、空白があれば囲んで書く
 });
 
 it('pickSnQuote は、裸で読める値は裸のままにする', ()=> {
@@ -141,7 +141,7 @@ it('pickSnQuote は、空白・; ・先頭が囲み文字の値を囲む', ()=> 
 });
 
 it('pickSnQuote は、使える囲み文字が無いか改行を含むなら null', ()=> {
-	expect(pickSnQuote(`a "b'c#d`)).toBeNull();
+	expect(pickSnQuote('a "b\'c#d')).toBeNull();
 	expect(pickSnQuote('a\nb')).toBeNull();
 });
 

@@ -377,7 +377,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		// pyftsubset.exe の置き場は、--user 導入なら %APPDATA%\Python\PythonXX\Scripts、
 		// 本体側（システム Python・venv）への導入なら prefix\Scripts と別れる。
 		// pip list は両方を見つけるので、どちらに在るかを実在で確かめる（無ければ PATH 任せ）
-		exec(`python -c "import sysconfig;print(sysconfig.get_path('scripts','nt_user'));print(sysconfig.get_path('scripts'))"`, (e, stdout)=> {
+		exec('python -c "import sysconfig;print(sysconfig.get_path(\'scripts\',\'nt_user\'));print(sysconfig.get_path(\'scripts\'))"', (e, stdout)=> {
 			if (e) return;	// ありえないが
 			const path = stdout.split(/\r?\n/).map(s=> s.trim()).find(
 				p=> p !== '' && existsSync(`${p}\\pyftsubset.exe`)
