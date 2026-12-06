@@ -74,7 +74,8 @@ export class Debugger extends EventEmitter {
 		// room/namespace/ack/自動再接続などの高度機能は未使用なので代替可)
 		const wss = this.#wss = new WebSocketServer({
 			port		: args.port,
-			verifyClient: (info, cb)=> {cb(info.origin === args.weburi)},
+			// weburi は文字列か、その配列（Web 版・アプリ版の開発サーバーなど複数の origin を許すとき）
+			verifyClient: (info, cb)=> {cb([args.weburi].flat().includes(info.origin))},
 		});
 		wss.on('error', e=> {
 			window.showErrorMessage(`デバッガの待ち受けに失敗しました。${e.message}`);

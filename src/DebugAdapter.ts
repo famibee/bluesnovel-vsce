@@ -5,15 +5,24 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {docsel} from './CmnLib';
+import {cnvPM, docsel} from './CmnLib';
 import {Debugger} from './Debugger';
 
 import {basename} from 'node:path';
+import {existsSync} from 'node:fs';
 import type {DebugConfiguration, DebugAdapterDescriptorFactory, ProviderResult, ExtensionContext, WorkspaceFolder} from 'vscode';
 import {debug, DebugAdapterInlineImplementation} from 'vscode';
 import {Breakpoint, BreakpointEvent, Handles, InitializedEvent, logger, Logger, LoggingDebugSession, OutputEvent, Scope, Source, StackFrame, StoppedEvent, TerminatedEvent, Thread} from '@vscode/debugadapter';
 import type {DebugProtocol} from '@vscode/debugprotocol';
 
+
+const URL_VITE_DEV	= 'http://localhost:5173';	// Vite の既定ポート（新テンプレート）
+const URL_WDS_DEV	= 'http://localhost:8080';	// webpack-dev-server の既定ポート（旧テンプレート）
+
+/** 新テンプレート（Vite + Electron）か。アプリ版の起動設定 vite.electron.config.ts の有無で見る */
+function isNewTmp(folder: WorkspaceFolder | undefined): boolean {
+	return !! folder && existsSync(`${folder.uri.fsPath}/vite.electron.config.ts`);
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void {
@@ -44,7 +53,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				request	: 'attach',
 				type	: 'skynovel',
 				port	: 3776,
-				weburi	: 'http://localhost:8080',
+				weburi	: 'http://localhost:5173',
 				stopOnEntry	: false,
 			},
 		]
@@ -52,7 +61,25 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 
 	// デバッグセッション開始をインターセプト、launch.jsonの一つの{}を受け取る
 	ctx.subscriptions.push(debug.registerDebugConfigurationProvider('node', {
-		resolveDebugConfiguration(_folder: WorkspaceFolder | undefined, cfg: DebugConfiguration): ProviderResult<DebugConfiguration> {
+		resolveDebugConfiguration(folder: WorkspaceFolder | undefined, cfg: DebugConfiguration): ProviderResult<DebugConfiguration> {
+			// 新テンプレート（Vite + Electron）は、アプリ版を `npm run app`（vite --config vite.electron.config.ts）で
+			// 起動する。旧テンプレートが固定していた `doc/app.js` も `.bin/electron.cmd`（bun は作らない）も無い。
+			// 起動は npm スクリプトに任せ、デバッグの印（環境変数）だけを渡す
+			// 利用者が program・runtimeExecutable を自分で書いた node の構成には触らない
+			if (isNewTmp(folder) && ! cfg.program && ! cfg.runtimeExecutable) {
+				const [runtimeExecutable, ...runtimeArgs] = cnvPM('npm run app').split(' ');	// bun があれば bun run app
+				return {
+					runtimeExecutable,
+					runtimeArgs,
+					console: 'integratedTerminal',
+					autoAttachChildProcesses: true,
+					skipFiles: ['<node_internals>/**/*.js'],
+					...cfg,
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+					env: {SKYNOVEL_DBG: 'on', SKYNOVEL_PORT: cfg.port ?? 3776, ...cfg.env,},
+				};
+			}
+
 			// const bro: any = {
 			// 	runtimeExecutable	: 'npm',
 			// };
@@ -83,9 +110,16 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 		}
 	}));
 	ctx.subscriptions.push(debug.registerDebugConfigurationProvider(lng, {
-		resolveDebugConfiguration(_folder: WorkspaceFolder | undefined, cfg: DebugConfiguration): ProviderResult<DebugConfiguration> {
+		resolveDebugConfiguration(folder: WorkspaceFolder | undefined, cfg: DebugConfiguration): ProviderResult<DebugConfiguration> {
 			// デバッグセッション開始をインターセプト、launch.jsonの一つの{}を受け取る
-			return {cwd: '${workspaceFolder}', port: 3776, weburi: 'http://localhost:8080', ...cfg,};
+			// weburi は、接続してよいページの origin。Debugger.ts が Origin の一致で接続を選ぶ。
+			// 新テンプレートの開発サーバー（Vite）は、Web 版・アプリ版とも既定で 5173。
+			// 旧テンプレート（webpack-dev-server）の 8080 は、旧い launch.json に書かれたまま残るので、
+			// 新テンプレートでは 8080 を指定していても 5173 を足して許す
+			const weburi = isNewTmp(folder)
+				? [...new Set([...[cfg.weburi ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
+				: (cfg.weburi ?? URL_WDS_DEV);
+			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};
 		}
 	}));
 

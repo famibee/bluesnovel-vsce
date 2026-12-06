@@ -94,12 +94,11 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
 
 - デバッガ（2026-12-06、Win 実機）：Web 版、アプリ版（vite 経由の dev）とも、修正入りのエンジンで、冒頭停止・ステップ・
   続行・再アタッチ（アプリ版は3回）を画面から確認済み。**パッケージ版は未確認**。以下の問題が見つかった
-  - **アプリ版は `weburi` が違うと接続できない**。`2.デバッガ` の `weburi` は `http://localhost:8080`（Web 版）固定だが、
-    アプリ版（vite dev）の origin は `http://localhost:5173`。`Debugger.ts` の `verifyClient` が `info.origin === args.weburi`
-    で弾き、アプリ側に「デバッガに接続できていないので、デバッグせずに始めます」と、未接続時のエンジン側の例外
-    （`Cannot read properties of undefined (reading 'clearBreak')`）が出る。`weburi` を 5173 にすると接続する
-  - **`1.アプリ版`（type: node の launch）と、それを使う「appデバッグ」が、bun install の環境で起動できない**。
-    `DebugAdapter.ts:70-72` が `program: doc/app.js`（新テンプレに無い）と `.bin/electron.cmd`（bun は `.cmd` を作らない）を固定
+  - **アプリ版の `weburi` と `1.アプリ版` の起動構成を直した（mac で型検査・統合テストのみ。Win 実機は未確認）**。
+    新テンプレ（`vite.electron.config.ts` がある）では、`weburi` に Vite の 5173 を自動で足し、`1.アプリ版` は
+    `npm run app`（bun があれば `bun run app`）で起動する（`DebugAdapter.ts`、`Debugger.ts` の `verifyClient`）。
+    旧テンプレ（8080・`doc/app.js`）は従来のまま。Win で、新テンプレの `1.アプリ版`・「appデバッグ」と、
+    既存の `launch.json`（weburi 8080 のまま）でも接続できることを確かめる
   - デバッガ接続中だけ、続行後に `{E} (fn:title line:44) [return]例外 スタックが空です` が出る（接続なしでは0件。
     ステップ操作とは無関係）。エンジン側（skynovel_esm）の可能性：mac 本家に伝える
 - `env.openExternal`（2026-12-06、Win 実機）：フォルダ・ファイルとも開く（空白の有無で差なし）。**ただし
