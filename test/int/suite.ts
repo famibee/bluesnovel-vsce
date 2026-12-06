@@ -323,13 +323,15 @@ it('追加してすぐ消すと path.json は同一で、全走査しない', as
 
 	const fp = `${ws}/doc/prj/pic/blink.png`;
 	copyFileSync(`${ext}/_yesno.png`, fp);
-	await sleep(150);		// 500ms のデバウンス内に消す
+	await sleep(30);		// 500ms のデバウンス内に消す。負荷が高いと 150ms では追加と削除の通知が別々に届き、二度走ることがあった
 	unlinkSync(fp);
 	await sleep(4000);
 
 	const h = api.getTraceCnt();
 	console.log(`  trace: ${JSON.stringify(h)}`);
-	eq(h['path.json.同一'] ?? 0, 1, 'path.json が同一と判定された回数');
+	// 通知の届き方（デバウンスに収まるか）は負荷で変わるので、回数は 1 以上とする。
+	// 守るのは「走査しても必ず元と同一」と「全走査しない」こと
+	ge(h['path.json.同一'] ?? 0, 1, 'path.json が同一と判定された回数');
 	eq(nReq(h), 0, '再走査の回数（短絡が効いていれば0）');
 });
 
