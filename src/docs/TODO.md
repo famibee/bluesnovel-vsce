@@ -30,7 +30,11 @@
 | # | 内容 | 節 |
 |---|---|---|
 | 1 | テンプレ本体（tmp_cjs_hatsune 等、外部リポジトリ）の package.json 手改修。devDependencies の `rimraf` 記載と旧スクリプト文言を消す（拡張機能側の自動パッチで機能的には対応できているので、見た目上の負債） | - |
-| 7 | Windows で `bun run build` すると `md.json` 系と `dist/LangSrv.js` のキー順が変わる | - | 同上 |
+| 7 | `md.json` 系・`LangSrv.js`・`path.json` のキー順をファイル名順に固定した。Win で `bun run build` して、mac の出力と差が出ないことの確認が残る | - |
+| 9 | 新テンプレートかどうかの判定が2通りある：`PrjCmn.IS_NEW_TMP`（`src/plugin/` の有無）と、`DebugAdapter.ts` の `isNewTmp`（`vite.electron.config.ts` の有無）。現行の2つの新テンプレは両方を満たすので実害は無い。どちらかに寄せる（`PrjSetting.ts` の `launch.json` 雛形の選択も同じ判定を使っている） | - |
+| 10 | `path.json` の `js:id`・`css:id` キー（`Config.ts`）は、どこからも読まれない。生成をやめると、既存プロジェクトの `path.json` が一度変わる（内容は同じ）。やめるかを決める | - |
+| 12 | `setting.sn` の空の値は、囲んでも読み戻せない書式のため、従来どおりの書き込みのまま（空にした後は、その項目を設定画面から更新できなくなる恐れ） | - |
+| 13 | 統合テスト「追加してすぐ消す」は、同一判定の回数を 1 以上に緩めた。再び不安定になったら、通知の届き方を直接見る形へ | - |
 
 ### 前提が揃うまで着手できない
 
@@ -67,11 +71,6 @@
 mac・Windows とも 2026-12-06 に `test:ui` が全件成功（mac は Finder との D&D 3件を含む 30/30、Windows も 30/30）。
 2026-12-05 の mac で Finder の D&D 3件が失敗したのは、Finder のウィンドウが System Events から取れなかったため
 （`window 1 of process "Finder"`、-1719）。テストが毎回 `activate` し直す作りで、原因は環境の状態と見られる。再発したら調べる。
-
-### Windows でのビルド結果の差
-
-`dist/md.json`・`server/src/md.json`・`dist/LangSrv.js` は、内容が同じまま
-JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因は調べていない。
 
 ### 確認できていないこと
 
