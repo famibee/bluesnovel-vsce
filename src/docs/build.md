@@ -144,9 +144,10 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 
 ### Windows実機確認が必要な項目（mac側テストでは検証できない）
 
-D ドライブでの起動・`env.openExternal`・タスク実行のシェル連結・マルチルートでのLspWs解放
-（LspWs は `test:int` のマルチルートの件が通ることまで確認）。次のWindows機会に
-[testing.md](testing.md) の手順で確認すること。
+残り：D ドライブでの起動（D ドライブのある PC が要る）、マルチルートでの LspWs 解放
+（`test:int` のマルチルート3件は通る。ホバー経路と解放は未確認）、`env.openExternal` が
+フォルダ・ファイルを実際に開くか（URL は成功を確認済み）。手順は [testing.md](testing.md)。
+タスクのシェル連結は [TODO.md](TODO.md) の「Windows のタスクのシェル連結」。
 
 
 ---

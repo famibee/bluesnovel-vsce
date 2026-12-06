@@ -39,6 +39,12 @@ if (! /^https?:\/\//.test(url)) {
 	console.error(`✗ URL は http(s):// で始まる必要がある: ${url}`);
 	process.exit(1);
 }
+if (! url.endsWith('/')) {
+	// 配布済みアプリ側（skynovel_esm の SysApp #resolveUpdUrl）は、末尾が「/」でない url を
+	// 不正として捨て、既定URLへ黙ってフォールバックする。生成だけ成功して効かないのを防ぐ
+	console.error(`✗ URL の末尾は / にして下さい（配布済みアプリ側が、末尾 / の無い URL を無視するため）: ${url}`);
+	process.exit(1);
+}
 
 const hPass = <IDecryptInfo>JSON.parse(readFileSync(pathPass, {encoding: 'utf8'}));
 const encry = new Encryptor(hPass, webcrypto.subtle);
