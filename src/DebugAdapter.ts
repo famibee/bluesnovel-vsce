@@ -11,7 +11,7 @@ import {Debugger} from './Debugger';
 import {basename} from 'node:path';
 import {existsSync} from 'node:fs';
 import type {DebugConfiguration, DebugAdapterDescriptorFactory, ProviderResult, ExtensionContext, WorkspaceFolder} from 'vscode';
-import {debug, DebugAdapterInlineImplementation} from 'vscode';
+import {debug, DebugAdapterInlineImplementation, window} from 'vscode';
 import {Breakpoint, BreakpointEvent, Handles, InitializedEvent, logger, Logger, LoggingDebugSession, OutputEvent, Scope, Source, StackFrame, StoppedEvent, TerminatedEvent, Thread} from '@vscode/debugadapter';
 import type {DebugProtocol} from '@vscode/debugprotocol';
 
@@ -136,6 +136,8 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 			const weburi = isNewTmp(folder)
 				? [...new Set([...[cfg.weburi ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
 				: (cfg.weburi ?? URL_WDS_DEV);
+			// 旧テンプレートのエンジン（@famibee/skynovel 2.0.x）は、デバッガに対応していない（2026-12-06 に接続できないことを確認）
+			if (! isNewTmp(folder)) window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
 			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};
 		}
 	}));

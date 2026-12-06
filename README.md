@@ -547,6 +547,7 @@ Development follows these documents: [Marketplace Publisher Agreement](https://c
 	- （VSCode でのデバッガーを使用したことがない方は、以下のドキュメントが少し参考になるかも）
 		[Visual Studio Codeでデバッグする](https://webdesign.vdlz.xyz/Editor/VSCode/Doc/Editor/Doc005_Debugging.html)（内容はやや古いが邦訳）
 	- 現在デバッグできるのは、非パッケージ化・デバッグ起動アプリのみです。
+	- 旧テンプレート（webpack 版、エンジン `@famibee/skynovel` 2.0.x）のプロジェクトでは、デバッガに接続できません。新しいテンプレート（Vite 版）が必要です。
 
 - [デバッガー機能概要](#デバッガー機能概要)
 	- [アプリ・ブラウザ版の起動と接続を自動で](#アプリブラウザ版の起動と接続を自動で)
