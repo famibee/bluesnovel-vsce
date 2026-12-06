@@ -16,7 +16,7 @@ import type {T_ALL_L2S, T_ALL_S2L, T_ALL_S2L_WS} from '../server/src/LspWs';
 import type {MD_STRUCT} from './md2json';
 
 import {commands, EventEmitter, ExtensionContext, TaskProcessEndEvent, tasks, TreeDataProvider, TreeItem, TreeItemCollapsibleState, window, workspace, WorkspaceFolder, WorkspaceFoldersChangeEvent, languages, LanguageStatusItem, QuickPickItem, Uri, Hover, Position, ProviderResult, TextDocument, HoverProvider, DocumentDropEditProvider, CancellationToken, DataTransfer, DocumentDropEdit, env, window as vsc_win, ThemeIcon, ThemeColor} from 'vscode';
-import {existsSync, readJsonSync} from 'fs-extra';
+import {ensureDirSync, existsSync, readJsonSync} from 'fs-extra';
 import {
 	LanguageClient,
 	type LanguageClientOptions,
@@ -74,9 +74,17 @@ export	function openURL(url: Uri, pathWs: FULL_PATH) {
 			.then(doc=> vsc_win.showTextDocument(doc));
 			break;
 
-		case 'ws-folder':
-			env.openExternal(Uri.file(pathWs + url.path));
-			break;
+		case 'ws-folder': {
+			// 無いフォルダを openExternal しても OS は何も言わず、利用者には無反応に見える。
+			// 開く先は利用者が作るものではない（.vscode/storage/ など）ので、先に作る
+			const fp = pathWs + url.path;
+			try {ensureDirSync(fp)}
+			catch (e) {
+				vsc_win.showErrorMessage(`フォルダを開けません: ${fp}\n${String(e)}`);
+				break;
+			}
+			env.openExternal(Uri.file(fp));
+		}	break;
 
 		default:	env.openExternal(url);
 	}
