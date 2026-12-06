@@ -904,7 +904,8 @@
 		"testw": "bun test --only-failures --watch",
 		"test:int": "bun tools/build.ts && vscode-test",
 		"test:ui": "bun tools/build.ts && node test/ui/runUI.mjs",
-		"clean:vtest": "bun tools/clean_vtest.ts"
+		"clean:vtest": "bun tools/clean_vtest.ts",
+		"winSync": "git fetch origin && git reset --mixed origin/master"
 	},
 	"repository": {
 		"type": "git",
