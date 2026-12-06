@@ -115,19 +115,13 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
   画面から確認済み（2026-12-06）。**アプリ版（Electron、`1.アプリ版`）は未確認**
 - Windows のタスクのシェル連結（下の「Windows のタスクのシェル連結」）
 
-### Windows のタスクのシェル連結
+### Windows のタスクのシェル連結（直したが、Win 実機で確認待ち）
 
-2026-12-06 の Win 実機で、タスクの区切りとシェルの組み合わせを試した（`ShellExecution('cd "<dir>" <区切り> node …')`、
-成功は終了コード0＋出力ファイルあり）。
-
-- dir に空白なし：既定シェルと pwsh 7 は `;`・`&&` が成功。powershell.exe 5.1 は `;` だけ成功。cmd.exe は `&&`・`&` が成功し、`;` は失敗
-- **dir に空白あり：PowerShell 系（既定・pwsh 7・5.1）は区切りが何でも全部失敗**。cmd.exe は `&&`・`&` が成功。
-  原因は未確認（VSCode が `-Command` を組むときの引用符の扱いと推測）
-- 現行コード（`WorkSpaces.ts` の `updStatBreak`）は、**廃止された設定** `terminal.integrated.shell.windows` の値が
-  `cmd.exe` で終わるときだけ `&`、それ以外は `;`。この設定は今の VSCode では未設定のため、実際の既定シェルが
-  cmd.exe の環境では `;` になり失敗する。既定シェルは `terminal.integrated.defaultProfile.windows` で見るのが筋
-- 空白入りパスの実プロジェクトでは試していない。直すなら、区切りの選び方と、`cd` をやめて `ShellExecutionOptions.cwd` に
-  するか（空白対策）を併せて決める
+2026-12-06 の Win 実機で、`cd "<空白入りパス>" ; …` は PowerShell 系（既定・pwsh 7・5.1）で区切りに関係なく全部失敗した。
+また区切りの判定が、廃止された設定 `terminal.integrated.shell.windows` に頼っていた。
+直した内容：作業フォルダは `cd` ではなく `ShellExecution` の `cwd` で渡す（`PrjCmn.ts`・`Project.ts` の3か所）。
+区切りは `env.shell` で見て、`powershell.exe`（5.1）と不明のときだけ `;`、ほかは `&&`（`WorkSpaces.ts`）。
+**未確認：空白入りパスのプロジェクトで、`cwd` 方式のタスクが PowerShell 系・cmd.exe で通ること**（mac は `test:int` のみ）。
 
 ### 直さなかったこと
 

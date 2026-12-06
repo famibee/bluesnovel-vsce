@@ -368,8 +368,11 @@ $(info)	$(warning)	$(symbol-event) $(globe)	https://microsoft.github.io/vscode-c
 		// これは #refresh() 直前のここで
 		if (is_mac) updStatBreak('&&');
 		else if (is_win) {
-			const chkShell = String(workspace.getConfiguration('terminal.integrated.shell').get('windows'));
-			updStatBreak(chkShell.endsWith('cmd.exe') ?'&' :';');
+			// 既定シェルは env.shell で見る（旧設定 terminal.integrated.shell.windows は廃止され、
+			// 今の VSCode では未設定のため、cmd.exe 既定の環境でも判定できなかった）。
+			// && が使えないのは Windows PowerShell 5.1（powershell.exe）だけ。cmd・pwsh 7・bash は &&
+			const nmShell = (env.shell.split(/[\\/]/).pop() ?? '').toLowerCase();
+			updStatBreak(/^(powershell(\.exe)?)?$/.test(nmShell) ?';' :'&&');	// 空（不明）は従来どおり ;
 		}
 		// タスク生成前に済ませたいので（アクティビティバーの表示は ActivityBar #chkEnv で）
 		// ActivityBar #chkEnv と同じ Promise を待つ。二重に exec しない

@@ -201,12 +201,12 @@ export class PrjCmn {
 				inf.title,		// UIに表示
 				'SKYNovel',		// source
 				new ShellExecution(cnvPM(
-					`cd "${this.PATH_WS}" ${statBreak} ${
+					`${
 						sNeedInst
-						? `npm i -D ${sNeedInst} ${statBreak}`
+						? `npm i -D ${sNeedInst} ${statBreak} `
 						: ''
-					} node ./${this.FLD_SRC}/batch/${nm}.js ${arg}`
-				)),
+					}node ./${this.FLD_SRC}/batch/${nm}.js ${arg}`
+				), {cwd: this.PATH_WS}),	// cd ではなく cwd で渡す（Windows の PowerShell は、空白入りパスの cd で失敗する）
 			))
 			.then(
 				r=> this.hTaskExe.set('Batch', r),

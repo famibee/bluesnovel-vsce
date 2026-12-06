@@ -850,7 +850,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		}));
 	}
 	async #onBtn_sub(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG, done: (timeout?: number)=> void) {
-		let cmd = `cd "${this.#pc.PATH_WS}" ${statBreak} `;
+		let cmd = '';	// 作業フォルダは cd ではなく ShellExecution の cwd で渡す（下）
 		if (btn_nm === 'SnUpd_waited') {
 			// package.json の依存を minor まで更新。拡張機能内に npm-check-updates を
 			// バンドルせず、ユーザーに見えるタスクターミナルで npx 実行する
@@ -1015,7 +1015,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			this.wsFld,
 			cfg.label,		// UIに表示
 			'SKYNovel',		// source
-			new ShellExecution(cnvPM(cmd)),
+			new ShellExecution(cnvPM(cmd || 'cd .'), {cwd: this.#pc.PATH_WS}),
 		);
 		this.hOnEndTask.set(task_type, ()=> done());
 		switch (btn_nm) {	// タスク後処理
@@ -1629,9 +1629,9 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 	#runBuild() {
 		// 起動時にビルドが走るのはこれ
 		// 終了イベントは Project.ts の tasks.onDidEndTaskProcess で
-		let cmd = `cd "${this.#pc.PATH_WS}"`;
+		const aCmd: string[] = [];	// statBreak で連結する。作業フォルダは cd ではなく cwd で渡す（下）
 		if (! existsSync(this.#pc.PATH_WS +'/node_modules')) {
-			cmd += ` ${statBreak} npm i`;		// 自動で「npm i」
+			aCmd.push('npm i');		// 自動で「npm i」
 			removeSync(this.#pc.PATH_WS +'/package-lock.json');
 		}
 		if (existsSync(this.#pc.PATH_WS +'/node_modules/electron')) {
@@ -1641,8 +1641,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// 起動時に「Electron uninstall」で失敗する）。install.js は導入済みなら
 			// 即終了する軽量処理なので、プロジェクトオープン時のこの一本化された
 			// 遅延処理でだけ毎回実行して自己修復する
-			cmd += ` ${statBreak} node node_modules/electron/install.js`;
+			aCmd.push('node node_modules/electron/install.js');
 		}
+		// 何も無ければ何もしない命令（cd . は cmd・PowerShell・sh のどれでも通る）
+		const cmd = aCmd.length ?aCmd.join(` ${statBreak} `) :'cd .';
 		const def = newTaskDef(PRE_TASK_TYPE +'Build');
 		const name = '自動ビルド';
 		const t = new Task(
@@ -1650,7 +1652,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			this.wsFld,
 			name,			// UIに表示
 			'SKYNovel',		// source
-			new ShellExecution(cnvPM(cmd)),
+			new ShellExecution(cnvPM(cmd), {cwd: this.#pc.PATH_WS}),
 		);
 
 		this.enableBtn(false);
