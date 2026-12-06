@@ -144,9 +144,9 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 
 ### Windows実機確認が必要な項目（mac側テストでは検証できない）
 
-残り：D ドライブでの起動（D ドライブのある PC が要る）、`env.openExternal` が
-フォルダ・ファイルを実際に開くか（URL は成功を確認済み）。手順は [testing.md](testing.md)。
-タスクのシェル連結は [TODO.md](TODO.md) の「Windows のタスクのシェル連結」。
+残り：D ドライブでの起動（D ドライブのある PC が要る）。手順は [testing.md](testing.md)。
+タスクのシェル連結・アプリ版のデバッガ・`env.openExternal` の結果と残件は
+[TODO.md](TODO.md) の「Windows のタスクのシェル連結」「確認できていないこと」。
 
 
 ---

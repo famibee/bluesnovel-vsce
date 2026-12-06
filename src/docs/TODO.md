@@ -30,7 +30,6 @@
 | # | 内容 | 節 |
 |---|---|---|
 | 1 | テンプレ本体（tmp_cjs_hatsune 等、外部リポジトリ）の package.json 手改修。devDependencies の `rimraf` 記載と旧スクリプト文言を消す（拡張機能側の自動パッチで機能的には対応できているので、見た目上の負債） | - |
-| 4 | 暗号化なしのプロジェクトで、フォルダ削除時の後始末が走らない恐れ | - | 同上 |
 | 5 | Windows で fonttools が Python 本体側にあると、`pyftsubset` の場所がずれる恐れ | - | 同上 |
 | 6 | 統合テスト「追加してすぐ消す」が時々失敗する | - | 同上 |
 | 7 | Windows で `bun run build` すると `md.json` 系と `dist/LangSrv.js` のキー順が変わる | - | 同上 |
@@ -40,14 +39,11 @@
 | # | 内容 | 何を待っているか | 節 |
 |---|---|---|---|
 | 1 | tmpwiz を `contributes.walkthroughs` に載せる | **v5.0.0 正式版まで待つ**（移行案内は v4.33.2 で先行公開済み。walkthrough はインストール時に自動で開くので、alpha 中に出すと落ち着いていない画面を全員に見せる） | [features.md](features.md) |
-| 2 | Windows 実機確認の残り（D ドライブでの起動、`env.openExternal` でフォルダ・ファイルが実際に開くか） | D ドライブは、ある PC が要る（いまの Win 機は D: が CD-ROM） | [build.md](build.md)「Windows実機確認が必要な項目」 |
+| 2 | Windows 実機確認の残り（D ドライブでの起動） | D ドライブは、ある PC が要る（いまの Win 機は D: が CD-ROM） | [build.md](build.md)「Windows実機確認が必要な項目」 |
 
 ### ❓ 判断待ち（こちらから確認したいこと）
 
 下の「全体レビューの引き継ぎ」の「直さなかったこと」（直すか、このままにするか）。
-
-- ダークテーマで、テンプレ選択画面の入力欄の仮表示と見本の題名が薄い
-  （2026-12-06 に Win で気づいた。不具合かは未判断）
 
 ⚠️ **判断を仰いだことは、その場で言うだけでなく必ずここへ書く。**
 `.claude/settings.json` の件は口頭で指摘しただけで一覧に入れず、
@@ -75,19 +71,6 @@ mac・Windows とも 2026-12-06 に `test:ui` が全件成功（mac は Finder �
 2026-12-05 の mac で Finder の D&D 3件が失敗したのは、Finder のウィンドウが System Events から取れなかったため
 （`window 1 of process "Finder"`、-1719）。テストが毎回 `activate` し直す作りで、原因は環境の状態と見られる。再発したら調べる。
 
-### フォルダ削除時の後始末（暗号化なし）
-
-フォルダ削除では、`diff` のキーから擬似的な削除イベントを作る（`WatchFile.ts` の `#seqDidDelete`）。
-暗号化なしだと、起動時の `HDiff.init()` が「暗号化ファイルが無い」項目を消すため、
-起動後に触っていないファイルが対象から漏れ、退避素材の削除などが走らないと読める。
-**コードを読んだだけで、再現はしていない。**
-2026-12-06 の追加調査（コード読み）：`Project.ts` の起動処理は `#initCrypto()`（`diff` を全ファイルから作る）と
-`#diff.init()`（`diff.json` を読み、`doc_crypto` に実体が無い項目を消す）を `.map(p=> p())` で**同時に**始める。
-先に走る `#initCrypto` の結果を、あとから `init()` が `diff.json` の内容で置き換えて全項目を消す順序なら、
-暗号化なし（`doc_crypto` が無い）では起動後の `diff` が空になる。順序は非同期の完了次第で、未確認。
-`HDiff.ts` は `vscode` を import するので bun の単体テストにできない。確かめるには `test/int` に、
-起動前から `doc/prj/` にあるファイルのフォルダを消して `watch.del` の回数を見るテストが要る。
-
 ### `pyftsubset` の場所（Windows）
 
 `python -m site --user-site` から作った Scripts フォルダを使う（`ActivityBar.ts` の
@@ -109,8 +92,19 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
 
 ### 確認できていないこと
 
-- デバッガ：Win の Web 版（ブラウザ）では、修正入りのエンジンで、冒頭停止・ステップ・続行・再アタッチを
-  画面から確認済み（2026-12-06）。**アプリ版（Electron、`1.アプリ版`）は未確認**
+- デバッガ（2026-12-06、Win 実機）：Web 版、アプリ版（vite 経由の dev）とも、修正入りのエンジンで、冒頭停止・ステップ・
+  続行・再アタッチ（アプリ版は3回）を画面から確認済み。**パッケージ版は未確認**。以下の問題が見つかった
+  - **アプリ版は `weburi` が違うと接続できない**。`2.デバッガ` の `weburi` は `http://localhost:8080`（Web 版）固定だが、
+    アプリ版（vite dev）の origin は `http://localhost:5173`。`Debugger.ts` の `verifyClient` が `info.origin === args.weburi`
+    で弾き、アプリ側に「デバッガに接続できていないので、デバッグせずに始めます」と、未接続時のエンジン側の例外
+    （`Cannot read properties of undefined (reading 'clearBreak')`）が出る。`weburi` を 5173 にすると接続する
+  - **`1.アプリ版`（type: node の launch）と、それを使う「appデバッグ」が、bun install の環境で起動できない**。
+    `DebugAdapter.ts:70-72` が `program: doc/app.js`（新テンプレに無い）と `.bin/electron.cmd`（bun は `.cmd` を作らない）を固定
+  - デバッガ接続中だけ、続行後に `{E} (fn:title line:44) [return]例外 スタックが空です` が出る（接続なしでは0件。
+    ステップ操作とは無関係）。エンジン側（skynovel_esm）の可能性：mac 本家に伝える
+- `env.openExternal`（2026-12-06、Win 実機）：フォルダ・ファイルとも開く（空白の有無で差なし）。**ただし
+  設定画面「デバッグ」タブの「[Open]」（`.vscode/storage/`、`WorkSpaces.ts:78` の `ws-folder`）は、フォルダが
+  無いと何も起きない**（通知も出ない）。存在確認とメッセージ、または作成してから開く処理が要る
 
 ### Windows のタスクのシェル連結：未確認の分
 
