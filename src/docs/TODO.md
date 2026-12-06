@@ -33,14 +33,13 @@
 | 5 | Windows で fonttools が Python 本体側にあると、`pyftsubset` の場所がずれる恐れ | - | 同上 |
 | 6 | 統合テスト「追加してすぐ消す」が時々失敗する | - | 同上 |
 | 7 | Windows で `bun run build` すると `md.json` 系と `dist/LangSrv.js` のキー順が変わる | - | 同上 |
-| 8 | 旧テンプレ（tmp_cjs_uc 等、webpack-dev-server・8080）で `launch.json` が無いとき、[DebugAdapter.ts](../DebugAdapter.ts) の `provideDebugConfigurations`（自動生成の既定）が新テンプレ用の値になっている。`2.デバッガ` の `weburi` が 5173（旧は 8080 なので origin 不一致で接続できない）、`10.ブラウザ版` が `npm run web`（旧の `web` は `watch:wds` で `dip` の dbg が付かず接続されない。旧は `watch:wdsdbg`）。`provideDebugConfigurations` は `folder` を受け取れるので `isNewTmp(folder)` で切り替える案。既存の `launch.json` に値が書いてあるものと、旧のアプリ版（`doc/app.js`）は従来どおりで影響なし。コードを読んだだけで、実機では未検証（旧テンプレは `npm install` が要る）。 | - |
 
 ### 前提が揃うまで着手できない
 
 | # | 内容 | 何を待っているか | 節 |
 |---|---|---|---|
 | 1 | tmpwiz を `contributes.walkthroughs` に載せる | **v5.0.0 正式版まで待つ**（移行案内は v4.33.2 で先行公開済み。walkthrough はインストール時に自動で開くので、alpha 中に出すと落ち着いていない画面を全員に見せる） | [features.md](features.md) |
-| 2 | Windows 実機確認の残り（D ドライブでの起動） | いまの Win 機は D: が CD-ROM なので、C: 以外なら文字は何でもよい。`subst X: C:\作業フォルダ`（仮想ドライブ）か、VHD をマウントした文字で試す。subst は実体が C: のため、`realpath` で C: に戻る経路は検証できず、実ボリュームの VHD のほうが確実 | [build.md](build.md)「Windows実機確認が必要な項目」 |
+| 2 | Windows 実機確認の残り（C: 以外のドライブ：VHD） | `subst` の仮想ドライブでは、空白入りパスも含め `test:int`・`test:ui`・実タスクが通った（2026-12-06、Win）。残りは実体が C: 以外のボリューム（`realpath` で C: に戻らない）。VHD のマウントに管理者権限が要る。サムネイル作成の単独確認も未実施 | [build.md](build.md)「Windows実機確認が必要な項目」 |
 
 ### ❓ 判断待ち（こちらから確認したいこと）
 
@@ -98,6 +97,9 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
   - アプリ版の `weburi`・`1.アプリ版` の修正は、2026-12-06 に Win 実機で確認済み（新テンプレ、`weburi` 8080 のままの
     `launch.json` でも接続、「appデバッグ」、Web 版の従来動作）。**未確認**：旧テンプレ（8080・`doc/app.js`）、
     `1.アプリ版` だけ先に始めて後からアタッチする順序、`bunx` 経由の起動、パッケージ版
+  - `10.ブラウザ版`（vite を直に起動し dip 付きで開く）は、2026-12-06 に Win 実機で確認済み（新テンプレ、「webデバッグ」で
+    冒頭停止・ステップ・続行。3回中3回）。**ただし、依存の初回最適化の直後のコールドな起動で1回だけ、90秒待ってもブラウザが
+    開かなかった**（原因は未特定。2回目以降は再現せず）。旧テンプレ（`watch:wdsdbg`・8080）は未確認
   - `{E} (fn:title line:44) [return]例外 スタックが空です`（切断した直後に出ていた）は、エンジン側（skynovel_esm）で
     修正済み（2026-12-06、mac 本家。未コミット）。切断時の再開をデバッガの停止中だけにした。**未確認**：
     Win 実機で、`[s]` 待ち中の切断で例外が出ないこと（修正入りのエンジンで）
