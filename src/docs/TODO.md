@@ -31,7 +31,6 @@
 |---|---|---|
 | 1 | テンプレ本体（tmp_cjs_hatsune 等、外部リポジトリ）の package.json 手改修。devDependencies の `rimraf` 記載と旧スクリプト文言を消す（拡張機能側の自動パッチで機能的には対応できているので、見た目上の負債） | - |
 | 7 | `md.json` 系・`LangSrv.js`・`path.json` のキー順をファイル名順に固定した。Win で `bun run build` して、mac の出力と差が出ないことの確認が残る | - |
-| 14 | 新テンプレ本体（`tmp_esm_uc`・`tmp_blues`、外部リポジトリ）が同梱する `.vscode/launch.json` は、旧テンプレ向けの内容（`10.ブラウザ版` が `watch:wdsdbg`）のまま。拡張機能は、開く時に差し替えて動くようにした（`PrjSetting.ts` の `#migLaunch`）が、テンプレ側も `res/launch.json` に揃えるのが本筋 | - |
 | 9 | 新テンプレートかどうかの判定が2通りある：`PrjCmn.IS_NEW_TMP`（`src/plugin/` の有無）と、`DebugAdapter.ts` の `isNewTmp`（`vite.electron.config.ts` の有無）。現行の2つの新テンプレは両方を満たすので実害は無い。どちらかに寄せる（`PrjSetting.ts` の `launch.json` 雛形の選択も同じ判定を使っている） | - |
 | 10 | `path.json` の `js:id`・`css:id` キー（`Config.ts`）は、どこからも読まれない。生成をやめると、既存プロジェクトの `path.json` が一度変わる（内容は同じ）。やめるかを決める | - |
 | 12 | `setting.sn` の空の値は、囲んでも読み戻せない書式のため、従来どおりの書き込みのまま（空にした後は、その項目を設定画面から更新できなくなる恐れ） | - |
