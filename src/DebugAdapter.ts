@@ -79,6 +79,8 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 	// デバッグセッション開始をインターセプト、launch.jsonの一つの{}を受け取る
 	ctx.subscriptions.push(debug.registerDebugConfigurationProvider('node', {
 		resolveDebugConfiguration(folder: WorkspaceFolder | undefined, cfg: DebugConfiguration): ProviderResult<DebugConfiguration> {
+			if (cfg.request !== 'launch') return cfg;	// attach など、起動の構成でないものには触らない
+
 			// 新テンプレート（Vite + Electron）は、アプリ版を `npm run app`（vite --config vite.electron.config.ts）で
 			// 起動する。旧テンプレートが固定していた `doc/app.js` も `.bin/electron.cmd`（bun は作らない）も無い。
 			// 起動は npm スクリプトに任せ、デバッグの印（環境変数）だけを渡す
@@ -137,7 +139,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				? [...new Set([...[cfg.weburi ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
 				: (cfg.weburi ?? URL_WDS_DEV);
 			// 旧テンプレートのエンジン（@famibee/skynovel 2.0.x）は、デバッガに対応していない（2026-12-06 に接続できないことを確認）
-			if (! isNewTmp(folder)) window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
+			if (folder && ! isNewTmp(folder)) void window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
 			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};
 		}
 	}));

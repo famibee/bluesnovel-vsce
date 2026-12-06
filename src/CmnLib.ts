@@ -203,7 +203,9 @@ const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
 // readdirSync の列挙順は OS・ファイルシステムで違う（Windows は名前順、mac はハッシュ順）。
 // path.json のキー順などが環境で変わらないよう、コード単位（ロケール非依存）で並べる
 const lsDir = (wd: string)=> readdirSync(wd, {withFileTypes: true})
-	.sort((a, b)=> a.name < b.name ?-1 :a.name > b.name ?1 :0);
+	.map(d=> ({d, nm: d.name.normalize('NFC')}))	// mac は NFD のまま返すことがあり、並びが変わる
+	.sort((a, b)=> a.nm < b.nm ?-1 :a.nm > b.nm ?1 :0)
+	.map(({d})=> d);
 
 // ⚠️ resolve() ではなく wd への単純連結にすること。resolve() は OS ネイティブの
 // 区切り文字を使うため、Windows では wd が '/' 区切りでも結果に '\' が混ざる
@@ -262,7 +264,7 @@ export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string | ((.
 
 		const txt = readFileSync(src, {encoding: 'utf8'});
 		let ret = txt;
-		for (const [r, rep] of a) ret = typeof rep === 'string' ?ret.replace(r, rep) :ret.replace(r, rep);
+		for (const [r, rep] of a) ret = ret.replace(r, <string>rep);	// 関数も String.replace が受ける
 		if (txt !== ret) {writeFileSync(dest, ret); return true}
 
 		if (verbose) console.error(`replaceRegsFile fail by same:${src}`);

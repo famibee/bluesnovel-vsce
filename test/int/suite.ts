@@ -323,7 +323,7 @@ it('追加してすぐ消すと path.json は同一で、全走査しない', as
 
 	const fp = `${ws}/doc/prj/pic/blink.png`;
 	copyFileSync(`${ext}/_yesno.png`, fp);
-	await sleep(30);		// 500ms のデバウンス内に消す。負荷が高いと 150ms では追加と削除の通知が別々に届き、二度走ることがあった
+	await sleep(60);		// 500ms のデバウンス内に消す。負荷が高いと 150ms では追加と削除の通知が別々に届き、二度走ることがあった
 	unlinkSync(fp);
 	await sleep(4000);
 

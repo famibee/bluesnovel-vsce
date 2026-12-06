@@ -157,8 +157,9 @@ export class WfbSettingSn extends WatchFile {
 						break;
 				}
 			}
+			const isChg = replaceRegsFile(this.#fnSetting, a, false);
 			if (aNg.length > 0) void window.showErrorMessage(`設定の値に使えない文字があるため、次の項目は更新しませんでした（改行、または " ' # のすべてを含む値は setting.sn に書けません）: ${aNg.join(', ')}`);
-			if (replaceRegsFile(this.#fnSetting, a, false)) {
+			if (isChg) {
 				const fp = this.#fnSetting;
 				const pp = this.pc.diff.fp2pp(fp);
 				const pp2s: T_PP2SNSTR = {};
