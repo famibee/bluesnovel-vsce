@@ -145,8 +145,10 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 ### Windows実機確認が必要な項目（mac側テストでは検証できない）
 
 残り：D ドライブでの起動（D ドライブのある PC が要る）。手順は [testing.md](testing.md)。
-タスクのシェル連結・アプリ版のデバッガ・`env.openExternal` の結果と残件は
-[TODO.md](TODO.md) の「Windows のタスクのシェル連結」「確認できていないこと」。
+アプリ版のデバッガの残件は [TODO.md](TODO.md) の「確認できていないこと」。
+**注意**：VSCode の設定で `terminal.integrated.defaultProfile.windows` を「Windows PowerShell」にするだけでは、
+機種によりタスクは pwsh（7 系）で走る。5.1 にするには `terminal.integrated.profiles.windows` に
+`powershell.exe` を定義して指定する（拡張機能は `env.shell` で区切りを判定するので、どちらでも動く）。
 
 
 ---
