@@ -1631,7 +1631,18 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			aCmd.push('npm i');		// 自動で「npm i」
 			removeSync(this.#pc.PATH_WS +'/package-lock.json');
 		}
-		if (existsSync(this.#pc.PATH_WS +'/node_modules/electron')) {
+		// 初回は node_modules/electron がまだ無い。bun は postinstall を走らせず、Electron 本体が
+		// 落ちないので、package.json に electron があれば、導入の直後に install.js も走らせる
+		// （これが無いと、初回のアプリ版の起動・デバッグが、次にプロジェクトを開き直すまで失敗する）
+		const hasElectronDep = firstInit && (()=> {
+			try {
+				const {dependencies = {}, devDependencies = {}} = <{dependencies?: {[nm: string]: string}, devDependencies?: {[nm: string]: string}}>
+					readJsonSync(this.#pc.PATH_WS +'/package.json');
+				return 'electron' in dependencies || 'electron' in devDependencies;
+			}
+			catch {return false}	// 読めなければ、従来どおり（次回起動時に任せる）
+		})();
+		if (hasElectronDep || existsSync(this.#pc.PATH_WS +'/node_modules/electron')) {
 			// Electron本体（100MB超）のダウンロードがpostinstallで完了しないまま
 			// node_modules/electron 自体は生成されている場合、以降の npm i / bun i は
 			// 「変更なし」と判定して再実行しない（electron-vite はそれを検知できず
