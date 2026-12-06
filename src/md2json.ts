@@ -47,8 +47,11 @@ const path = './src/md/';
 
 function gen() {
 	const hMd: {[name: string]: MD_STRUCT} = {};
+	// 列挙順は OS・ファイルシステムで違う（Windows は名前順、mac はハッシュ順）。
+	// 出力のキー順が環境で変わらないよう、コード単位（ロケール非依存）で明示的に並べる
 	for (const {name} of readdirSync(path, {withFileTypes: true})
-	.filter(d=> d.isFile())) {
+	.filter(d=> d.isFile())
+	.sort((a, b)=> a.name < b.name ?-1 :a.name > b.name ?1 :0)) {
 		const nm = name.slice(0, -3);	// .md 削除
 		const txt = readFileSync(path + name, {encoding: 'utf8'});
 
