@@ -11,7 +11,7 @@
 			"runtimeExecutable": "npm",
 			"runtimeArgs": [
 				"run-script",
-				"watch:wdsdbg"
+				"web"
 			],
 			"skipFiles": [
 				"<node_internals>/**"
@@ -32,10 +32,10 @@
 			"request": "attach",
 			"type": "skynovel",
 			"port": 3776,
-				// 【1.アプリ版】port や【package.json watch:wdsdbg】 とあわせる
-			"weburi": "http://localhost:8080",
-				// 開発サーバーの origin。新テンプレート（Vite）は 5173 も自動で許可する。
-				// 旧テンプレート（webpack-dev-server）は core/wds.config.js devServer.port とあわせる（省略時は8080）
+				// 【1.アプリ版】port とあわせる
+			"weburi": "http://localhost:5173",
+				// 開発サーバー（Vite の既定 5173）の origin。複数なら配列。
+				// 旧テンプレート（webpack-dev-server）は http://localhost:8080
 			"stopOnEntry": false
 		}
 	],

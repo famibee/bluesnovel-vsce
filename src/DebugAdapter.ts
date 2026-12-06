@@ -35,7 +35,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				request	: 'launch',
 				type	: 'pwa-node',
 				runtimeExecutable	: 'npm',
-				runtimeArgs	: ['run-script', 'watch:wdsdbg'],
+				runtimeArgs	: ['run-script', 'web'],
 				skipFiles	: ['<node_internals>/**'],
 				console		: 'internalConsole',
 				internalConsoleOptions	: 'openOnSessionStart'
