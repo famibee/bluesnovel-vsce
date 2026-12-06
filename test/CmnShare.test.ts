@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {escJsonStr, escRep, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -112,4 +112,40 @@ it('escJsonStr は引用符と円記号を JSON として読める形にする',
 it('isPrjFldName は半角英数記号のフォルダ名だけを通す', ()=> {
 	for (const nm of ['abc', 'my-game_01', 'a.b', 'x$y']) expect(isPrjFldName(nm)).toBe(true);
 	for (const nm of ['', 'a/b', 'a\\b', 'a:b', 'a"b', 'a b', 'あ', '.', '..']) expect(isPrjFldName(nm)).toBe(false);
+});
+
+
+//MARK: pickSnQuote
+
+it('pickSnQuote は、元の囲み文字が使えるならそれを選ぶ', ()=> {
+	expect(pickSnQuote('abc', '"')).toBe('"');
+	expect(pickSnQuote('a b', "'")).toBe("'");
+});
+
+it('pickSnQuote は、値に含まれる囲み文字を避ける', ()=> {
+	expect(pickSnQuote('a"b', '"')).toBe("'");
+	expect(pickSnQuote(`a"b'c`, '"')).toBe('#');
+	expect(pickSnQuote('a"b c', '')).toBe("'");	// 裸だった行も、空白があれば囲んで書く
+});
+
+it('pickSnQuote は、裸で読める値は裸のままにする', ()=> {
+	expect(pickSnQuote('true')).toBe('');
+	expect(pickSnQuote('12.5')).toBe('');
+	expect(pickSnQuote('a"b')).toBe('');	// 途中の引用符は、裸の値として読める
+});
+
+it('pickSnQuote は、空白・; ・先頭が囲み文字の値を囲む', ()=> {
+	expect(pickSnQuote('a b')).toBe('"');
+	expect(pickSnQuote('a;b')).toBe('"');
+	expect(pickSnQuote('#fff')).toBe('"');
+});
+
+it('pickSnQuote は、使える囲み文字が無いか改行を含むなら null', ()=> {
+	expect(pickSnQuote(`a "b'c#d`)).toBeNull();
+	expect(pickSnQuote('a\nb')).toBeNull();
+});
+
+it('pickSnQuote は、空の値は元の囲み文字のまま', ()=> {
+	expect(pickSnQuote('', '"')).toBe('"');
+	expect(pickSnQuote('')).toBe('');
 });

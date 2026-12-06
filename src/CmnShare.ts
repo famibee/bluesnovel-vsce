@@ -97,6 +97,26 @@ export function isVerNum(spec: string) {return /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+
 
 /** 文字列を、String.replace の置換文字列へそのまま埋め込めるようにする（`$` を無効化） */
 export function escRep(s: string) {return s.replaceAll('$', '$$$$')}
+/**
+ * setting.sn の `&名前 = 値` へ値を書き込むときの囲み文字を選ぶ。
+ * 読み込み側（REG_SN2TEMP）は値を「"…"」「'…'」「#…#」または空白・; を含まない裸の文字列として読むので、
+ * 値に含まれない囲み文字を選ばないと、次に読んだとき値が途中で切れる。
+ * @param orig 元の行が使っていた囲み文字（裸なら ''）。使えるなら優先する
+ * @return 囲み文字（裸なら ''）。どれも使えなければ null（呼び出し側で書き込まず、利用者へ知らせる）
+ */
+export function pickSnQuote(val: string, orig = ''): string | null {
+	if (val === '') return orig;	// 空は囲んでも読めない（読み込み側は1文字以上を要する）ので、従来どおり
+	if (/[\r\n]/.test(val)) return null;	// 1行に収まらない
+
+	const needQuote = /[\s;]/.test(val) || /^["'#]/.test(val);
+	if (orig === '' && ! needQuote) return '';
+
+	for (const q of [orig, '"', "'", '#']) {
+		if (q !== '' && ! val.includes(q)) return q;
+	}
+	return null;
+}
+
 /** JSON や JS の二重引用符の中へ埋め込めるようにする（引用符は含まない） */
 export function escJsonStr(s: string) {return JSON.stringify(s).slice(1, -1)}
 

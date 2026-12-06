@@ -8,7 +8,7 @@
 import type {T_TEMP, T_V2E_aTemp} from '../types';
 import {REG_SN2TEMP} from '../types';
 import type {FULL_PATH} from '../CmnLib';
-import {escJsonStr, escRep} from '../CmnShare';
+import {escJsonStr, escRep, pickSnQuote} from '../CmnShare';
 import {replaceRegsFile, normFp} from '../CmnLib';
 import type {T_reqPrj2LSP} from '../Project';
 import type {PrjCmn} from '../PrjCmn';
@@ -16,7 +16,7 @@ import {WatchFile} from './WatchFile';
 import type {T_PP2SNSTR} from '../../server/src/LspWs';
 import type {Config} from '../Config';
 
-import {workspace} from 'vscode';
+import {window, workspace} from 'vscode';
 import {existsSync, readFile, readFileSync} from 'fs-extra';
 
 
@@ -124,11 +124,18 @@ export class WfbSettingSn extends WatchFile {
 
 		if (this.#tiDelay) clearTimeout(this.#tiDelay);	// 遅延
 		this.#tiDelay = setTimeout(()=> {
-			const a: [r: RegExp, rep: string][] = [];
+			const a: [r: RegExp, rep: (...m: string[])=> string][] = [];
+			const aNg: string[] = [];	// 値に使えない文字があり、書き込まなかった項目
 			for (const {nm, val} of e.aRes) {
 				a.push([
 					this.#regValnm2Val(nm),
-					`$1$3${escRep(val)}$3`,		// https://regex101.com/r/jD2znK/1
+					// 値に含まれない囲み文字を選ぶ。どれも使えなければ元の行のまま
+					(m, p1 = '', _p2, q = '')=> {
+						const quote = pickSnQuote(val, q);
+						if (quote === null) {aNg.push(nm); return m}
+
+						return p1 + quote + val + quote;
+					},		// https://regex101.com/r/jD2znK/1
 				]);	// (new RegExp('\')) の場合は、バックスラッシュは２つ必要
 
 				// 値変化時に処理
@@ -150,6 +157,7 @@ export class WfbSettingSn extends WatchFile {
 						break;
 				}
 			}
+			if (aNg.length > 0) void window.showErrorMessage(`設定の値に使えない文字があるため、次の項目は更新しませんでした（改行、または " ' # のすべてを含む値は setting.sn に書けません）: ${aNg.join(', ')}`);
 			if (replaceRegsFile(this.#fnSetting, a, false)) {
 				const fp = this.#fnSetting;
 				const pp = this.pc.diff.fp2pp(fp);

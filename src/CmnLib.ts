@@ -252,7 +252,7 @@ export function replaceFile(src: FULL_PATH, r: RegExp, rep: string, verbose = tr
 	return false;
 }
 
-export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string][], verbose = true, dest = src): boolean {
+export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string | ((...m: string[])=> string)][], verbose = true, dest = src): boolean {
 	try {
 		if (! existsSync(src)) {
 			console.error(`No change, No replace src:${src}`);
@@ -262,7 +262,7 @@ export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string][], v
 
 		const txt = readFileSync(src, {encoding: 'utf8'});
 		let ret = txt;
-		for (const [r, rep] of a) ret = ret.replace(r, rep);
+		for (const [r, rep] of a) ret = typeof rep === 'string' ?ret.replace(r, rep) :ret.replace(r, rep);
 		if (txt !== ret) {writeFileSync(dest, ret); return true}
 
 		if (verbose) console.error(`replaceRegsFile fail by same:${src}`);
