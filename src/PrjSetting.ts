@@ -133,16 +133,46 @@ export class PrjSetting implements Disposable {
 
 				const fnLaunchJs = this.pc.PATH_WS +'/.vscode/launch.json';
 				// 雛形は新テンプレート（Vite）用と旧テンプレート（webpack-dev-server）用がある
+				const isNewTmp = existsSync(this.pc.PATH_WS +'/vite.electron.config.ts');
 				if (! existsSync(fnLaunchJs)) await copy(	// .vscode が無くてもよい
-					path_ext +(existsSync(this.pc.PATH_WS +'/vite.electron.config.ts')
-						? '/res/launch.json'
-						: '/res/launch.old.json'),
+					path_ext +(isNewTmp ?'/res/launch.json' :'/res/launch.old.json'),
 					fnLaunchJs
 				);
+				else if (isNewTmp) await this.#migLaunch(fnLaunchJs);
 			},
 		].map(p=> p().catch((e: unknown)=> {	// 一つ失敗しても他は続ける
 			console.error('fn:PrjSetting.ts 初期化 %o', e);
 		})));
+	}
+	/**
+	 * 新テンプレート（Vite）なのに、旧テンプレート向けの `10.ブラウザ版`（npm run-script watch:wdsdbg）が
+	 * 書かれた launch.json は、そのスクリプトが無く起動できない。旧い雛形のまま配られたものなので、
+	 * その構成だけ、Vite を直接起動して dip 付きで開く形（res/launch.json と同じ）へ差し替える。
+	 * 利用者が watch:wdsdbg を自分で定義している（package.json の scripts にある）場合は触らない
+	 */
+	async #migLaunch(fnLaunchJs: string) {
+		const REG_OLD = /^([ \t]*)"runtimeExecutable":\s*"npm",\s*"runtimeArgs":\s*\[\s*"run-script",\s*"watch:wdsdbg"\s*\],?[ \t]*$/m;
+		const txt = await readFile(fnLaunchJs, 'utf8');
+		const a = REG_OLD.exec(txt);
+		if (! a) return;
+
+		try {
+			const {scripts = {}} = <{scripts?: {[nm: string]: string}}>await readJson(this.pc.PATH_WS +'/package.json');
+			if ('watch:wdsdbg' in scripts) return;
+		}
+		catch {return}	// 読めなければ触らない
+
+		const ind = a[1] ?? '';
+		const rep = [
+			'"program": "${workspaceFolder}/node_modules/vite/bin/vite.js",',
+			'"args": ["--port", "5173", "--strictPort"],',
+			'"serverReadyAction": {',
+			'\t"pattern": "Local:.*http://localhost:(\\\\d+)",',
+			'\t"uriFormat": "http://localhost:%s/?dip={\\"dbg\\":true,\\"port\\":3776}",',
+			'\t"action": "openExternally"',
+			'},',
+		].map(l=> ind + l).join('\n');
+		await writeFile(fnLaunchJs, txt.replace(REG_OLD, ()=> rep));
 	}
 	readonly	#setTmp_save_ns	= new Set([
 		'tmp_esm_uc',
