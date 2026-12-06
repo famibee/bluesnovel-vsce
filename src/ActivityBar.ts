@@ -374,9 +374,16 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 		// fonttools用、環境変数PATHに pyftsubset.exe があるパスを追加
 		if (! is_win) return;
-		exec('python -m site --user-site', (e, stdout)=> {
+		// pyftsubset.exe の置き場は、--user 導入なら %APPDATA%\Python\PythonXX\Scripts、
+		// 本体側（システム Python・venv）への導入なら prefix\Scripts と別れる。
+		// pip list は両方を見つけるので、どちらに在るかを実在で確かめる（無ければ PATH 任せ）
+		exec(`python -c "import sysconfig;print(sysconfig.get_path('scripts','nt_user'));print(sysconfig.get_path('scripts'))"`, (e, stdout)=> {
 			if (e) return;	// ありえないが
-			const path = stdout.trimEnd().replace(/site-packages$/, 'Scripts');
+			const path = stdout.split(/\r?\n/).map(s=> s.trim()).find(
+				p=> p !== '' && existsSync(`${p}\\pyftsubset.exe`)
+			);
+			if (! path) return;
+
 			ActivityBar.#pathPyScripts = path;
 			this.ctx.environmentVariableCollection.prepend('PATH', path +';');
 		});
