@@ -41,7 +41,7 @@
 | # | 内容 | 何を待っているか | 節 |
 |---|---|---|---|
 | 1 | tmpwiz を `contributes.walkthroughs` に載せる | **v5.0.0 正式版まで待つ**（移行案内は v4.33.2 で先行公開済み。walkthrough はインストール時に自動で開くので、alpha 中に出すと落ち着いていない画面を全員に見せる） | [features.md](features.md) |
-| 2 | Windows 実機確認の残り（D ドライブでの起動、マルチルートの LspWs 解放、`env.openExternal` でフォルダ・ファイルが実際に開くか） | D ドライブは、ある PC が要る（いまの Win 機は D: が CD-ROM）。LspWs は、Win 機でワークスペースの先頭フォルダが1つ落ちる原因の切り分けから | [build.md](build.md)「Windows実機確認が必要な項目」 |
+| 2 | Windows 実機確認の残り（D ドライブでの起動、`env.openExternal` でフォルダ・ファイルが実際に開くか） | D ドライブは、ある PC が要る（いまの Win 機は D: が CD-ROM） | [build.md](build.md)「Windows実機確認が必要な項目」 |
 
 ### ❓ 判断待ち（こちらから確認したいこと）
 
@@ -113,15 +113,11 @@ JSON のキー順だけが変わる（2026-12-06 に Win で確認）。原因�
 
 - デバッガ：Win の Web 版（ブラウザ）では、修正入りのエンジンで、冒頭停止・ステップ・続行・再アタッチを
   画面から確認済み（2026-12-06）。**アプリ版（Electron、`1.アプリ版`）は未確認**
-- Windows のタスクのシェル連結（下の「Windows のタスクのシェル連結」）
 
-### Windows のタスクのシェル連結（直したが、Win 実機で確認待ち）
+### Windows のタスクのシェル連結：未確認の分
 
-2026-12-06 の Win 実機で、`cd "<空白入りパス>" ; …` は PowerShell 系（既定・pwsh 7・5.1）で区切りに関係なく全部失敗した。
-また区切りの判定が、廃止された設定 `terminal.integrated.shell.windows` に頼っていた。
-直した内容：作業フォルダは `cd` ではなく `ShellExecution` の `cwd` で渡す（`PrjCmn.ts`・`Project.ts` の3か所）。
-区切りは `env.shell` で見て、`powershell.exe`（5.1）と不明のときだけ `;`、ほかは `&&`（`WorkSpaces.ts`）。
-**未確認：空白入りパスのプロジェクトで、`cwd` 方式のタスクが PowerShell 系・cmd.exe で通ること**（mac は `test:int` のみ）。
+Windows PowerShell 5.1 を既定にした状態での、本体経由のタスク（使い捨ての確認では、5.1 は `;` で成功、`&&` は失敗。
+区切りは `env.shell` で判定している：`WorkSpaces.ts`）。
 
 ### 直さなかったこと
 
