@@ -39,7 +39,7 @@ export function prepare() {
 	// eslint-disable-next-line no-process-env
 	delete process.env.ELECTRON_RUN_AS_NODE;
 
-	const fx = mkFixture('main');
+	const fx = mkFixture('main', false, true);
 	hideSoon();		// 起動直後に隠す（画面を操作しないテストなので影響なし）
 
 	const dir = `${tmpdir()}/sn_ext_test`;

@@ -16,7 +16,7 @@
  * 公式ランナーへ移行した（TODO §4.5）
  */
 
-import {copyFileSync, readFileSync, renameSync, unlinkSync, writeFileSync} from 'node:fs';
+import {copyFileSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
 import {commands, extensions, Hover, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
 
 type T_EXT_API = {
@@ -409,4 +409,25 @@ it('【調査】全走査は何 ms か（本体の読み取り vs LSP の再パ�
 	const mScan = aScan.reduce((s, v)=> s +v, 0) /(aScan.length || 1);
 	console.log(`    ⇒ 本体の読み取りは全体の ${(mScan /m全 *100).toFixed(1)}%`
 		+ `（残り ${(m全 -mScan).toFixed(1)} ms が往復＋LSP の再パース）`);
+});
+
+
+// 暗号化なしのプロジェクトで、起動前からあった素材のフォルダを消したとき、
+// 中の各ファイルへ擬似的な削除イベントが発火するか（WatchFile.ts の #seqDidDelete）。
+// 起動時の HDiff.init() が「doc_crypto に実体が無い項目」を全部消すと、
+// 起動後に触っていないファイルは diff に残らず、発火しない（TODO.md「フォルダ削除時の後始末」）。
+// フィクスチャは起動前から doc/prj/pre/{a,b}.png と、空の src/diff.json を持つ（mkFixture の preExisting）
+it('暗号化なしで、起動前からあるフォルダを消すと、中の各ファイルに削除が発火する', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+
+	await sleep(3000);
+	api.clearTrace();
+
+	rmSync(`${ws}/doc/prj/pre`, {recursive: true, force: true});
+	await sleep(4000);
+
+	const h = api.getTraceCnt();
+	console.log(`  trace: ${JSON.stringify(h)}`);
+	if ((h['watch.del.fld'] ?? 0) < 2) throw new Error(`擬似削除イベントが 2 件（a.png・b.png）以上発火していない: ${String(h['watch.del.fld'] ?? 0)} 件`);
 });

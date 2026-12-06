@@ -94,7 +94,10 @@ export class WatchFile {
 			for (const pp2 of aPP2) {
 				const match = minimatch(pp2, pat);
 // console.log(`fn:WatchFile.ts -- match:${match} pattern:${pattern} pp2:${pp2}`);
-				if (match) await w.del(Uri.file(this.pc.PATH_WS +'/'+ pp2));
+				if (! match) continue;
+
+				trace('watch.del.fld', pat);	// 統合テストが数える（擬似削除イベントの発火）
+				await w.del(Uri.file(this.pc.PATH_WS +'/'+ pp2));
 			}
 		}
 		// フォルダごとの削除は、ファイル単位のイベントが来ない

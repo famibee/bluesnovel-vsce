@@ -36,7 +36,11 @@ export type T_FIXTURE = {
  * @param nm      フォルダ名（テストごとに変える）
  * @param blues   BlueSNovel のプロジェクトとして作る（src/web.ts の import 先）
  */
-export function mkFixture(nm: string, blues = false): T_FIXTURE {
+/**
+ * @param preExisting 起動前から素材と `src/diff.json` がある状態にする（暗号化なしの再起動の再現用）。
+ *   `doc/prj/pre/` に画像2枚と、空の `src/diff.json`。統合テストの本体（prep.ts）だけが true にする
+ */
+export function mkFixture(nm: string, blues = false, preExisting = false): T_FIXTURE {
 	const ws = `${tmpdir()}/sn_ext_test/${nm}`;
 	rmSync(ws, {recursive: true, force: true});
 
@@ -79,6 +83,15 @@ export function mkFixture(nm: string, blues = false): T_FIXTURE {
 		'[title text="テスト"]',
 		'',
 	].join('\n'));
+
+	if (preExisting) {
+		// 起動前から `diff.json` があり、フォルダの中に素材がある（＝2回目以降の起動）。
+		// 内容は PNG の署名だけでよい（見るのは名前と先頭バイトの CRC）
+		const sigPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+		mkdirSync(`${ws}/doc/prj/pre`, {recursive: true});
+		for (const f of ['a.png', 'b.png']) writeFileSync(`${ws}/doc/prj/pre/${f}`, sigPng);
+		writeFileSync(`${ws}/src/diff.json`, '{}');
+	}
 
 	// isBluesPrj() が見るのはこの import 先だけ
 	writeFileSync(`${ws}/src/web.ts`, [
