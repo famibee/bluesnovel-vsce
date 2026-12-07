@@ -98,10 +98,7 @@ export class PrjTreeItem extends TreeItem {
 		is_new_tmp	: boolean,
 		is_blues	: boolean,
 	): PrjTreeItem {
-		const bld = `npm i -D "electron-builder@^26.18.0" ${statBreak} npm run webpack:pro ${statBreak} npx electron-builder --publish never`;
-			// 過去のビルドで 26.0.15 固定になったプロジェクトを引き上げる。下限まで指定するのは、
-			// bun はロック済みの版が範囲を満たすと再解決しないため（`@26` では上がらない）。
-			// 引用符は Windows の cmd.exe で `^` が消えないように。
+		const bld = `npm run webpack:pro ${statBreak} npx electron-builder --publish never`;
 			// --publish never … 手元で生成するだけ。GH_TOKEN を要求する公開処理に入らせない
 
 		const cfg: TREEITEM_CFG = {

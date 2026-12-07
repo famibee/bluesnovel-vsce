@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {addAboutFiles, chkMainTs, migMainTs, replaceKeepEol, parseJson, strPkgJson, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {addAboutFiles, chkMainTs, migMainTs, needInstEB, replaceKeepEol, parseJson, strPkgJson, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -307,4 +307,30 @@ it('chkMainTs はコメント内を見ず、文字列内の // の後ろは見�
 	expect(chkMainTs('/* require("a") */\nfoo(); // __dirname は使わない', true)).toBe('');
 	expect(chkMainTs('w.load("app://a", require("b"));', true)).not.toBe('');
 	expect(chkMainTs('const p = require.resolve("a");', true)).not.toBe('');
+});
+
+
+//MARK: needInstEB
+const pkgEB = (v: string)=> JSON.stringify({devDependencies: {'electron-builder': v}});
+
+it('needInstEB は 26.18.0 未満の指定なら true', ()=> {
+	for (const v of ['26.0.15', '^26.0.15', '~26.17.0', '^25.1.8', '^26', '26']) {
+		expect(needInstEB(pkgEB(v))).toBe(true);
+	}
+});
+
+it('needInstEB は 26.18.0 以上の指定なら false', ()=> {
+	for (const v of ['^26.18.0', '^26.18.1', '26.18.1', '~26.19.0', '>=26.18.0', '^27.0.0-alpha.17']) {
+		expect(needInstEB(pkgEB(v))).toBe(false);
+	}
+});
+
+it('needInstEB は指定が無い・読み取れない場合は true', ()=> {
+	for (const s of ['{}', '{"devDependencies":{}}', pkgEB('latest'), pkgEB('*'), '{']) {
+		expect(needInstEB(s)).toBe(true);
+	}
+});
+
+it('needInstEB は BOM 付きの package.json も読む', ()=> {
+	expect(needInstEB('\uFEFF'+ pkgEB('^26.18.1'))).toBe(false);
 });

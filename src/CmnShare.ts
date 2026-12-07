@@ -152,6 +152,28 @@ export function addAboutFiles(sPkg: string, sMain: string): string | undefined {
 }
 
 
+//MARK: アプリ生成前の electron-builder の引き上げ
+/**
+ * package.json の electron-builder が無いか 26.18.0 未満なら true。
+ * 版が読み取れない指定（latest など）や、package.json が解析できない場合も true
+ */
+export function needInstEB(sPkg: string): boolean {
+	let ver: unknown;
+	try {
+		ver = (<{devDependencies?: {[nm: string]: unknown}}>parseJson(sPkg, 'package.json'))
+			.devDependencies?.['electron-builder'];
+	}
+	catch {return true}
+	if (typeof ver !== 'string') return true;
+
+	const m = /^(?:\^|~|>=|=)?\s*v?(\d+)(?:\.(\d+))?/.exec(ver);
+	if (! m) return true;
+
+	const major = Number(m[1]);
+	return major < 26 || major === 26 && Number(m[2] ?? 0) < 18;
+}
+
+
 //MARK: 改行コード
 /** CRLF のテキストか。混在している場合は多い方 */
 function isCrlfTxt(txt: string): boolean {

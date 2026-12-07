@@ -7,7 +7,7 @@
 
 import type {FULL_PATH, IDecryptInfo, T_PKG_JSON} from './CmnLib';
 import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
-import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, parseJson, strPkgJson} from './CmnShare';
+import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
 import {ActivityBar} from './ActivityBar';
@@ -932,7 +932,16 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			case 'PackMac':
 			case 'PackMacArm64':
 			case 'PackMacUniv':
-			case 'PackLinux':	await this.#termDbgSS();	break;
+			case 'PackLinux':
+				await this.#termDbgSS();
+				// 過去のビルドで 26.0.15 固定になったプロジェクトを引き上げる。足りている場合は
+				// 実行しない（package.json の指定が下限の値に書き戻されるため）。
+				// 下限まで指定するのは、bun はロック済みの版が範囲を満たすと再解決しないため
+				// （`@26` では上がらない）。引用符は Windows の cmd.exe で `^` が消えないように
+				if (needInstEB(readFileSync(this.#pc.PATH_WS +'/package.json', 'utf8'))) {
+					cmd = `npm i -D "electron-builder@^26.18.0" ${statBreak} ${cmd}`;
+				}
+				break;
 
 			case 'PackFreem':{
 				await this.#termDbgSS();
