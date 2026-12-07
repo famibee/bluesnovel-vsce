@@ -7,7 +7,7 @@
 
 import type {T_V2E_CFG, T_E2V_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
-import {escJsonStr, escRep} from './CmnShare';
+import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
 import {chkBoolean, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {ActivityBar, getNonce} from './ActivityBar';
 import type {Config} from './Config';
@@ -333,7 +333,8 @@ export class PrjSetting implements Disposable {
 
 			// package.json
 			const CopyrightYear = new Date().getFullYear();
-			const p = <T_PKG_JSON>await readJson(this.#PATH_PKG_JSON, {encoding: 'utf8'});
+			const sPkg = await readFile(this.#PATH_PKG_JSON, {encoding: 'utf8'});
+			const p = <T_PKG_JSON>parseJson(sPkg, this.#PATH_PKG_JSON);
 			p.name = c.save_ns;
 			p.version = c.book.version;
 			p.productName = c.book.title;
@@ -350,7 +351,7 @@ export class PrjSetting implements Disposable {
 				// electron-builder 不具合対策
 				// macOS app crashes when build.productName contains NFC characters · Issue #9264 · electron-userland/electron-builder https://github.com/electron-userland/electron-builder/issues/9264
 			p.build.artifactName = '${name}-${version}-${arch}.${ext}';
-			await writeFile(this.#PATH_PKG_JSON, JSON.stringify(p, null, '\t'));
+			await writeFile(this.#PATH_PKG_JSON, strPkgJson(p, sPkg));
 
 			// src/main/main.ts, doc/app.js
 			if (this.pc.IS_NEW_TMP) replaceRegsFile(<FULL_PATH>(this.pc.PATH_WS +'/src/main/main.ts'), [

@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {T_TMPWIZ} from './types';
-import {escRep, isPrjFldName, isRefSpec, isVerNum} from './CmnShare';
+import {escRep, isPrjFldName, isRefSpec, isVerNum, parseJson, strPkgJson} from './CmnShare';
 import {chkBun, is_win, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
@@ -874,10 +874,9 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 	}, async (prg, tknCancel)=> {
 		if (! existsSync(fnTo + '/CHANGELOG.md')) return Promise.reject(new Error('CHANGELOG.md がありません'));
 
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-		const oOldPkgJS = await readJson(fnTo +'/package.json', {encoding: 'utf8'});
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-		const nm: string = oOldPkgJS.repository.url.match(/git@github\.com:famibee\/(\w+)\./)?.[1] ?? '';
+		const sOldPkg = await readFile(fnTo +'/package.json', 'utf8');
+		const oOldPkgJS = <T_PKG_JSON & {repository: {url: string}}>parseJson(sOldPkg, fnTo +'/package.json');
+		const nm: string = /git@github\.com:famibee\/(\w+)\./.exec(oOldPkgJS.repository.url)?.[1] ?? '';
 
 		const td = tmpdir() +'/SKYNovel/';
 		await remove(td);
@@ -943,19 +942,18 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				const lib_name = ! is_new_tmp ?'@famibee/skynovel'
 					: '@famibee/bluesnovel' in oNewPkgJS.dependencies
 					? '@famibee/bluesnovel' :'@famibee/skynovel_esm';
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-				const v = <string | undefined>oOldPkgJS.dependencies[lib_name];
+				const v = oOldPkgJS.dependencies[lib_name];
 					// 旧package.jsonに同名の依存が無い場合がある（cjs→esm移行・SKYNovel⇔BlueSNovel切替等で
 					// キー名が変わる）ため未定義を許容
 				if (v && isRefSpec(v)) {
 					oNewPkgJS.dependencies[lib_name] = v;
 				}
-				await outputJson(fnTo +'/package.json', {
+				await writeFile(fnTo +'/package.json', strPkgJson({
 					...oOldPkgJS,
 					dependencies	: oNewPkgJS.dependencies,
 					devDependencies	: oNewPkgJS.devDependencies,
 					scripts			: oNewPkgJS.scripts,
-				}, {spaces: '\t'});
+				}, sOldPkg));
 					// TODO: プラグインはまた別個にライブラリを考慮し更新
 
 				prg.report({increment: 30, message: 'ファイル準備完了',});

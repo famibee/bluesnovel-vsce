@@ -10,6 +10,7 @@
 // 保つため、ここから再 export する（LSP は CmnShare.ts を直接 import すること）
 export * from './CmnShare';
 import type {FULL_PATH, WORKSPACE_PATH} from './CmnShare';
+import {replaceKeepEol} from './CmnShare';
 
 
 // =============== Global
@@ -243,7 +244,7 @@ export function replaceFile(src: FULL_PATH, r: RegExp, rep: string, verbose = tr
 		if (dest !== src) ensureFileSync(dest);	// これが無いとエラーになったので
 
 		const txt = readFileSync(src, {encoding: 'utf8'});
-		const ret = txt.replace(r, rep);
+		const ret = replaceKeepEol(txt, [[r, rep]]);
 		if (txt !== ret) {writeFileSync(dest, ret); return true}
 
 		if (verbose) console.error(`replaceFile fail by same:${src}`);
@@ -263,8 +264,7 @@ export function replaceRegsFile(src: FULL_PATH, a: [r: RegExp, rep: string | ((.
 		if (dest !== src) ensureFileSync(dest);	// これが無いとエラーになったので
 
 		const txt = readFileSync(src, {encoding: 'utf8'});
-		let ret = txt;
-		for (const [r, rep] of a) ret = ret.replace(r, <string>rep);	// 関数も String.replace が受ける
+		const ret = replaceKeepEol(txt, a);
 		if (txt !== ret) {writeFileSync(dest, ret); return true}
 
 		if (verbose) console.error(`replaceRegsFile fail by same:${src}`);

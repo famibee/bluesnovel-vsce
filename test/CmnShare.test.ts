@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {addAboutFiles, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {addAboutFiles, chkMainTs, migMainTs, replaceKeepEol, parseJson, strPkgJson, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -199,4 +199,112 @@ it('addAboutFiles は含める指定の文字列が無ければ変えない（�
 it('addAboutFiles は BOM 付きの package.json も扱う', ()=> {
 	const ret = addAboutFiles('\uFEFF'+ pkg(['out/**/*']), MAIN_REAL);
 	expect(filesOf(ret)).toEqual(['out/**/*', 'doc/icon.png', 'src/main/about-window.css']);
+});
+
+
+//MARK: replaceKeepEol
+
+it('replaceKeepEol は CRLF でも \\n で書いた複数行の正規表現が一致し、CRLF を保つ', ()=> {
+	expect(replaceKeepEol('a\r\nb\r\nc\r\n', [[/a\nb/, 'x\ny']])).toBe('x\r\ny\r\nc\r\n');
+});
+
+it('replaceKeepEol は [^\\n]+ で行末の CR を巻き込まない', ()=> {
+	expect(replaceKeepEol('v:1\r\nz', [[/(v:)[^\n]+/, '$12']])).toBe('v:2\r\nz');
+});
+
+it('replaceKeepEol は LF のテキストをそのまま置換する', ()=> {
+	expect(replaceKeepEol('a\nb', [[/a\nb/, 'c\nd']])).toBe('c\nd');
+});
+
+it('replaceKeepEol は一致が無ければ改行の混在も含めて元のまま', ()=> {
+	expect(replaceKeepEol('a\r\nb\n', [[/z/, 'y']])).toBe('a\r\nb\n');
+});
+
+
+//MARK: migMainTs
+
+const OLD_HEAD = `import {resolve} from 'node:path';
+import {electronApp, optimizer, is, platform} from '@electron-toolkit/utils';
+const {default: openAboutWindow} = require('about-window');`;
+const OLD_ASSET = `// @ts-ignore
+import icon_path from '../../doc/icon.png?url&asset';
+\t// VSCode エラーが出るが、パッケージ版でも正しくアイコンが表示される
+// @ts-ignore
+import css_path from '../../src/main/about-window.css?url&asset';
+\t// VSCode エラーが出るが、パッケージ版でも正しくcssが適用される`;
+const OLD_ENV = 'process.env[\'ELECTRON_RENDERER_URL\']';
+const OLD_MAIN = [OLD_HEAD, OLD_ASSET, OLD_ENV].join('\n');
+
+it('migMainTs は定型部分を書き換え、二度目は変えない', ()=> {
+	const ret = migMainTs(OLD_MAIN);
+	expect(ret).toContain('const __dirname = ');
+	expect(ret).toContain('resolve(__dirname, \'../../doc/icon.png\')');
+	expect(ret).toContain('process.env[\'VITE_DEV_SERVER_URL\']');
+	expect(ret).not.toContain('.png?url');
+	expect(migMainTs(ret)).toBe(ret);
+});
+
+it('migMainTs は CRLF でも書き換え、CRLF を保つ', ()=> {
+	expect(migMainTs(OLD_MAIN.replaceAll('\n', '\r\n'))).toBe(migMainTs(OLD_MAIN).replaceAll('\n', '\r\n'));
+});
+
+it('migMainTs は __dirname を定義できなければ、アイコンの import を残す', ()=> {
+	const ret = migMainTs(['import {x} from \'y\';', OLD_ASSET].join('\n'));
+	expect(ret).toContain('?url&asset');
+});
+
+
+//MARK: strPkgJson・改行の混在
+
+it('strPkgJson は元の改行コードと末尾改行を保つ', ()=> {
+	expect(strPkgJson({a: 1}, '{}')).toBe('{\n\t"a": 1\n}');
+	expect(strPkgJson({a: 1}, '{\r\n}\r\n')).toBe('{\r\n\t"a": 1\r\n}\r\n');
+});
+
+it('replaceKeepEol は改行が混在する場合、多い方に揃える', ()=> {
+	expect(replaceKeepEol('a\nb\nc\r\n', [[/a/, 'x']])).toBe('x\nb\nc\n');
+	expect(replaceKeepEol('a\r\nb\r\nc\n', [[/a/, 'x']])).toBe('x\r\nb\r\nc\r\n');
+});
+
+it('migMainTs は __dirname の定義が後ろにあれば、アイコンの import を残す', ()=> {
+	const ret = migMainTs([OLD_ASSET, 'const __dirname = 1;'].join('\n'));
+	expect(ret).toContain('.png?url');
+});
+
+
+//MARK: chkMainTs
+
+it('chkMainTs は移行できた main.ts と、手付かずの electron-vite の main.ts では何も言わない', ()=> {
+	expect(chkMainTs(migMainTs(OLD_MAIN), true)).toBe('');
+	expect(chkMainTs(OLD_MAIN, false)).toBe('');
+});
+
+it('chkMainTs は書き換えが残った main.ts を知らせる', ()=> {
+	expect(chkMainTs(OLD_ASSET, true)).not.toBe('');
+	expect(chkMainTs('const {default: a} = require("about-window");', true)).not.toBe('');
+});
+
+it('chkMainTs は electron-vite なのに移行済みの main.ts を知らせる', ()=> {
+	expect(chkMainTs(migMainTs(OLD_MAIN), false)).toContain('ベース更新');
+});
+
+it('strPkgJson は元のインデントを保つ', ()=> {
+	expect(strPkgJson({a: 1}, '{\n  "a": 0\n}')).toBe('{\n  "a": 1\n}');
+});
+
+it('parseJson は BOM を除き、失敗にはファイル名を付ける', ()=> {
+	expect(parseJson('\uFEFF{"a": 1}', 'x.json')).toEqual({a: 1});
+	expect(()=> parseJson('{,}', 'x.json')).toThrow('x.json');
+});
+
+it('chkMainTs は定義の無い __dirname と、行の途中の require() も知らせる', ()=> {
+	expect(chkMainTs('w.load(join(__dirname, \'a\'));', true)).not.toBe('');
+	expect(chkMainTs('click: ()=> require(\'about-window\'),', true)).not.toBe('');
+	expect(chkMainTs('// __dirname と require() の説明', true)).toBe('');
+});
+
+it('chkMainTs はコメント内を見ず、文字列内の // の後ろは見る', ()=> {
+	expect(chkMainTs('/* require("a") */\nfoo(); // __dirname は使わない', true)).toBe('');
+	expect(chkMainTs('w.load("app://a", require("b"));', true)).not.toBe('');
+	expect(chkMainTs('const p = require.resolve("a");', true)).not.toBe('');
 });

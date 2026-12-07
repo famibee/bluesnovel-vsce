@@ -134,7 +134,7 @@ export function isPrjFldName(nm: string) {
  * @returns 書き換え後の package.json。変更しない場合は undefined
  */
 export function addAboutFiles(sPkg: string, sMain: string): string | undefined {
-	const o = <{build?: {files?: unknown}}>JSON.parse(sPkg.replace(/^\uFEFF/, ''));
+	const o = <{build?: {files?: unknown}}>parseJson(sPkg, 'package.json');
 	const files = o.build?.files;
 	if (! Array.isArray(files)) return undefined;
 	// 含める指定の文字列が一つも無いと、electron-builder は全ファイル（**/*）を対象にする。
@@ -148,6 +148,89 @@ export function addAboutFiles(sPkg: string, sMain: string): string | undefined {
 	if (aAdd.length === 0) return undefined;
 
 	files.push(...aAdd);
-	const ret = JSON.stringify(o, null, '\t') + (sPkg.endsWith('\n') ?'\n' :'');
-	return sPkg.includes('\r\n') ?ret.replaceAll('\n', '\r\n') :ret;
+	return strPkgJson(o, sPkg);
+}
+
+
+//MARK: 改行コード
+/** CRLF のテキストか。混在している場合は多い方 */
+function isCrlfTxt(txt: string): boolean {
+	const crlf = txt.split('\r\n').length -1;
+	return crlf > 0 && crlf *2 >= txt.split('\n').length -1;
+}
+
+/** BOM を除いて解析する。失敗した場合は、どのファイルかを付けて例外にする */
+export function parseJson(txt: string, path: string): unknown {
+	try {return JSON.parse(txt.replace(/^\uFEFF/, ''))}
+	catch (e) {throw new Error(`${path}: ${String(e)}`, {cause: e})}
+}
+
+/** package.json の書き出し。元のインデント（無ければタブ）・改行コード・末尾改行を保つ */
+export function strPkgJson(o: unknown, org: string): string {
+	const indent = /^([ \t]+)"/m.exec(org)?.[1] ?? '\t';
+	const ret = JSON.stringify(o, null, indent) + (org.endsWith('\n') ?'\n' :'');
+	return isCrlfTxt(org) ?ret.replaceAll('\n', '\r\n') :ret;
+}
+
+
+//MARK: 改行コードを保つ置換
+/**
+ * CRLF のテキストは LF にしてから順に置換し、CRLF へ戻す。正規表現は `\n` で書けばよい。
+ * 一致が無ければ元のテキストをそのまま返す
+ */
+export function replaceKeepEol(txt: string, a: [r: RegExp, rep: string | ((...m: string[])=> string)][]): string {
+	const isCrlf = isCrlfTxt(txt);
+	const lf = txt.replaceAll('\r\n', '\n');
+	let ret = lf;
+	for (const [r, rep] of a) ret = ret.replace(r, <string>rep);	// 関数も String.replace が受ける
+	if (ret === lf) return txt;	// 改行の混在も含めて触らない
+
+	return isCrlf ?ret.replaceAll('\n', '\r\n') :ret;
+}
+
+
+//MARK: main.ts の electron-vite → vite-plugin-electron 移行
+/** 定型的な部分だけを書き換える。移行済み・該当しない箇所はそのまま */
+export function migMainTs(txt: string): string {
+	const head = replaceKeepEol(txt, [[
+		/import \{resolve\} from 'node:path';\nimport \{electronApp, optimizer, is, platform\} from '@electron-toolkit\/utils';\nconst \{default: openAboutWindow\} = require\('about-window'\);/,
+		`import {resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {electronApp, optimizer, is, platform} from '@electron-toolkit/utils';
+
+// vite-plugin-electron は main を ESM(.js) で出力するため、
+// electron-vite が自動注入していた __dirname / require を自前で用意する
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const {default: openAboutWindow} = require('about-window');`,
+	]]);
+	// 次の置換は __dirname を使うので、置換先より前で定義できていなければ行わない
+	const iDir = head.search(/^const __dirname\b/m);
+	const hasDir = iDir >= 0 && iDir < head.search(/^import icon_path\b/m);
+	return replaceKeepEol(head, [
+		...hasDir ?[<[RegExp, string]>[
+			/\/\/ @ts-ignore\nimport icon_path from '\.\.\/\.\.\/doc\/icon\.png\?url&asset';\n\t\/\/ VSCode エラーが出るが、パッケージ版でも正しくアイコンが表示される\n\/\/ @ts-ignore\nimport css_path from '\.\.\/\.\.\/src\/main\/about-window\.css\?url&asset';\n\t\/\/ VSCode エラーが出るが、パッケージ版でも正しくcssが適用される/,
+			`// electron-vite 固有の \`?url&asset\` クエリを廃止し、Node の実パスで解決する
+const icon_path = resolve(__dirname, '../../doc/icon.png');
+const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
+		]] :[],
+		[/\/\/ HMR for renderer base on electron-vite cli\./, '// HMR for renderer base on vite-plugin-electron.'],
+		[/process\.env\['ELECTRON_RENDERER_URL'\]/, 'process.env[\'VITE_DEV_SERVER_URL\']'],
+	]);
+}
+
+/** 移行後の main.ts に手作業が要る場合の説明。不要なら '' */
+export function chkMainTs(txt: string, isVitePlgElectron: boolean): string {
+	if (! isVitePlgElectron) return txt.includes('process.env[\'VITE_DEV_SERVER_URL\']')
+		?'main.ts が新しいビルド構成向けになっています。このままでは開発起動できないので、【ベース更新】を実行して下さい'
+		:'';
+
+	// コメントは見ない。'app://' などを壊さないよう、文字列は先に拾って残す
+	const code = txt.replaceAll(/('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm, '$1');
+	return /^import .+\?url&asset['"]/m.test(code)
+	|| /\b__dirname\b/.test(code) && ! /\b(const|let|var) __dirname\b/.test(code)
+	|| /\brequire(\.resolve)?\(/.test(code) && ! code.includes('createRequire')
+		?'main.ts の一部を自動で書き換えられませんでした。`?url&asset` の import、定義の無い __dirname と require() を手作業で直して下さい'
+		:'';
 }

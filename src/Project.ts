@@ -7,7 +7,7 @@
 
 import type {FULL_PATH, IDecryptInfo, T_PKG_JSON} from './CmnLib';
 import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
-import {addAboutFiles, isRefSpec} from './CmnShare';
+import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
 import {ActivityBar} from './ActivityBar';
@@ -314,47 +314,7 @@ export class Project {
 					false,
 				);
 
-				// v4.33.x electron-vite → vite-plugin-electron 移行に伴う main.ts の定型的な
-				// 書き換え。移行済み・該当しないプロジェクトでは単に不一致になるだけ
-				if (is_new_tmp) replaceRegsFile(
-					<FULL_PATH>(this.#pc.PATH_WS +`/${this.#pc.FLD_SRC}/main/main.ts`),
-					[
-						[
-							/import \{resolve\} from 'node:path';\nimport \{electronApp, optimizer, is, platform\} from '@electron-toolkit\/utils';\nconst \{default: openAboutWindow\} = require\('about-window'\);/,
-							`import {resolve, dirname} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {createRequire} from 'node:module';
-import {electronApp, optimizer, is, platform} from '@electron-toolkit/utils';
-
-// vite-plugin-electron は main を ESM(.js) で出力するため、
-// electron-vite が自動注入していた __dirname / require を自前で用意する
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const {default: openAboutWindow} = require('about-window');`,
-						],
-						[
-							/\/\/ @ts-ignore\nimport icon_path from '\.\.\/\.\.\/doc\/icon\.png\?url&asset';\n\t\/\/ VSCode エラーが出るが、パッケージ版でも正しくアイコンが表示される\n\/\/ @ts-ignore\nimport css_path from '\.\.\/\.\.\/src\/main\/about-window\.css\?url&asset';\n\t\/\/ VSCode エラーが出るが、パッケージ版でも正しくcssが適用される/,
-							`// electron-vite 固有の \`?url&asset\` クエリを廃止し、Node の実パスで解決する
-const icon_path = resolve(__dirname, '../../doc/icon.png');
-const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
-						],
-						[/\/\/ HMR for renderer base on electron-vite cli\./, '// HMR for renderer base on vite-plugin-electron.'],
-						[/process\.env\['ELECTRON_RENDERER_URL'\]/, 'process.env[\'VITE_DEV_SERVER_URL\']'],
-					],
-					false,
-				);
-
-				// 上の移行後の main.ts は実パスで参照するので、build.files に無いとパッケージに入らない。
-				// 移行済みの作品も直すため毎回確認する。他の書き換えに割り込まれないよう同期で読み書き
-				if (is_new_tmp) try {
-					const fnPkg = this.#pc.PATH_WS +'/package.json';
-					const sPkg = addAboutFiles(
-						readFileSync(fnPkg, 'utf8'),
-						readFileSync(this.#pc.PATH_WS +`/${this.#pc.FLD_SRC}/main/main.ts`, 'utf8'),
-					);
-					if (sPkg) writeFileSync(fnPkg, sPkg);
-				}
-				catch (e) {console.error('fn:Project.ts addAboutFiles %o', e)}	// 以降の処理は続ける
+				this.#migElectron();
 
 				// v4.21.4 バッチファイル位置移動
 				for await (const fn of glob(this.#pc.PATH_WS +'/build/{cnv_*,cut_round,subset_font}.{js,json}')) {
@@ -878,6 +838,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 						// 上書きするため、暗号化モード中のプロジェクトはここで再パッチする。
 						// 途中で失敗しても上書き済みのことがあるので、必ず行う
 						if (this.#isCryptoMode && this.#pc.IS_NEW_TMP) this.#patchViteElectronPublicDir(true);
+						this.#migElectron();
 					}
 					// package.json の更新（ncu 相当）は SnUpd_waited のタスク内で行う
 					await this.#onBtn_sub(ti, 'SnUpd_waited', cfg, done);
@@ -1378,7 +1339,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 	// hide: true でボタン自体を出さないため、ここでは is_new_tmp を確認しない
 	async #swapPkgJsonEngine(toBlues: boolean) {
 		const fnPkgJs = <FULL_PATH>(this.#pc.PATH_WS +'/package.json');
-		const oPkg = <T_PKG_JSON>await readJson(fnPkgJs, {encoding: 'utf8'});
+		const sPkg = await readFile(fnPkgJs, 'utf8');
+		const oPkg = <T_PKG_JSON>parseJson(sPkg, fnPkgJs);
 		const fromKey = toBlues ?'@famibee/skynovel_esm' :'@famibee/bluesnovel';
 		const toKey   = toBlues ?'@famibee/bluesnovel'   :'@famibee/skynovel_esm';
 		if (fromKey in oPkg.dependencies) {
@@ -1394,7 +1356,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			? oPkg.repository.url.replace('tmp_esm_uc', 'tmp_blues')
 			: oPkg.repository.url.replace('tmp_blues', 'tmp_esm_uc');
 			// updPrjFromTmp（ActivityBar.ts）はここのリポジトリ名で取得元テンプレを決める
-		await outputJson(fnPkgJs, oPkg, {spaces: '\t'});
+		await outputFile(fnPkgJs, strPkgJson(oPkg, sPkg));
 	}
 
 	// src/**/*.ts・vite*.config.ts の import 先（サブパスはそのまま）を書き換える
@@ -1484,6 +1446,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			throw e;
 		}
 		finally {
+			this.#migElectron();
+
 			// 7. 再暗号化（is_blues 更新後なので正しいテンプレ・.bin化可否で作り直される）
 			// 取り込みに失敗しても、解除した暗号化は戻す
 			if (wasCrypto) await this.#tglCryptoMode();
@@ -1627,6 +1591,37 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			);
 		}
 	}
+	//MARK: vite-plugin-electron 移行に伴う書き換え
+	// プロジェクトを開くときと、テンプレ取り込み（ベース更新・エンジン切替）の直後に呼ぶ。
+	// 他の書き換えに割り込まれないよう同期で読み書き
+	#migElectron() {
+		if (! this.#pc.IS_NEW_TMP) return;
+
+		try {
+			const fnPkg = this.#pc.PATH_WS +'/package.json';
+			const fnMain = this.#pc.PATH_WS +`/${this.#pc.FLD_SRC}/main/main.ts`;
+			if (! existsSync(fnMain)) return;
+
+			const sPkg = readFileSync(fnPkg, 'utf8');
+			let sMain = readFileSync(fnMain, 'utf8');
+
+			// electron-vite のままの作品は、書き換えると開発起動できなくなる
+			const {devDependencies = {}} = <{devDependencies?: {[nm: string]: string}}>parseJson(sPkg, fnPkg);
+			if ('vite-plugin-electron' in devDependencies) {
+				const ret = migMainTs(sMain);
+				if (ret !== sMain) writeFileSync(fnMain, sMain = ret);
+			}
+
+			const mes = chkMainTs(sMain, 'vite-plugin-electron' in devDependencies);
+			if (mes) void window.showWarningMessage(`${basename(this.#pc.PATH_WS)}：${mes}`);
+
+			// 実パスで参照するファイルは、build.files に無いとパッケージに入らない
+			const ret = addAboutFiles(sPkg, sMain);
+			if (ret) writeFileSync(fnPkg, ret);
+		}
+		catch (e) {console.error('fn:Project.ts migElectron %o', e)}	// 呼び出し元の処理は続ける
+	}
+
 	#build = ()=> {
 		this.#build = ()=> { /* empty */ };	// onceにする
 		// 環境確認と並行して呼ばれるので、npm が使えると分かるまで待つ
