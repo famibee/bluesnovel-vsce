@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {addAboutFiles, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
 
 import {expect, it} from 'bun:test';
 
@@ -148,4 +148,44 @@ it('pickSnQuote は、使える囲み文字が無いか改行を含むなら nul
 it('pickSnQuote は、空の値は元の囲み文字のまま', ()=> {
 	expect(pickSnQuote('', '"')).toBe('"');
 	expect(pickSnQuote('')).toBe('');
+});
+
+
+//MARK: addAboutFiles
+
+const MAIN_REAL = `const icon_path = resolve(__dirname, '../../doc/icon.png');
+const css_path = resolve(__dirname, '../../src/main/about-window.css');`;
+const pkg = (files: string[])=> JSON.stringify({name: 'a', build: {files}}, null, '\t');
+const filesOf = (s: string | undefined)=> (<{build: {files: string[]}}>JSON.parse(s ?? '')).build.files;
+
+it('addAboutFiles は無い2行を足し、タブと末尾改行を保つ', ()=> {
+	const ret = addAboutFiles(pkg(['out/**/*']) +'\n', MAIN_REAL);
+	expect(ret).toBe(pkg(['out/**/*', 'doc/icon.png', 'src/main/about-window.css']) +'\n');
+});
+
+it('addAboutFiles は改行コード CRLF を保つ', ()=> {
+	const ret = addAboutFiles(pkg([]).replaceAll('\n', '\r\n'), MAIN_REAL);
+	expect(ret).toBe(pkg(['doc/icon.png', 'src/main/about-window.css']).replaceAll('\n', '\r\n'));
+});
+
+it('addAboutFiles は二重に足さない', ()=> {
+	const ret = addAboutFiles(pkg(['doc/icon.png']), MAIN_REAL);
+	expect(filesOf(ret)).toEqual(['doc/icon.png', 'src/main/about-window.css']);
+	expect(addAboutFiles(ret ?? '', MAIN_REAL)).toBeUndefined();
+});
+
+it('addAboutFiles は main.ts が参照するファイルだけを足す', ()=> {
+	const ret = addAboutFiles(pkg([]), 'resolve(__dirname, "../../doc/icon.png")');
+	expect(filesOf(ret)).toEqual(['doc/icon.png']);
+});
+
+it('addAboutFiles は移行前の ?url&asset の import なら変えない', ()=> {
+	const main = `import icon_path from '../../doc/icon.png?url&asset';
+import css_path from '../../src/main/about-window.css?url&asset';`;
+	expect(addAboutFiles(pkg([]), main)).toBeUndefined();
+});
+
+it('addAboutFiles は build.files が無ければ変えない', ()=> {
+	expect(addAboutFiles('{}', MAIN_REAL)).toBeUndefined();
+	expect(addAboutFiles('{"build": {}}', MAIN_REAL)).toBeUndefined();
 });

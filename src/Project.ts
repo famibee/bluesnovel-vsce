@@ -7,7 +7,7 @@
 
 import type {FULL_PATH, IDecryptInfo, T_PKG_JSON} from './CmnLib';
 import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
-import {isRefSpec} from './CmnShare';
+import {addAboutFiles, isRefSpec} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
 import {ActivityBar} from './ActivityBar';
@@ -39,7 +39,7 @@ import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, l
 import {basename, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
-import {readFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {createReadStream, createWriteStream, existsSync, outputFile, outputJson, readJsonSync, remove, removeSync, copy, readJson, ensureFile, copyFile, statSync, writeFile, unlink, move, mkdirs, moveSync, ensureDirSync} from 'fs-extra';
 
 
@@ -343,6 +343,18 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 					],
 					false,
 				);
+
+				// 上の移行後の main.ts は実パスで参照するので、build.files に無いとパッケージに入らない。
+				// 移行済みの作品も直すため毎回確認する。他の書き換えに割り込まれないよう同期で読み書き
+				if (is_new_tmp) try {
+					const fnPkg = this.#pc.PATH_WS +'/package.json';
+					const sPkg = addAboutFiles(
+						readFileSync(fnPkg, 'utf8'),
+						readFileSync(this.#pc.PATH_WS +`/${this.#pc.FLD_SRC}/main/main.ts`, 'utf8'),
+					);
+					if (sPkg) writeFileSync(fnPkg, sPkg);
+				}
+				catch (e) {console.error('fn:Project.ts addAboutFiles %o', e)}	// 以降の処理は続ける
 
 				// v4.21.4 バッチファイル位置移動
 				for await (const fn of glob(this.#pc.PATH_WS +'/build/{cnv_*,cut_round,subset_font}.{js,json}')) {

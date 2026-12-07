@@ -126,3 +126,25 @@ export function isPrjFldName(nm: string) {
 	&& ! /[\\/:*?"<>|]/.test(nm)
 	&& ! /^\.+$/.test(nm);
 }
+
+
+//MARK: 「このアプリについて」で使うファイルを build.files へ
+/**
+ * main.ts が実パスで参照しているのに package.json の build.files に無いファイルを足す。
+ * @returns 書き換え後の package.json。変更不要（build.files が無い場合を含む）なら undefined
+ */
+export function addAboutFiles(sPkg: string, sMain: string): string | undefined {
+	const o = <{build?: {files?: unknown}}>JSON.parse(sPkg);
+	const files = o.build?.files;
+	if (! Array.isArray(files)) return undefined;
+
+	const aAdd = ['doc/icon.png', 'src/main/about-window.css'].filter(fn=>
+		! files.includes(fn)
+		&& (sMain.includes(`'../../${fn}'`) || sMain.includes(`"../../${fn}"`))
+	);
+	if (aAdd.length === 0) return undefined;
+
+	files.push(...aAdd);
+	const ret = JSON.stringify(o, null, '\t') + (sPkg.endsWith('\n') ?'\n' :'');
+	return sPkg.includes('\r\n') ?ret.replaceAll('\n', '\r\n') :ret;
+}
