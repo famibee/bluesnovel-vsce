@@ -164,8 +164,8 @@ it('addAboutFiles は無い2行を足し、タブと末尾改行を保つ', ()=>
 });
 
 it('addAboutFiles は改行コード CRLF を保つ', ()=> {
-	const ret = addAboutFiles(pkg([]).replaceAll('\n', '\r\n'), MAIN_REAL);
-	expect(ret).toBe(pkg(['doc/icon.png', 'src/main/about-window.css']).replaceAll('\n', '\r\n'));
+	const ret = addAboutFiles(pkg(['out/**/*']).replaceAll('\n', '\r\n'), MAIN_REAL);
+	expect(ret).toBe(pkg(['out/**/*', 'doc/icon.png', 'src/main/about-window.css']).replaceAll('\n', '\r\n'));
 });
 
 it('addAboutFiles は二重に足さない', ()=> {
@@ -175,17 +175,28 @@ it('addAboutFiles は二重に足さない', ()=> {
 });
 
 it('addAboutFiles は main.ts が参照するファイルだけを足す', ()=> {
-	const ret = addAboutFiles(pkg([]), 'resolve(__dirname, "../../doc/icon.png")');
-	expect(filesOf(ret)).toEqual(['doc/icon.png']);
+	const ret = addAboutFiles(pkg(['out/**/*']), 'resolve(__dirname, "../../doc/icon.png")');
+	expect(filesOf(ret)).toEqual(['out/**/*', 'doc/icon.png']);
 });
 
 it('addAboutFiles は移行前の ?url&asset の import なら変えない', ()=> {
 	const main = `import icon_path from '../../doc/icon.png?url&asset';
 import css_path from '../../src/main/about-window.css?url&asset';`;
-	expect(addAboutFiles(pkg([]), main)).toBeUndefined();
+	expect(addAboutFiles(pkg(['out/**/*']), main)).toBeUndefined();
 });
 
 it('addAboutFiles は build.files が無ければ変えない', ()=> {
 	expect(addAboutFiles('{}', MAIN_REAL)).toBeUndefined();
 	expect(addAboutFiles('{"build": {}}', MAIN_REAL)).toBeUndefined();
+});
+
+it('addAboutFiles は含める指定の文字列が無ければ変えない（全ファイル対象のままにする）', ()=> {
+	expect(addAboutFiles(pkg([]), MAIN_REAL)).toBeUndefined();
+	expect(addAboutFiles(pkg(['!**/*.map']), MAIN_REAL)).toBeUndefined();
+	expect(addAboutFiles('{"build": {"files": [{"from": "out"}]}}', MAIN_REAL)).toBeUndefined();
+});
+
+it('addAboutFiles は BOM 付きの package.json も扱う', ()=> {
+	const ret = addAboutFiles('\uFEFF'+ pkg(['out/**/*']), MAIN_REAL);
+	expect(filesOf(ret)).toEqual(['out/**/*', 'doc/icon.png', 'src/main/about-window.css']);
 });

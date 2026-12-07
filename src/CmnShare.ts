@@ -131,12 +131,15 @@ export function isPrjFldName(nm: string) {
 //MARK: 「このアプリについて」で使うファイルを build.files へ
 /**
  * main.ts が実パスで参照しているのに package.json の build.files に無いファイルを足す。
- * @returns 書き換え後の package.json。変更不要（build.files が無い場合を含む）なら undefined
+ * @returns 書き換え後の package.json。変更しない場合は undefined
  */
 export function addAboutFiles(sPkg: string, sMain: string): string | undefined {
-	const o = <{build?: {files?: unknown}}>JSON.parse(sPkg);
+	const o = <{build?: {files?: unknown}}>JSON.parse(sPkg.replace(/^\uFEFF/, ''));
 	const files = o.build?.files;
 	if (! Array.isArray(files)) return undefined;
+	// 含める指定の文字列が一つも無いと、electron-builder は全ファイル（**/*）を対象にする。
+	// そこへ足すと、足した分しか入らなくなる
+	if (! files.some(v=> typeof v === 'string' && ! v.startsWith('!'))) return undefined;
 
 	const aAdd = ['doc/icon.png', 'src/main/about-window.css'].filter(fn=>
 		! files.includes(fn)
