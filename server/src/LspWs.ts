@@ -375,6 +375,10 @@ const H_DIAG_MES = {
 		mes	: 'ラベル $ がありません',
 		sev	: DiagnosticSeverity.Error,
 	},
+	ラベル先頭: {
+		mes	: 'ラベル $ は * で始めてください',
+		sev	: DiagnosticSeverity.Error,
+	},
 	フォントファイル不明: {
 		mes	: 'フォントファイル $ がありません',
 		sev	: DiagnosticSeverity.Error,
@@ -2354,49 +2358,7 @@ WorkspaceEdit
 			if (! param) return;
 
 			for (const {name, rangetype} of param) {
-				if (rangetype === 'ラベル名') { // ラベルがあればジャンプ系タグ
-					if (Boolean(hArg.del?.val) && use_nm === 'event') continue;
-
-					const argFn = hArg.fn?.val ?? getFn(fp);
-					const argLbl = hArg.label?.val ?? '';
-					if (! this.#chkLiteral(argFn)) continue;
-					// 変数・文字列操作系ならチェック不能
-					if (this.#hKey2KW.スクリプトファイル名.has(argFn)) {
-						(this.#hFn2sFpJump[argFn] ??= new Set).add(fp);
-
-						if (this.#chkLiteral4lbl(argLbl) && ! this.#hFn2label[argFn]?.[argLbl]) {
-							// 変数・文字列操作系ならチェック不能
-							const prm = hRng[name];
-							if (prm) {
-								const {mes, sev} = this.#hDiagMes.ラベル不明;
-								aDi.push(Diagnostic.create(
-									this.#genPrm2Rng(prm),
-									fmtDiagMes(mes, argLbl),
-									sev
-								));
-							}
-						}
-						else {
-							const to_uri = this.#searchPath(argFn, SEARCH_PATH_ARG_EXT.SCRIPT);
-							const lnOpen = (this.#hFn2label[argFn]?.[argLbl]?.start.line ?? 0) + 1;
-							for (const nmArg of ['fn', 'label']) {
-								const prm = hRng[nmArg];
-								if (! prm) continue;
-
-								const lbl = argLbl ? 'ラベル ' + argLbl : '冒頭';
-								const fn_lbl = argFn + ':' + lbl;
-								if (setUri2Links.has(fn_lbl)) continue; // 重複弾き
-
-								setUri2Links.add(fn_lbl);
-								(this.#Uri2Links[fp] ??= []).push({
-									range: this.#genPrm2Rng(prm),
-									target: `${this.#uriStr(to_uri)}#L${String(lnOpen)}`,
-									tooltip: `${argFn}.sn の${lbl} を開く`,
-								});
-							}
-						}
-					}
-				}
+				if (rangetype === 'ラベル名') this.#chkJumpArg(fp, aDi, setUri2Links, use_nm, name, hArg, hRng);	// ラベルがあればジャンプ系タグ
 				const prmArg = hArg[name];
 				const rngArg = hRng[name];
 				if (! prmArg || ! rngArg) continue;
@@ -2426,6 +2388,61 @@ WorkspaceEdit
 			}
 		}
 			readonly #REG_複数指定 = /(\S+)（カンマ区切りで複数可）/;
+
+		/** ラベル名を取る属性（label・onenter・onleave）の検査と、飛び先へのリンク作成 */
+		#chkJumpArg(fp: FULL_PATH, aDi: Diagnostic[], setUri2Links: Set<string>, use_nm: string, name: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
+			if (Boolean(hArg.del?.val) && use_nm === 'event') return;
+
+			const argFn = hArg.fn?.val ?? getFn(fp);
+			const argLbl = hArg[name]?.val ?? '';
+			const prmLbl = hRng[name];
+
+			// エンジンは「*」で始まらないラベルをエラーにする
+			if (prmLbl && this.#chkLiteral(argLbl)) {
+				const {mes, sev} = this.#hDiagMes.ラベル先頭;
+				aDi.push(Diagnostic.create(this.#genPrm2Rng(prmLbl), fmtDiagMes(mes, argLbl), sev));
+				return;
+			}
+
+			if (! this.#chkLiteral(argFn)) return;	// 変数・文字列操作系ならチェック不能
+			if (! this.#hKey2KW.スクリプトファイル名.has(argFn)) {
+				// [event] の fn は値域が「ジャンプ先」で #chkRangeType() が見ないので、ここで見る。
+				// 他のタグは「スクリプトファイル名」としてそちらで検査する
+				const prmFn = hRng.fn;
+				if (use_nm === 'event' && name === 'label' && prmFn) this.#chkKW(aDi, fp, 'fn', 'スクリプトファイル名', argFn, prmFn);
+				return;
+			}
+			(this.#hFn2sFpJump[argFn] ??= new Set).add(fp);
+
+			if (this.#chkLiteral4lbl(argLbl) && ! this.#hFn2label[argFn]?.[argLbl]) {
+				if (prmLbl) {
+					const {mes, sev} = this.#hDiagMes.ラベル不明;
+					aDi.push(Diagnostic.create(this.#genPrm2Rng(prmLbl), fmtDiagMes(mes, argLbl), sev));
+				}
+				return;
+			}
+
+			// label は fn のみ指定（冒頭へ）の場合もリンクする。onenter・onleave は指定があるときだけ
+			if (name !== 'label' && ! prmLbl) return;
+
+			const to_uri = this.#searchPath(argFn, SEARCH_PATH_ARG_EXT.SCRIPT);
+			const lnOpen = (this.#hFn2label[argFn]?.[argLbl]?.start.line ?? 0) + 1;
+			const lbl = argLbl ? 'ラベル ' + argLbl : '冒頭';
+			for (const nmArg of name === 'label' ?['fn', 'label'] :[name]) {
+				const prm = hRng[nmArg];
+				if (! prm) continue;
+
+				const fn_lbl = argFn + ':' + lbl;
+				if (setUri2Links.has(fn_lbl)) continue; // 重複弾き
+
+				setUri2Links.add(fn_lbl);
+				(this.#Uri2Links[fp] ??= []).push({
+					range: this.#genPrm2Rng(prm),
+					target: `${this.#uriStr(to_uri)}#L${String(lnOpen)}`,
+					tooltip: `${argFn}.sn の${lbl} を開く`,
+				});
+			}
+		}
 
 		#chkRangeType(aDi: Diagnostic[], fp: FULL_PATH, use_nm: string, hArg: HPRM, rangetype: string, val: string, name: string, prm: PRM_RANGE) {
 			let is属性値正常 = true;

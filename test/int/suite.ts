@@ -17,7 +17,7 @@
  */
 
 import {copyFileSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
-import {commands, extensions, Hover, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
+import {commands, extensions, Hover, languages, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
 
 type T_EXT_API = {
 	getTraceCnt	: ()=> {[key: string]: number};
@@ -432,4 +432,52 @@ it('暗号化なしで、起動前からあるフォルダを消すと、中の�
 	const h = api.getTraceCnt();
 	console.log(`  trace: ${JSON.stringify(h)}`);
 	if ((h['watch.del.fld'] ?? 0) < 2) throw new Error(`擬似削除イベントが 2 件（a.png・b.png）以上発火していない: ${String(h['watch.del.fld'] ?? 0)} 件`);
+});
+
+
+// ジャンプ系の属性の診断。label だけでなく onenter・onleave も、それぞれの値を調べる
+it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無いファイル）を診断する', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+
+	const fp = `${ws}/doc/prj/script/chk_label.sn`;
+	writeFileSync(fp, '');
+	await sleep(4000);	// path.json に載ってから中身を書く（自分のファイル内のラベルも調べられるように）
+	// 閉じたファイルの書き換えは再走査されないので、開いて編集する
+	const uri = Uri.file(fp);
+	const doc = await workspace.openTextDocument(uri);
+	const we = new WorkspaceEdit();
+	we.insert(uri, new Position(0, 0), [
+		'*ok',
+		'[button text=a label=*ok onenter=*nai_enter]',
+		'[link label=*ok onleave=*nai_leave]',
+		'[event key=a label=noaster]',
+		'[event key=a fn=nai_file label=*ok]',
+		'[event key=a label=*nai_event]',
+		// 以下は誤りではない
+		'[button text=a label=*ok onenter=*ok onleave=*ok]',
+		'[event key=a fn=main label=*start]',
+		'[event key=a del=true]',
+		'[macro name=m_chk]',
+		'[call fn=%fn|chk_label label=%label|null]',
+		'[endmacro]',
+		'[m_chk]',
+		'[s]',
+		'',
+	].join('\n'));
+	await workspace.applyEdit(we);
+	await sleep(5000);
+
+	const got = languages.getDiagnostics(uri)
+		.map(d=> `${String(d.range.start.line +1)} ${d.message}`)
+		.sort();
+	await doc.save();	// 未保存のまま消さない
+	unlinkSync(fp);
+	eq(got, [
+		'2 ラベル *nai_enter がありません',
+		'3 ラベル *nai_leave がありません',
+		'4 ラベル noaster は * で始めてください',
+		'5 属性 fn (スクリプトファイル) nai_file がありません',
+		'6 ラベル *nai_event がありません',
+	], '診断');
 });
