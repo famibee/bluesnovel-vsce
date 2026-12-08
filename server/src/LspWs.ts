@@ -2193,7 +2193,6 @@ WorkspaceEdit
 		// メッセージをクリア
 		const aDi: Diagnostic[] = this.#fp2Diag[fp] = [];
 		this.#Uri2Links[fp] = [];
-		const setUri2Links = new Set<string>;
 		this.#hChkDup = {};
 
 		// procTokenBase を定義、procToken も同値で始める
@@ -2321,7 +2320,7 @@ WorkspaceEdit
 
 			// 引数検査（マクロ＋タグ）
 			const hRng = this.#alzTagArg.parseinDetail(token, use_nm.length, pBefore.line, pBefore.character);
-			this.#aEndingJob.push(()=> this.#chkTagMacArg(fp, aDi, setUri2Links, use_nm, hArg, hRng));
+			this.#aEndingJob.push(()=> this.#chkTagMacArg(fp, aDi, use_nm, hArg, hRng));
 
 			if (use_nm in LspWs.#hTag) {this.#hTagProc[use_nm]?.({
 				hArg, uri: fp, pp, token, rng: rngp1, aDi, pBefore, p, rng_nm, aDsOutline, hRng, f2s,
@@ -2353,12 +2352,12 @@ WorkspaceEdit
 
 //		if (isUpdScore && path.endsWith('.ssn')) this.#cteScore.updScore(path, this.curPrj, a);		// NOTE: Score
 	}
-		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], setUri2Links: Set<string>, use_nm: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
+		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], use_nm: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
 			const param = this.#hDefMacro[use_nm]?.param ?? this.#hMd[use_nm]?.param;
 			if (! param) return;
 
 			for (const {name, rangetype} of param) {
-				if (rangetype === 'ラベル名') this.#chkJumpArg(fp, aDi, setUri2Links, use_nm, name, hArg, hRng);	// ラベルがあればジャンプ系タグ
+				if (rangetype === 'ラベル名') this.#chkJumpArg(fp, aDi, use_nm, name, hArg, hRng);	// ラベルがあればジャンプ系タグ
 				const prmArg = hArg[name];
 				const rngArg = hRng[name];
 				if (! prmArg || ! rngArg) continue;
@@ -2390,7 +2389,7 @@ WorkspaceEdit
 			readonly #REG_複数指定 = /(\S+)（カンマ区切りで複数可）/;
 
 		/** ラベル名を取る属性（label・onenter・onleave）の検査と、飛び先へのリンク作成 */
-		#chkJumpArg(fp: FULL_PATH, aDi: Diagnostic[], setUri2Links: Set<string>, use_nm: string, name: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
+		#chkJumpArg(fp: FULL_PATH, aDi: Diagnostic[], use_nm: string, name: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
 			if (Boolean(hArg.del?.val) && use_nm === 'event') return;
 
 			const argFn = hArg.fn?.val ?? getFn(fp);
@@ -2432,10 +2431,6 @@ WorkspaceEdit
 				const prm = hRng[nmArg];
 				if (! prm) continue;
 
-				const fn_lbl = argFn + ':' + lbl;
-				if (setUri2Links.has(fn_lbl)) continue; // 重複弾き
-
-				setUri2Links.add(fn_lbl);
 				(this.#Uri2Links[fp] ??= []).push({
 					range: this.#genPrm2Rng(prm),
 					target: `${this.#uriStr(to_uri)}#L${String(lnOpen)}`,

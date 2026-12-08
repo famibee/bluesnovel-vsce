@@ -17,7 +17,7 @@
  */
 
 import {copyFileSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
-import {commands, extensions, Hover, languages, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
+import {commands, DocumentLink, extensions, Hover, languages, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
 
 type T_EXT_API = {
 	getTraceCnt	: ()=> {[key: string]: number};
@@ -436,7 +436,7 @@ it('暗号化なしで、起動前からあるフォルダを消すと、中の�
 
 
 // ジャンプ系の属性の診断。label だけでなく onenter・onleave も、それぞれの値を調べる
-it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無いファイル）を診断する', async ()=> {
+it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無いファイル）を診断し、正しい指定にはリンクを張る', async ()=> {
 	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
 	if (! ws) throw new Error('ワークスペースが開かれていない');
 
@@ -471,6 +471,10 @@ it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無い
 	const got = languages.getDiagnostics(uri)
 		.map(d=> `${String(d.range.start.line +1)} ${d.message}`)
 		.sort();
+	// 同じ飛び先を何度指しても、属性ごとにリンクが付く
+	const links = (await commands.executeCommand<DocumentLink[]>('vscode.executeLinkProvider', uri))
+		.map(l=> `${String(l.range.start.line +1)} ${doc.getText(l.range)}`)
+		.sort();
 	await doc.save();	// 未保存のまま消さない
 	unlinkSync(fp);
 	eq(got, [
@@ -480,4 +484,13 @@ it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無い
 		'5 属性 fn (スクリプトファイル) nai_file がありません',
 		'6 ラベル *nai_event がありません',
 	], '診断');
+	eq(links, [
+		'2 label=*ok',
+		'3 label=*ok',
+		'7 label=*ok',
+		'7 onenter=*ok',
+		'7 onleave=*ok',
+		'8 fn=main',
+		'8 label=*start',
+	].sort(), 'リンク');
 });
