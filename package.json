@@ -843,7 +843,7 @@
 		"fluent-ffmpeg": "^2.1.3",
 		"fs-extra": "^11.4.1",
 		"image-size": "^2.3.0",
-		"minimatch": "^11.0.10",
+		"minimatch": "^11.0.11",
 		"psd.js": "^3.9.2",
 		"sharp": "^0.35.6",
 		"str-async-replace": "^1.1.2",
@@ -880,7 +880,7 @@
 		"preact": "^11.3.0",
 		"rimraf": "^6.1.4",
 		"typescript": "6.0.3",
-		"typescript-eslint": "^8.74.0",
+		"typescript-eslint": "^8.75.0",
 		"zustand": "^5.1.0"
 	},
 	"scripts": {
