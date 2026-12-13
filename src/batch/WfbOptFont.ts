@@ -114,7 +114,16 @@ export class WfbOptFont extends WatchFile {
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
 		try {
-			return await this.pc.muteWatch(()=> this.#switchFont(minify));
+			return await this.pc.muteWatch(async ()=> {
+				// 監視を止めているので、暗号化版と path.json はここで合わせる
+				const REG = /\.(woff2?|otf|ttf)$/i;
+				await this.delOldDiff(REG);
+				try {return await this.#switchFont(minify)}
+				finally {
+					await this.encByReg(REG);
+					await this.pc.updPathJson();
+				}
+			});
 		}
 		finally {
 			o.mode = 'comp';

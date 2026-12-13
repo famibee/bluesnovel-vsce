@@ -298,6 +298,8 @@ export class Project {
 		};
 
 		void this.#encry.init()
+		.then(()=> this.#diff.init())
+		.catch((e: unknown)=> {console.error('fn:Project.ts diff.init %o', e)})
 		.then(()=> Promise.allSettled([
 			async ()=> {
 				this.#delPlainCopy();	// #initCrypto より先に
@@ -395,8 +397,9 @@ export class Project {
 					this.#chkChrCd(fp);
 					await this.reqPrj2LSP({cmd: 'upd_diag', haDiag: this.#haDiag});
 				},
+				// 戻り値 true で暗号化版も削除する。フォントや htm なども対象
 				async fp=> {
-					if (! /\.(ss?n|json)$/.test(fp)) return false;
+					if (! /\.(ss?n|json)$/.test(fp)) return true;
 
 					// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 					delete this.#haDiagChrCd[fp];
@@ -406,8 +409,6 @@ export class Project {
 				},
 				()=> this.#flushScan(),
 			),
-
-			()=> this.#diff.init(),
 
 			()=> Promise.try(()=> {
 				// prj.json 変更時に暗号化処理起動。fw 自身も dispose 対象に持つ
@@ -1296,6 +1297,15 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				this.#diff.isDiff(uri);
 			};
 		treeProc(this.#pc.PATH_PRJ, fnc);
+
+		// 監視が取りこぼした削除の分。元が無い暗号化版はアプリに同梱されてしまう
+		for (const pp of this.#diff.keysPP) {
+			if (existsSync(this.#pc.PATH_PRJ + pp)) continue;
+
+			const cn = this.#diff.get(pp)?.cn;
+			if (cn) aEnc.push(remove(this.#PATH_CRYPT + cn));
+			this.#diff.del(pp);
+		}
 		await Promise.all(aEnc);	// #encFile は失敗を投げない
 		await this.#diff.save();
 	}

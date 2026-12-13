@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH} from '../CmnLib';
-import {chkUpdate, getFn, normFp} from '../CmnLib';
+import {chkUpdate, getFn, normFp, treeProc} from '../CmnLib';
 import type {PrjCmn} from '../PrjCmn';
 
 import {basename} from 'node:path';
@@ -219,6 +219,15 @@ export class WatchFile {
 		if (! this.pc.isCryptoMode()) return;
 
 		await this.pc.diff.filter(reg);
+	}
+
+	// delOldDiff(reg) で消した分を作り直す。消す側と同じ範囲（全階層）を対象にする
+	protected async encByReg(reg: RegExp) {
+		const aP: Promise<void>[] = [];
+		treeProc(this.pc.PATH_PRJ, fp=> {
+			if (reg.test(fp)) aP.push(this.pc.encIfNeeded(Uri.file(fp)));
+		});
+		await Promise.allSettled(aP);
 	}
 
 }
