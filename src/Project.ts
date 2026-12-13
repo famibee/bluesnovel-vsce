@@ -715,7 +715,12 @@ export class Project {
 
 				this.#mExt2Snip = new Map(o.aExt2Snip);
 
-				this.#haDiagFont = this.#optFont.updDiag(o.InfFont);
+				// 言語サーバーは走査のたびに haDiag を足し直すので、変わったら送り返す
+				const haDiagFont = this.#optFont.updDiag(o.InfFont);
+				if (JSON.stringify(haDiagFont) !== JSON.stringify(this.#haDiagFont)) {
+					this.#haDiagFont = haDiagFont;
+					void this.reqPrj2LSP({cmd: 'upd_diag', haDiag: this.#haDiag});
+				}
 			}	break;
 
 			case 'hover.res':

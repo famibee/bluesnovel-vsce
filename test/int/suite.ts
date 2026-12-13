@@ -17,7 +17,7 @@
  */
 
 import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
-import {commands, DocumentLink, extensions, Hover, languages, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
+import {commands, DocumentLink, extensions, Hover, languages, MarkdownString, Position, Range, Uri, workspace, WorkspaceEdit} from 'vscode';
 
 type T_EXT_API = {
 	getTraceCnt	: ()=> {[key: string]: number};
@@ -532,4 +532,29 @@ it('閉じているスクリプトの外部変更を走査し、同じ内容の�
 	rmSync(fld, {recursive: true});
 	await sleep(2500);
 	ge(api.getTraceCnt().analyze_inf ?? 0, 1, '入れ子フォルダの削除で走査');
+});
+
+// 本体はフォントの警告を作り直すたび、言語サーバーへ送り返す必要がある。
+// 送らないと、サーバーが古い警告を足し直し続ける
+it('未保存の編集でフォント名を直すと、「フォントが無い」警告が消える', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+	const uri = Uri.file(`${ws}/doc/prj/script/main.sn`);
+	const doc = await workspace.openTextDocument(uri);
+	const org = doc.getText();
+	const rewrite = async (s: string)=> {
+		const we = new WorkspaceEdit;
+		we.replace(uri, new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), s);
+		await workspace.applyEdit(we);
+		await sleep(3000);	// 入力の待ち合わせと走査
+	};
+	const has = ()=> languages.getDiagnostics(uri).some(d=> d.message.includes('NoSuchFont'));
+
+	try {
+		await rewrite(org +'[span style="font-family: NoSuchFont;"]字[span]\n');
+		eq(has(), true, '警告が出る');
+		await rewrite(org);
+		eq(has(), false, '直したら消える');
+	}
+	finally {await commands.executeCommand('workbench.action.files.revert')}
 });
