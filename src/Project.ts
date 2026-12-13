@@ -416,13 +416,16 @@ export class Project {
 				const fw = workspace.createFileSystemWatcher(
 					new RelativePattern(wsFld, 'doc/prj/prj.json')
 				);
+				const onPrj = (uri: Uri)=> {
+					void this.#encIfNeeded(uri);
+					try {void this.reqPrj2LSP({cmd: 'upd_prj', sPrjJson: readFileSync(uri.fsPath, 'utf8')})}
+					catch (e: unknown) {console.error('fn:Project.ts prj.json %o', e)}
+				};
 				this.#ds.push(
 					fw,
-					fw.onDidChange(uri=> this.#encIfNeeded(uri)),
-					fw.onDidChange(uri=> {
-						try {void this.reqPrj2LSP({cmd: 'upd_prj', sPrjJson: readFileSync(uri.fsPath, 'utf8')})}
-						catch (e: unknown) {console.error('fn:Project.ts prj.json %o', e)}
-					}),
+					// 削除＋作成で置き換える保存もあるので、作成も受ける
+					fw.onDidChange(onPrj),
+					fw.onDidCreate(onPrj),
 
 					debug.onDidTerminateDebugSession(ds=> {
 						if (! this.#isMyDbgSS(ds)) return;
@@ -609,8 +612,11 @@ export class Project {
 		};
 		for (const fp of this.#sNoticeScr) {
 			if (! existsExact(fp)) {
-				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-				delete this.#haDiagChrCd[fp];
+				// フォルダなら、中のファイルの警告も消す
+				for (const k of <FULL_PATH[]>Object.keys(this.#haDiagChrCd)) {
+					// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+					if (k === fp || k.startsWith(fp +'/')) delete this.#haDiagChrCd[k];
+				}
 				aDel.push(this.#pc.fp2pp(fp));
 			}
 			else if (statSync(fp).isDirectory()) treeProc(fp, read);

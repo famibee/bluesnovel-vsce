@@ -242,12 +242,14 @@ conn.onHover(prm=> {
 conn.onCompletion(prm=> {
 	const wf = getLspWs(prm.textDocument);
 	if (! wf) return undefined;
-	wf.flush();
-
-	const aCi = wf.onCompletion(prm);
-	if (aCi) {wfCompletioning = wf; return aCi;}
-
-	return undefined;
+	const fnc = ()=> {
+		const aCi = wf.onCompletion(prm);
+		if (aCi) wfCompletioning = wf;
+		return aCi;
+	};
+	// 打鍵のたびに走査しないよう、入力が途切れた後の走査を待つ。
+	// 「[」のタグ一覧は本文の位置を使わないので、すぐ返す
+	return prm.context?.triggerCharacter === '[' ?fnc() :wf.afterFlush(fnc);
 });
 let wfCompletioning: LspWs;
 //	// 自動補完候補の選択（補完リストで選択された項目の追加情報を解決するハンドラー）
@@ -257,8 +259,7 @@ conn.onCompletionResolve(ci=> wfCompletioning.onCompletionResolve(ci));
 // === 引数の説明 ===
 conn.onSignatureHelp(prm=> {
 	const wf = getLspWs(prm.textDocument);
-	wf?.flush();
-	return wf?.onSignatureHelp(prm);
+	return wf?.afterFlush(()=> wf.onSignatureHelp(prm));
 });
 
 
