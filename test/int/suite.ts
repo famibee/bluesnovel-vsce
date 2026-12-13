@@ -29,12 +29,10 @@ const EXT_ID = 'famibee2.bluesnovel';	// 旧 skynovel2。ID は復活しない�
 const sleep = (ms: number)=> new Promise(re=> setTimeout(re, ms));
 
 /**
- * 「LSP に再走査を頼んだ回数」。経路が2つあるので足して見る（§3.7 の宿題「upd_path」）。
- * - `need_go.send` … 本文ごと送る重い経路（スクリプトの追加削除など）
- * - `upd_path.send` … path.json だけ送る軽い経路（画像・音声の追加削除）
+ * 「path.json の変化で LSP に走査を頼んだ回数」。
+ * スクリプトの知らせ（`upd_scr.send`）は数えない。内容が同じでも送り、走査するかは LSP が決める
  */
-const nReq = (h: {[key: string]: number})=>
-	(h['need_go.send'] ?? 0) + (h['upd_path.send'] ?? 0);
+const nReq = (h: {[key: string]: number})=> h['upd_path.send'] ?? 0;
 
 function ge(got: number, want: number, mes: string) {
 	if (got < want) throw new Error(`${mes}: ${String(want)} 以上を期待 / 実際 ${String(got)}`);

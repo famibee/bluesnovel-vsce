@@ -278,8 +278,8 @@ uiCase('D&D (VE)→(VE)：ドラッグで移動できる', async ({win})=> {
 
 	const dCre = (after['watch.cre'] ?? 0) - (before['watch.cre'] ?? 0);
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dNeedGo = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      移動後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / need_go.send +${String(dNeedGo)}`);
+	const dScr = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      移動後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / upd_scr.send +${String(dScr)}`);
 	if (dCre < 1 || dDel < 1) {
 		throw new Error(`ドラッグが効いていない可能性（watch.cre:${String(dCre)} watch.del:${String(dDel)}）`);
 	}
@@ -322,8 +322,8 @@ uiCase('D&D (VE)→(VE)：Ctrl+ドラッグでコピーできる', async ({win})
 
 	const dCre = (after['watch.cre'] ?? 0) - (before['watch.cre'] ?? 0);
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dNeedGo = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      コピー後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / need_go.send +${String(dNeedGo)}`);
+	const dScr = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      コピー後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / upd_scr.send +${String(dScr)}`);
 	if (dCre < 1) throw new Error(`コピーが効いていない可能性（watch.cre:${String(dCre)}）`);
 	if (dDel > 0) throw new Error(`削除が発生した＝コピーでなく移動になっている（watch.del:${String(dDel)}）`);
 	if (! await src.isVisible().catch(()=> false)) {
@@ -571,8 +571,8 @@ uiCase('D&D Finder→(VE)：移動できる【mac限定・実機PoC済み】', a
 	const before = readTrace();
 	const {srcExists} = await dragFromFinder({win, app}, dest, srcFile);
 	const dCre = await waitForTraceDelta('watch.cre', before['watch.cre'] ?? 0);
-	const dNeedGo = (readTrace()['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      Finder→(VE)移動後の差分: watch.cre +${String(dCre)} / need_go.send +${String(dNeedGo)} / 送り元ファイル残存:${String(srcExists)}`);
+	const dScr = (readTrace()['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      Finder→(VE)移動後の差分: watch.cre +${String(dCre)} / upd_scr.send +${String(dScr)} / 送り元ファイル残存:${String(srcExists)}`);
 	if (dCre < 1) throw new Error(`ドロップが効いていない可能性（watch.cre:${String(dCre)}）`);
 });
 
@@ -592,8 +592,8 @@ uiCase('D&D Explorer→(VE)：移動できる【win限定・実機PoC済み】',
 
 	const dCre = (after['watch.cre'] ?? 0) - (before['watch.cre'] ?? 0);
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dSend = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      Explorer→(VE)移動後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / need_go.send +${String(dSend)} / 送り元ファイル残存:${String(srcExists)}`);
+	const dSend = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      Explorer→(VE)移動後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / upd_scr.send +${String(dSend)} / 送り元ファイル残存:${String(srcExists)}`);
 	if (dCre < 1) throw new Error(`ドロップが効いていない可能性（watch.cre:${String(dCre)}）`);
 });
 
@@ -609,8 +609,8 @@ uiCase('D&D Finder→(VE)：コピーできる（Option+ドラッグ）【mac限
 	const before = readTrace();
 	const {srcExists} = await dragFromFinder({win, app}, dest, srcFile, {optionKey: true});
 	const dCre = await waitForTraceDelta('watch.cre', before['watch.cre'] ?? 0);
-	const dNeedGo = (readTrace()['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      Finder→(VE)コピー後の差分: watch.cre +${String(dCre)} / need_go.send +${String(dNeedGo)} / 送り元ファイル残存:${String(srcExists)}`);
+	const dScr = (readTrace()['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      Finder→(VE)コピー後の差分: watch.cre +${String(dCre)} / upd_scr.send +${String(dScr)} / 送り元ファイル残存:${String(srcExists)}`);
 	if (dCre < 1) throw new Error(`ドロップが効いていない可能性（watch.cre:${String(dCre)}）`);
 });
 
@@ -630,8 +630,8 @@ uiCase('D&D Explorer→(VE)：コピーできる（Ctrl+ドラッグ）【win限
 
 	const dCre = (after['watch.cre'] ?? 0) - (before['watch.cre'] ?? 0);
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dSend = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      Explorer→(VE)コピー後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / need_go.send +${String(dSend)} / 送り元ファイル残存:${String(srcExists)}`);
+	const dSend = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      Explorer→(VE)コピー後の差分: watch.cre +${String(dCre)} / watch.del +${String(dDel)} / upd_scr.send +${String(dSend)} / 送り元ファイル残存:${String(srcExists)}`);
 	if (dCre < 1) throw new Error(`ドロップが効いていない可能性（watch.cre:${String(dCre)}）`);
 });
 
@@ -758,11 +758,11 @@ uiCase('D&D (VE)→Finder：ドラッグアウトできる【mac限定】', asyn
 	const before = readTrace();
 	const {dstFile} = await dragToFinder({win, app}, row);
 	await win.waitForTimeout(2000);
-	const dNeedGo = (readTrace()['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
+	const dScr = (readTrace()['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
 	// ⚠️ win側の実測で「Explorer↔VSCode間は無修飾・Ctrl+ドラッグとも常に
 	// コピー相当（move操作の見た目でも送り元は消えない）」と判明済み。
 	// mac も同じ VSCode 本体の実装を使うため、送り元の消失は断定せず観測のみ
-	console.log(`      (VE)→Finder（無修飾）後: 送り先ファイル:${dstFile || '(できていない)'} / 送り元残存:${String(existsSync(fp))} / need_go.send +${String(dNeedGo)}`);
+	console.log(`      (VE)→Finder（無修飾）後: 送り先ファイル:${dstFile || '(できていない)'} / 送り元残存:${String(existsSync(fp))} / upd_scr.send +${String(dScr)}`);
 	if (! dstFile) throw new Error('送り先フォルダにファイルができていない（ドロップが効いていない可能性）');
 });
 
@@ -840,8 +840,8 @@ uiCase('D&D (VE)→Explorer：ドラッグできる【win限定・実機PoC済�
 	const after = readTrace();
 
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dSend = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      (VE)→Explorer後の差分: watch.del +${String(dDel)} / need_go.send +${String(dSend)} / ドロップ成立:${String(dropped)} / 元行残存:${String(await srcRow.isVisible().catch(()=> false))}`);
+	const dSend = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      (VE)→Explorer後の差分: watch.del +${String(dDel)} / upd_scr.send +${String(dSend)} / ドロップ成立:${String(dropped)} / 元行残存:${String(await srcRow.isVisible().catch(()=> false))}`);
 	if (! dropped) throw new Error('送り先フォルダーにファイルが現れなかった（ドロップ不成立）');
 });
 
@@ -868,8 +868,8 @@ uiCase('D&D (VE)→Explorer：Ctrl+ドラッグでもドラッグできる【win
 	const after = readTrace();
 
 	const dDel = (after['watch.del'] ?? 0) - (before['watch.del'] ?? 0);
-	const dSend = (after['need_go.send'] ?? 0) - (before['need_go.send'] ?? 0);
-	console.log(`      (VE)→Explorer(Ctrl)後の差分: watch.del +${String(dDel)} / need_go.send +${String(dSend)} / ドロップ成立:${String(dropped)} / 元行残存:${String(await srcRow.isVisible().catch(()=> false))}`);
+	const dSend = (after['upd_scr.send'] ?? 0) - (before['upd_scr.send'] ?? 0);
+	console.log(`      (VE)→Explorer(Ctrl)後の差分: watch.del +${String(dDel)} / upd_scr.send +${String(dSend)} / ドロップ成立:${String(dropped)} / 元行残存:${String(await srcRow.isVisible().catch(()=> false))}`);
 	if (! dropped) throw new Error('送り先フォルダーにファイルが現れなかった（ドロップ不成立）');
 });
 
