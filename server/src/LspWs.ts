@@ -1673,10 +1673,6 @@ WorkspaceEdit
 			ms.nfd += now() - t;
 		}
 
-		t = now();
-		this.#addDiag(this.#haDiag);
-		ms.diag = now() - t;
-
 		// ⚠️ `#scanEnd()` の**中で** analyze_inf を送るので、先に代入しておく。
 		// `end`（#scanEnd 自身の時間）だけは送る直前に埋める
 		this.#msScan = ms;
@@ -1833,6 +1829,14 @@ WorkspaceEdit
 		this.#msScan.job = performance.now() - tJob;
 
 
+		// == 本体から届いた警告を足す
+		// ⚠️ 遅延検証より後で。`#addDiag()` は配列を作り直すので、先に呼ぶと
+		// 検証側が持つ配列（`aDi`）と別物になる
+		const tDiag = performance.now();
+		this.#addDiag(this.#haDiag);
+		this.#msScan.diag = performance.now() - tDiag;
+
+
 		// == 情報集積ここまで、結果からDB作成系
 		for (const i of CHK重複_KEY) this.#chkDupDefKw(i);
 
@@ -1942,7 +1946,7 @@ WorkspaceEdit
 			// そうしないと二重に数えて合計が全走査を超える
 			msScan	: {
 				...this.#msScan,
-				end: performance.now() - this.#tScanEnd - this.#msScan.job,
+				end: performance.now() - this.#tScanEnd - this.#msScan.job - this.#msScan.diag,
 			},
 
 			aQuickPickMac	: Object.entries(this.#hDefMacro)
@@ -2308,13 +2312,11 @@ WorkspaceEdit
 						rng.v_len = v.length;
 						this.#chkRangeType(aDi, use_nm, hArg, one_rt, v, name, rng);	// Position から作り直さないと反映されない
 						rng.k_ch = rng.v_ch += rng.v_len +1;
-						this.#fp2Diag[fp] = aDi;
 					}
 					continue;
 				}
 				rng.v_len = val.length;
 				this.#chkRangeType(aDi, use_nm, hArg, rt, val, name, rng);
-				this.#fp2Diag[fp] = aDi;
 			}
 		}
 			readonly #REG_複数指定 = /(\S+)（カンマ区切りで複数可）/;

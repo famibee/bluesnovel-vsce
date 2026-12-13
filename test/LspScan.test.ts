@@ -194,6 +194,22 @@ test('素材の増減は、最初から全走査した結果と一致する', ()
 	}
 });
 
+test('本体から届く警告は、遅延検証のあるスクリプトでも残る', ()=> {
+	const a = boot({...SRC, 'script/main.sn': '*start\n[wait time=abc]\n[event key=a fn=nothing label=*a]\n'});
+	const fp = PRJ +'script/main.sn';
+	const haDiag = {[fp]: [{mes: '本体の警告', sev: 'W'}]};
+	const mes = ()=> JSON.stringify(a.snapshot().diag[String(URI.file(fp))]);
+	const chk = ()=> {
+		expect(mes()).toContain('本体の警告');
+		expect(mes()).toContain('time (');	// 遅延検証の診断も残る
+	};
+
+	a.lsp.onRequest(<never>{cmd: 'upd_path', sPathJson: SRC['path.json'], hDefPlg: {}, haDiag});
+	chk();
+	a.edit({'script/sub.sn': '*m\n[return]\n'});	// 全走査し直しても残る
+	chk();
+});
+
 test('font-family の二つめ以降にも、使用文字を渡せる', ()=> {
 	const a = boot({...SRC, 'script/main.sn': '*start\n[span style="font-family: Afont, Bfont;"]字[span]\n[s]\n'});
 	expect(a.font()).toContain('"Afont,Bfont":"字"');
