@@ -21,7 +21,7 @@ import {URI} from 'vscode-uri';
 export const uri2fp = (uri: string): FULL_PATH=> normFp(URI.parse(uri).fsPath);
 import {Grammar, type Script} from './Grammar';
 import type {HPRM, PRM_RANGE} from '../../src/AnalyzeTagArg';
-import {AnalyzeTagArg, idx2LnCol} from '../../src/AnalyzeTagArg';
+import {AnalyzeTagArg, GenCache, idx2LnCol} from '../../src/AnalyzeTagArg';
 import type {MD_PARAM_DETAILS, MD_STRUCT} from '../../src/md2json';
 	// 【import type】のまま維持すること。md2json.ts は実行すると md.json を
 	// 生成するスクリプトなので、値として import すると LSP 起動時に走ってしまう
@@ -985,17 +985,22 @@ ${sum}`,
 		static	readonly	#REG_NFD = /.\p{Mn}/ug;
 			// https://regex101.com/r/zK46R1/1
 			// \p{Lm} ... 【んﾞ】にマッチ。だがここでは関係なさげ
+		// 本文ごとの NFD 文字の位置
+		readonly	#cchNFD	= new GenCache<{str: string; ln: number; ch: number}[]>;
+		#findNFD(s: string) {
+			return this.#cchNFD.get(s, ()=> [...s.matchAll(LspWs.#REG_NFD)]
+			.filter(([c])=> c !== c.normalize('NFC'))	// NFC 変換しても変化がない NFD 文字は警告しない
+			.map(m=> ({str: m[0], ...idx2LnCol(s, m.index)})));
+		}
 		#scanNFD(pp: PROJECT_PATH, s: string) {
 			this.#aEndingJob.push(()=> {
 				const fp = this.#pp2fp(pp);	// loc.uri is fp
 				const {mes, sev} = this.#hDiagMes.NFD警告;
-				const mat = s.matchAll(LspWs.#REG_NFD).filter(([c])=> c !== c.normalize('NFC'));// NFC 変換しても変化がない NFD 文字は警告しない
 
-				for (const m of mat) {
-					const {ln, ch} = idx2LnCol(s, m.index);
+				for (const {str, ln, ch} of this.#findNFD(s)) {
 					(this.#fp2Diag[fp] ??= []).push(Diagnostic.create(
-						Range.create(ln, ch +1, ln, ch +1 +m.length),
-						fmtDiagMes(mes, m[0]), sev, ACT_NFD_CODE
+						Range.create(ln, ch +1, ln, ch +2),
+						fmtDiagMes(mes, str), sev, ACT_NFD_CODE
 					));
 				}
 			});
@@ -1644,6 +1649,8 @@ WorkspaceEdit
 		const now = ()=> performance.now();
 		let t = now();
 
+		this.#alzTagArg.nextGen();
+		this.#cchNFD.nextGen();
 		this.#scanBegin();
 		this.#scanInitAll();
 		this.#updPath(this.#sPathJson);	// 必ず #scanInitAll() 後

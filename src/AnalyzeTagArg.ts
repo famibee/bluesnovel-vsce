@@ -32,6 +32,30 @@ export function idx2LnCol(sSn: string, idx: number, lenNm = 0, ln = 0, ch = 0): 
 }
 
 
+/**
+ * 世代つきのキャッシュ。`nextGen()` をまたいで一度も引かれなかった値は捨てる。
+ * 走査ごとに呼べば、消した行や古い本文の分が残り続けない
+ */
+export class GenCache<V> {
+	#now	= new Map<string, V>;
+	#prev	= new Map<string, V>;
+
+	get(key: string, create: ()=> V): V {
+		let v = this.#now.get(key);
+		if (v !== undefined) return v;
+
+		v = this.#prev.get(key) ?? create();
+		this.#now.set(key, v);
+		return v;
+	}
+
+	nextGen(): void {
+		this.#prev = this.#now;
+		this.#now = new Map;
+	}
+}
+
+
 export class AnalyzeTagArg {
 	// 87 match 2725 step(0.5ms) PCRE2 https://regex101.com/r/aeN57J/1
 	/*
@@ -49,26 +73,47 @@ export class AnalyzeTagArg {
 	*/
 	readonly	#REG_TAGARG	= /;[^\n]*|(?<key>[^\s="'#|;]+)(?:\s|;[^\n]*\n)*=(?:\s|;[^\n]*\n)*(?:(?<val>[^\s"'#|;]+)|(["'#])(?<val2>.*?)\3)(?:\|(?:(?<def>[^\s"'#;]+)|(["'#])(?<def2>.*?)\6))?|(?<literal>[^\s;]+)/g;
 
+	// 同じ内容を解析し直さないためのキャッシュ
+	readonly	#cchPrm	= new GenCache<{hPrm: HPRM; isKomeParam: boolean}>;
+	readonly	#cchRng	= new GenCache<{[key: string]: PRM_RANGE}>;
+	/** 走査の区切りで呼ぶ */
+	nextGen(): void {
+		this.#cchPrm.nextGen();
+		this.#cchRng.nextGen();
+	}
+
 	// 【属性 = 値 | 省略値】の分析
 	parse(args: string): void {
-		this.#hPrm = {};
-		this.#isKomeParam = false;
+		const {hPrm, isKomeParam} = this.#cchPrm.get(args, ()=> this.#parse(args));
+		this.#hPrm = {...hPrm};		// 呼び出し側が書き足すので複製して渡す
+		this.#isKomeParam = isKomeParam;
+	}
+	#parse(args: string): {hPrm: HPRM; isKomeParam: boolean} {
+		const hPrm: HPRM = {};
+		let isKomeParam = false;
 		for (const {groups} of args.matchAll(this.#REG_TAGARG)) {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const {key, val, val2, def, def2, literal} = groups!;
-			if (key) this.#hPrm[key] = {
+			if (key) hPrm[key] = {
 				val: val ?? val2 ?? '',
 				def: def ?? def2
 			};
 			else if (literal) {
-				if (literal === '*') this.#isKomeParam = true;
-				else this.#hPrm[literal] = {val: '1'};
+				if (literal === '*') isKomeParam = true;
+				else hPrm[literal] = {val: '1'};
 			}
 		}
+		return {hPrm, isKomeParam};
 	}
 
-	// 属性と値の位置をまとめて返す
+	// 属性と値の位置をまとめて返す。戻り値は使い回すので書き換えないこと
 	parseinDetail(token: string, lenNm: number, ln: number, ch: number): {[key: string]: PRM_RANGE} {
+		return this.#cchRng.get(
+			`${String(lenNm)},${String(ln)},${String(ch)},${token}`,
+			()=> this.#parseinDetail(token, lenNm, ln, ch),
+		);
+	}
+	#parseinDetail(token: string, lenNm: number, ln: number, ch: number): {[key: string]: PRM_RANGE} {
 		const hRng: {[key: string]: PRM_RANGE} = {};
 
 		const sSn = token.slice(1+lenNm, -1);
