@@ -847,10 +847,16 @@ ${sum}`,
 			if (chg && this.#scanned) this.#scanHeld();
 		},
 		'upd_path'		: ({sPathJson, hDefPlg, haDiag}: T_L2S_upd_path)=> {	// 終了時に 'analyze_inf'
+			// 検証結果が変わり得ないなら、素材の一覧だけを更新する
+			const skip = this.#scanned
+				&& JSON.stringify(this.#hDefPlugin) === JSON.stringify(hDefPlg)
+				&& JSON.stringify(this.#haDiag) === JSON.stringify(haDiag)
+				&& ! this.#isRefChanged(this.#sPathJson, sPathJson);
 			this.#sPathJson = sPathJson;
 			this.#hDefPlugin = hDefPlg;
 			this.#haDiag = haDiag;
-			this.#scanHeld();
+			if (skip) this.#updPathOnly();
+			else this.#scanHeld();
 		},
 
 		// エディタを介さない変更（外部ツール・追加削除・設定画面の書き換え）
@@ -1678,6 +1684,46 @@ WorkspaceEdit
 		this.#scanEnd();
 	}
 
+		// 直近の全走査で参照した素材名（**見つからなかった名前も含む**）と、ワイルドカード指定
+		#setRefFn	= new Set<string>;
+		#aRefPtn	: RegExp[]	= [];
+		/** path.json の変化が、参照している素材に当たるか */
+		#isRefChanged(sOld: string, sNew: string): boolean {
+			let o: T_Fn2Path, n: T_Fn2Path;
+			try {
+				o = <T_Fn2Path>JSON.parse(sOld);
+				n = <T_Fn2Path>JSON.parse(sNew);
+			}
+			catch {return true}
+
+			return [...new Set([...Object.keys(o), ...Object.keys(n)])].some(fn=>
+				JSON.stringify(o[fn]) !== JSON.stringify(n[fn])
+				&& (this.#setRefFn.has(fn) || this.#aRefPtn.some(r=> r.test(fn))));
+		}
+
+		/**
+		 * 参照している素材に変化が無いときの更新。診断・リンクなどは前回のまま、
+		 * 素材の名前一覧とそれを使う補完候補だけを作り直す。
+		 * **部分的な再検証はしない**（要るなら `#scanHeld()` で全部やり直す）
+		 */
+		#updPathOnly() {
+			const t = performance.now();
+			for (const key of KW_FIX) this.#hKey2KW[key].clear();
+			this.#updPath(this.#sPathJson);
+			this.#mergeDiffNm();
+			this.#msScan = {init: performance.now() - t, parse: 0, scan: 0, nfd: 0, diag: 0, job: 0, end: 0};
+
+			this.#tScanEnd = performance.now();
+			this.#sendAnalyzeInf();
+		}
+		/** 差分名称には画像ファイル名も含める */
+		#mergeDiffNm() {
+			this.#hKey2KW.差分名称 = new Set([
+				...this.#hKey2KW.画像ファイル名,
+				...Object.values(this.#hT2Pp2Kw.差分名称).flatMap(v=> [...v.keys()]),
+			]);
+		}
+
 		#updPath(sJson: string) {
 			this.#hPathFn2Exts = {};
 			let oJs: T_Fn2Path = {};
@@ -1766,10 +1812,7 @@ WorkspaceEdit
 			Object.values(this.#hT2Pp2Kw[key] ??= {})
 			.flatMap(v=> [...v.keys()]),
 		);
-		this.#hKey2KW.差分名称 = new Set([
-			...this.#hKey2KW.画像ファイル名,
-			...this.#hKey2KW.差分名称,
-		]);
+		this.#mergeDiffNm();
 		for (const kw of LspWs.#aPredefWrtVar) this.#hKey2KW.代入変数名.add(kw);
 		this.#hKey2KW.文字出現演出名.add('default');
 		this.#hKey2KW.文字消去演出名.add('default');
@@ -1865,23 +1908,29 @@ WorkspaceEdit
 		this.#updDiag();
 
 		const hMacArgDesc: ArgDesc	= {};
-		const aaExt2Snip = [...AA_EXT2SNIP];
-		const aaSnipAdd: string[][] = aaExt2Snip.map(_=> []);
-		for (const [mac_nm, {sum, hPrm}] of Object.entries(this.#hDefMacro)) {
+		for (const [mac_nm, {sum}] of Object.entries(this.#hDefMacro)) {
 			// 重複後の解消時対策としてここでやる
 			//（重複時はどれともいえないが、一つならそれが正解・最初の一個を取ればいい）
 			hMacArgDesc[mac_nm] = {
 				label	: `[${mac_nm} ...]`,
 				doc		: sum ?? '',
 			};
+		}
+		this.#hArgDesc = {...LspWs.#hTagArgDesc, ...hMacArgDesc};
 
+		this.#sendAnalyzeInf();
+	}
+	/** 補完候補を作り直し、結果を通知する */
+	#sendAnalyzeInf() {
+		const aaExt2Snip = [...AA_EXT2SNIP];
+		const aaSnipAdd: string[][] = aaExt2Snip.map(_=> []);
+		for (const [mac_nm, {hPrm}] of Object.entries(this.#hDefMacro)) {
 			const {snippet_ext} = hPrm;
 			if (snippet_ext) {
 				const i = H_SPAE2IDX[snippet_ext.val];
 				if (i !== undefined) aaSnipAdd[i]?.push(mac_nm);
 			}
 		}
-		this.#hArgDesc = {...LspWs.#hTagArgDesc, ...hMacArgDesc};
 
 		this.#prepareSnippet();
 
@@ -2000,6 +2049,8 @@ WorkspaceEdit
 		this.#Uri2Links = {};
 
 		for (const m of Object.values(this.#hKey2KW)) m.clear();
+		this.#setRefFn.clear();
+		this.#aRefPtn = [];
 		for (const m of Object.values(this.#hT2DefKw2ALoc)) m.clear();
 
 		this.#pp2AQuoteLine = {};
@@ -2284,6 +2335,7 @@ WorkspaceEdit
 			}
 
 			if (! this.#chkLiteral(argFn)) return;	// 変数・文字列操作系ならチェック不能
+			this.#setRefFn.add(argFn);
 			if (! this.#hKey2KW.スクリプトファイル名.has(argFn)) {
 				// [event] の fn は値域が「ジャンプ先」で #chkRangeType() が見ないので、ここで見る。
 				// 他のタグは「スクリプトファイル名」としてそちらで検査する
@@ -2426,6 +2478,7 @@ WorkspaceEdit
 
 		#chkKW(aDi: Diagnostic[], name: string, rangetype: T_KW, val: string, prm: PRM_RANGE): void {
 			if (! (rangetype in this.#hKey2KW)) return;
+			this.#setRefFn.add(val);	// 素材名でない値も混ざるが、全走査が増えるだけ
 			if (this.#hKey2KW[rangetype].has(val)) return;
 
 			const {mes, sev} = this.#hDiagMes.キーワード不明;
@@ -2802,6 +2855,7 @@ WorkspaceEdit
 */
 		const a = fn.match(this.#REG_PATH);
 		let fn0 = a?.[1] ?? fn;
+		this.#setRefFn.add(fn0);	// `.` を含む名前は、先頭部分を引く
 		const ext = a?.[2] ?? '';
 		if (this.#userFnTail) {
 			const utn = fn0 +'@@'+ this.#userFnTail;
@@ -2858,6 +2912,7 @@ WorkspaceEdit
 	#matchPath(fnptn: string, extptn: string = SEARCH_PATH_ARG_EXT.DEFAULT): readonly T_Exts[] {
 		const aRet :T_Exts[] = [];
 		const regPtn = new RegExp(fnptn);
+		this.#aRefPtn.push(regPtn);
 		const regExt = new RegExp(extptn);
 		for (const [fn, h_exts] of Object.entries(this.#hPathFn2Exts)) {
 			if (fn.search(regPtn) === -1) continue;

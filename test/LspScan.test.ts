@@ -62,8 +62,16 @@ function boot(pp2s: T_PP2SNSTR) {
 				.map(pp=> [pp, lsp.onDocumentSymbol({textDocument: {uri: String(URI.file(PRJ + pp))}}) ?? []])),
 		};
 	};
+	// リンクとインレイヒント（補完候補は snapshot の snip）
+	const extra = ()=> Object.keys(SRC).map(pp=> {
+		const textDocument = {uri: String(URI.file(PRJ + pp))};
+		return {
+			link	: lsp.onDocumentLinks({textDocument}) ?? [],
+			hint	: lsp.onInlayHint(<never>{textDocument}) ?? [],
+		};
+	});
 	return {
-		lsp, doc, snapshot, aInf,
+		lsp, doc, snapshot, aInf, extra,
 		edit	: (pp2s: T_PP2SNSTR, aDel: string[] = [])=> lsp.onRequest(<never>{cmd: 'onchg_scr', pp2s, aDel}),
 		font	: ()=> JSON.stringify(last().InfFont),
 	};
@@ -154,19 +162,35 @@ test('位置を使う要求の前には、待たずに走査する', async ()=> 
 });
 
 test('素材の増減は、最初から全走査した結果と一致する', ()=> {
-	const path = (aFn: string[])=> JSON.stringify({
+	const path = (aFn: string[], dir = 'pic')=> JSON.stringify({
 		...<object>JSON.parse(SRC['path.json'] ?? '{}'),
-		...Object.fromEntries(aFn.map(fn=> [fn, {png: `pic/${fn}.png`}])),
+		...Object.fromEntries(aFn.map(fn=> [fn, fn.startsWith('sc_')
+			? {sn: `${dir}/${fn}.sn`}
+			: {png: `${dir}/${fn}.png`}])),
 	});
 	const src = {...SRC,
 		'path.json'	: path(['a']),
-		'script/main.sn'	: `${SRC['script/main.sn'] ?? ''}[lay layer=base fn=a]\n[lay layer=base fn=b]\n`,
+		'script/main.sn'	: `${SRC['script/main.sn'] ?? ''}[lay layer=base fn=a]\n[lay layer=base fn=b]\n[call fn=sc_*]\n[jump fn=other]\n`,
 		'script/sub.sn'		: `${SRC['script/sub.sn'] ?? ''}[macro name=mymac]\n[endmacro]\n`,	// 重複定義
 	};
 	const a = boot(src);
-	for (const sPathJson of [path(['a', 'b']), path(['b']), path([])]) {
+	for (const [sPathJson, scans] of <[string, boolean][]>[
+		[path(['a', 'z']),			false],	// 参照していない名前の追加
+		[path(['a']),				false],	// 同じく削除
+		[path(['a', 'b']),			true],	// 見つからなかった名前の追加
+		[path(['b']),				true],	// 参照している名前の削除
+		[path(['b', 'z']),			false],
+		[path(['b', 'z', 'sc_1']),	true],	// ワイルドカードに当たる追加
+		[path(['b', 'z']),			true],
+		[path(['b', 'z', 'other']),	true],	// ジャンプ先のファイル
+		[path(['b', 'z', 'other'], 'mv'),	true],	// 置き場所の変更
+		[path([]),					true],
+	]) {
 		a.lsp.onRequest(<never>{cmd: 'upd_path', sPathJson, hDefPlg: {}, haDiag: {}});
-		expect(a.snapshot()).toEqual(boot({...src, 'path.json': sPathJson}).snapshot());
+		const full = boot({...src, 'path.json': sPathJson});
+		expect(a.snapshot(), sPathJson).toEqual(full.snapshot());
+		expect(a.extra(), sPathJson).toEqual(full.extra());
+		expect((<{msScan: {scan: number}}><unknown>a.aInf.at(-1)).msScan.scan > 0, sPathJson).toBe(scans);
 	}
 });
 
