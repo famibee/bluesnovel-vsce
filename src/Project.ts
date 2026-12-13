@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, REG_SYS_FN, hDiagL2s, isBluesPrj} from './CmnLib';
+import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, REG_SCRIPT, REG_SYS_FN, hDiagL2s, isBluesPrj} from './CmnLib';
 import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
@@ -610,7 +610,7 @@ export class Project {
 			try {this.#chkChrCd(fp, pp2s)}
 			catch (e: unknown) {console.error(`fn:Project.ts #sendScr ${fp} %o`, e)}
 		};
-		for (const fp of this.#sNoticeScr) {
+		drainSet(this.#sNoticeScr, fp=> {
 			if (! existsExact(fp)) {
 				// フォルダなら、中のファイルの警告も消す
 				for (const k of <FULL_PATH[]>Object.keys(this.#haDiagChrCd)) {
@@ -621,8 +621,7 @@ export class Project {
 			}
 			else if (statSync(fp).isDirectory()) treeProc(fp, read);
 			else read(fp);
-		}
-		this.#sNoticeScr.clear();
+		});
 		if (Object.keys(pp2s).length === 0 && aDel.length === 0) return;
 
 		trace('upd_scr.send');

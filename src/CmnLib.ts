@@ -201,6 +201,16 @@ import {readdirSync, existsSync, readFileSync, ensureFileSync, statSync, writeFi
 export const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
 	// 6 matches (144 steps, 0.1ms)【\n 入注意】 https://regex101.com/r/uFkUrb/1
 
+/** 中身を取り出して空にしてから1件ずつ処理する。1件の失敗で、残りや次回を止めない */
+export function drainSet<T>(s: Set<T>, fnc: (v: T)=> void) {
+	const a = [...s];
+	s.clear();
+	for (const v of a) {
+		try {fnc(v)}
+		catch (e: unknown) {console.error(`fn:CmnLib.ts drainSet ${String(v)} %o`, e)}
+	}
+}
+
 // readdirSync の列挙順は OS・ファイルシステムで違う（Windows は名前順、mac はハッシュ順）。
 // path.json のキー順などが環境で変わらないよう、コード単位（ロケール非依存）で並べる
 const lsDir = (wd: string)=> readdirSync(wd, {withFileTypes: true})
