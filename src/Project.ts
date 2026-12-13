@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
 import {REG_SYS_FN, addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
@@ -36,10 +36,10 @@ import Encoding from 'encoding-japanese';
 
 import type {DebugSession, Disposable, DocumentDropEdit, EventEmitter, ExtensionContext, Position, ProviderResult, TaskProcessEndEvent,  TextDocument, TreeItem, WorkspaceFolder} from 'vscode';
 import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
-import {basename, dirname, extname} from 'node:path';
+import {basename, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
-import {readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {createReadStream, createWriteStream, existsSync, outputFile, outputJson, readJsonSync, remove, removeSync, copy, readJson, ensureFile, copyFile, statSync, writeFile, unlink, move, mkdirs, moveSync, ensureDirSync} from 'fs-extra';
 
 
@@ -85,13 +85,6 @@ export type T_LocalSNVer = {
 	ver_temp	: string;
 }
 
-
-/** 名前の大文字小文字まで一致して在るか。mac と Windows の existsSync は区別しない */
-function existsExact(fp: string): boolean {
-	const nm = basename(fp).normalize('NFC');
-	try {return readdirSync(dirname(fp)).some(v=> v.normalize('NFC') === nm)}
-	catch {return false}
-}
 
 export class Project {
 	readonly	#pc;
@@ -611,7 +604,8 @@ export class Project {
 			catch (e: unknown) {console.error(`fn:Project.ts #sendScr ${fp} %o`, e)}
 		};
 		drainSet(this.#sNoticeScr, fp=> {
-			if (! existsExact(fp)) {
+			const real = findFp(this.#pc.PATH_PRJ, this.#pc.fp2pp(fp));
+			if (real === undefined) {
 				// フォルダなら、中のファイルの警告も消す
 				for (const k of <FULL_PATH[]>Object.keys(this.#haDiagChrCd)) {
 					// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -619,7 +613,7 @@ export class Project {
 				}
 				aDel.push(this.#pc.fp2pp(fp));
 			}
-			else if (statSync(fp).isDirectory()) treeProc(fp, read);
+			else if (statSync(real).isDirectory()) treeProc(fp, read);
 			else read(fp);
 		});
 		if (Object.keys(pp2s).length === 0 && aDel.length === 0) return;
@@ -1306,11 +1300,16 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				const uri = Uri.file(fp);
 				this.#diff.isDiff(uri);
 			};
-		treeProc(this.#pc.PATH_PRJ, fnc);
+		const sPp = new Set<string>;
+		treeProc(this.#pc.PATH_PRJ, fp=> {
+			sPp.add(this.#pc.fp2pp(fp));
+			fnc(fp);
+		});
 
 		// 監視が取りこぼした削除の分。元が無い暗号化版はアプリに同梱されてしまう
 		for (const pp of this.#diff.keysPP) {
-			if (existsSync(this.#pc.PATH_PRJ + pp)) continue;
+			// treeProc が見ない種類のファイルもあるので、無い時は実体を確かめる
+			if (sPp.has(pp.normalize('NFC')) || findFp(this.#pc.PATH_PRJ, pp)) continue;
 
 			const cn = this.#diff.get(pp)?.cn;
 			if (cn) aEnc.push(remove(this.#PATH_CRYPT + cn));

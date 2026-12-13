@@ -198,6 +198,23 @@ export const hDiagL2s	:{[code_name: string]: T_H_ADIAG} = {
 import {exec} from 'node:child_process';
 import {readdirSync, existsSync, readFileSync, ensureFileSync, statSync, writeFileSync} from 'fs-extra';
 
+/**
+ * base の下の pp に当たる実在のパス。各階層を NFC に揃え、大文字小文字まで一致で探す。
+ * mac と Windows の existsSync は、大文字小文字を区別しない
+ */
+export function findFp(base: string, pp: string): string | undefined {
+	let fp = base.replace(/\/$/, '');
+	for (const nm of pp.normalize('NFC').split('/')) {
+		let real: string | undefined;
+		try {real = readdirSync(fp).find(v=> v.normalize('NFC') === nm)}
+		catch {return undefined}
+		if (real === undefined) return undefined;
+
+		fp += '/'+ real;
+	}
+	return fp;
+}
+
 /** 中身を取り出して空にしてから1件ずつ処理する。1件の失敗で、残りや次回を止めない */
 export function drainSet<T>(s: Set<T>, fnc: (v: T)=> void) {
 	const a = [...s];

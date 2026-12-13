@@ -5,9 +5,30 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {drainSet} from '../src/CmnLib';
+import {drainSet, findFp} from '../src/CmnLib';
 
-import {expect, spyOn, test} from 'bun:test';
+import {afterAll, expect, spyOn, test} from 'bun:test';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+
+const DIR = mkdtempSync(tmpdir() +'/sn_cmnlib_');
+mkdirSync(DIR +'/bg');
+writeFileSync(DIR +'/bg/a.png', '');
+writeFileSync(DIR +'/bg/が.sn'.normalize('NFD'), '');
+afterAll(()=> rmSync(DIR, {recursive: true, force: true}));
+
+test('findFp は、各階層の大文字小文字まで一致するものだけを返す', ()=> {
+	expect(findFp(DIR +'/', 'bg/a.png')).toBe(DIR +'/bg/a.png');
+	expect(findFp(DIR, 'bg')).toBe(DIR +'/bg');
+	expect(findFp(DIR, 'bg/A.png')).toBeUndefined();
+	expect(findFp(DIR, 'BG/a.png')).toBeUndefined();
+	expect(findFp(DIR, 'bg/none.png')).toBeUndefined();
+	expect(findFp(DIR, 'bg/a.png/x')).toBeUndefined();
+});
+
+test('findFp は、NFC の名前から NFD の実名を返す', ()=> {
+	expect(findFp(DIR, 'bg/が.sn'.normalize('NFC'))).toBe(DIR +'/bg/が.sn'.normalize('NFD'));
+});
 
 test('drainSet は、1件が失敗しても残りを処理して空にする', ()=> {
 	const err = spyOn(console, 'error').mockImplementation(()=> { /* 出力を抑える */ });
