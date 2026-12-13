@@ -53,7 +53,7 @@ export class PrjSetting implements Disposable {
 //	readonly	#ds		= new DisposableStack;
 	readonly	#ds		: Disposable[]	= [];
 
-	readonly	#setEscape: ()=> Promise<void>;
+	readonly	#setEscape: (sPrjJson: string)=> Promise<void>;
 
 
 	//MARK: コンストラクタ
@@ -88,7 +88,7 @@ export class PrjSetting implements Disposable {
 
 		// setEscape();	// 非同期禁止
 
-		this.#setEscape = ()=> reqPrj2LSP({cmd: 'need_go'});
+		this.#setEscape = sPrjJson=> reqPrj2LSP({cmd: 'upd_prj', sPrjJson});
 
 		const path_ext = this.pc.ctx.extensionPath;
 		const path_vue_root = path_ext +'/views/';
@@ -326,7 +326,7 @@ export class PrjSetting implements Disposable {
 					: (oCfg.debuger_token ?? oc.debuger_token) || randomUUID(),
 			};
 
-			if (c.init.escape !== escOld) await this.#setEscape();
+			if (c.init.escape !== escOld) await this.#setEscape(JSON.stringify(c));
 			await this.#writePrjJs();
 
 			this.setTitle(c.book.title);

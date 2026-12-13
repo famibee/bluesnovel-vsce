@@ -125,12 +125,14 @@ export class PrjCmn {
 		diff		: HDiff,
 		isCryptoMode: ()=> boolean,
 		ps			: PrjSetting,
+		onDropped	: ()=> void,
 	) {
 		this.updPathJson = updPathJson;
 		this.encIfNeeded = encIfNeeded;
 		this.#diff = diff;
 		this.isCryptoMode = isCryptoMode;
 		this.ps = ps;
+		this.#onDropped = onDropped;
 	}
 	updPathJson	: ()=> Promise<void>;
 
@@ -222,7 +224,10 @@ export class PrjCmn {
 	//MARK: 直列実行キュー追加
 	addSeq(fnc: ()=> Promise<void>, uniq: string) {	// 追加は必ず同期で
 // console.log(`fn:WatchFile2Batch.ts addSeq watchFile:${String(this.watchFile)}`);
-		if (! this.watchFile) return;
+		if (! this.watchFile) {
+			if (this.#running) this.#dropped = true;	// 終了後に突き合わせる
+			return;
+		}
 
 		// 末尾に追加 - push
 		if (this.#aQSeq.push({uniq, fnc}) !== 1) return;
@@ -240,9 +245,14 @@ export class PrjCmn {
 
 	watchFile	= true;
 
+	#onDropped	: ()=> void	= ()=> { /* empty */ };
+	#running	= false;
+	#dropped	= false;
+
 	//MARK: 直列実行キュー実行
 	async doSeq() {
 		this.watchFile = false;
+		this.#running = true;
 
 		let q: T_QSeq | undefined;
 		// eslint-disable-next-line no-cond-assign
@@ -254,7 +264,12 @@ export class PrjCmn {
 			catch (e) {console.error('fn:PrjCmn.ts doSeq() %s %o', uniq, e)}
 		}
 
+		this.#running = false;
 		this.watchFile = true;
+		if (this.#dropped) {
+			this.#dropped = false;
+			if (! this.#disposed) this.#onDropped();
+		}
 	}
 
 	/** ファイル監視を止めて処理する（自分の書き換えに反応しないように） */

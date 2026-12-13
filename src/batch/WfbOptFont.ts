@@ -76,8 +76,10 @@ export class WfbOptFont extends WatchFile {
 	async init(
 		noticeChgTxt	: (fp: FULL_PATH)=> Promise<void>,
 		noticeDelTxt	: (fp: FULL_PATH)=> Promise<boolean>,
-		sendNeedGo		: ()=> Promise<void>,
+		flushScan		: ()=> Promise<void>,
 	) {
+		this.#flushScan = flushScan;
+
 		// フォントファイルやテキスト系ファイルの監視
 		return this.watchFld(
 			// この glob が広いのは**暗号化の網**だから（フォント最適化のためではない）。
@@ -87,19 +89,13 @@ export class WfbOptFont extends WatchFile {
 			async ()=> { /* empty */ },
 				// 中身は空。**findFiles(pat) 全件への初回の暗号化を走らせるため**に
 				// 渡している（watchFld 内で init の有無が分岐条件になっている）
-			async (uri, cre)=> {
-				const path = normFp(uri.fsPath);
-				if (cre && /\.ss?n$/.test(path)) await sendNeedGo();
-				return noticeChgTxt(path);
-			},
-			async uri=> {
-				const path = normFp(uri.fsPath);
-				if (/\.ss?n$/.test(path)) await sendNeedGo();
-				return noticeDelTxt(path);
-			},
+			async uri=> noticeChgTxt(normFp(uri.fsPath)),
+			async uri=> noticeDelTxt(normFp(uri.fsPath)),
 			true,
 		);
 	}
+
+	#flushScan	: ()=> Promise<void>	= async ()=> { /* empty */ };
 
 	//MARK: 変換有効化
 	enable() {return this.#procOnOff(true)}
@@ -112,6 +108,8 @@ export class WfbOptFont extends WatchFile {
 		// pyftsubset を使うのは minify 時のみ。未導入なら同意を得て導入する。
 		// 旧フォントを削除する前に確認する（断られてもフォントは消えない）
 		if (minify && ! await ActivityBar.prepPyFontTools()) return false;
+		// 走査待ちの編集があると、古い使用文字でサブセット化してしまう
+		if (minify) await this.#flushScan();
 
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする

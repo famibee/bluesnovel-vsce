@@ -75,7 +75,10 @@ conn.onInitialize(prm=> {
 
 		// コード内に挿入して表示するインレイヒント
 		if (inlayHintSupport) conn.languages.inlayHint
-		.on(prm=> getLspWs(prm.textDocument)?.onInlayHint(prm));
+		.on(prm=> {
+			const wf = getLspWs(prm.textDocument);
+			return wf?.afterFlush(()=> wf.onInlayHint(prm));
+		});
 
 		// 起動時のワークスペースのフォルダに対し管理オブジェクトを生成
 		mLspWs.clear();
@@ -239,6 +242,7 @@ conn.onHover(prm=> {
 conn.onCompletion(prm=> {
 	const wf = getLspWs(prm.textDocument);
 	if (! wf) return undefined;
+	wf.flush();
 
 	const aCi = wf.onCompletion(prm);
 	if (aCi) {wfCompletioning = wf; return aCi;}
@@ -251,20 +255,35 @@ conn.onCompletionResolve(ci=> wfCompletioning.onCompletionResolve(ci));
 
 
 // === 引数の説明 ===
-conn.onSignatureHelp(prm=> getLspWs(prm.textDocument)?.onSignatureHelp(prm));
+conn.onSignatureHelp(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	wf?.flush();
+	return wf?.onSignatureHelp(prm);
+});
 
 
 // === 定義へ移動、定義をここに表示 ===
-conn.onDefinition(prm=> getLspWs(prm.textDocument)?.onDefinition(prm));
+conn.onDefinition(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	wf?.flush();
+	return wf?.onDefinition(prm);
+});
 
 // === 参照へ移動、参照をここに表示 ===
-conn.onReferences(prm=> getLspWs(prm.textDocument)?.onReferences(prm));
+conn.onReferences(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	wf?.flush();
+	return wf?.onReferences(prm);
+});
 
 
 //conn.onWorkspaceSymbol
 
 // === ドキュメントアウトライン ===
-conn.onDocumentSymbol(prm=> getLspWs(prm.textDocument)?.onDocumentSymbol(prm));
+conn.onDocumentSymbol(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	return wf?.afterFlush(()=> wf.onDocumentSymbol(prm));
+});
 
 
 // === コードアクション ===
@@ -272,7 +291,10 @@ conn.onCodeAction(prm=> getLspWs(prm.textDocument)?.onCodeAction(prm));
 
 
 // === リンク ===
-conn.onDocumentLinks(prm=> getLspWs(prm.textDocument)?.onDocumentLinks(prm));
+conn.onDocumentLinks(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	return wf?.afterFlush(()=> wf.onDocumentLinks(prm));
+});
 	// if (wf) wfDocumentLinks = wf;
 /*
 	let wfDocumentLinks: LspWs;
@@ -285,9 +307,17 @@ conn.onDocumentLinks(prm=> getLspWs(prm.textDocument)?.onDocumentLinks(prm));
 
 
 // === シンボルの名前変更・準備 ===
-conn.onPrepareRename(prm=> getLspWs(prm.textDocument)?.onPrepareRename(prm));
+conn.onPrepareRename(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	wf?.flush();
+	return wf?.onPrepareRename(prm);
+});
 // === シンボルの名前変更 ===
-conn.onRenameRequest(prm=> getLspWs(prm.textDocument)?.onRenameRequest(prm));
+conn.onRenameRequest(prm=> {
+	const wf = getLspWs(prm.textDocument);
+	wf?.flush();
+	return wf?.onRenameRequest(prm);
+});
 
 
 conn.onShutdown(()=> {
@@ -297,35 +327,14 @@ conn.onShutdown(()=> {
 
 
 // === ファイル開きイベント（ファイルを開いたときにも） ===
-const hDocThrowOpCl: {[uri: string]: 0} = {};
-docs.onDidOpen(prm=> {	// 開いた時のみのイベントにする
-	const {uri} = prm.document;
-	hDocThrowOpCl[uri] = 0;
-
-	return getLspWs(prm.document)?.onDidOpen(prm);
-});
+docs.onDidOpen(prm=> getLspWs(prm.document)?.onDidOpen(prm));
 
 // === ファイル変更イベント（手入力が対象） ===
-docs.onDidChangeContent(prm=> {	// 変更時のみのイベントにする
-	const {uri} = prm.document;
-	// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-	if (uri in hDocThrowOpCl) {delete hDocThrowOpCl[uri]; return;}
-
-	getLspWs(prm.document)?.onDidChangeContent(prm);
-});
-
-// === ファイル保存前イベント ===
-// docs.onWillSave(e=> {
-// 	const {uri} = e.document;
-// 	if (uri in hDocThrowOpCl) {delete hDocThrowOpCl[uri]; return;}
+// 開いた直後にも発生するが、内容が同じなら走査しない
+docs.onDidChangeContent(prm=> getLspWs(prm.document)?.onDidChangeContent(prm));
 
 // 	for (const wf of aLspWs) wf.onWillSave(e);
 // });
-
-// === ファイル閉じイベント
-// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-docs.onDidClose(({document: {uri}})=> delete hDocThrowOpCl[uri]);
-
 
 // === ファイル変更イベント（手入力以外が対象） ===
 //	// LanguageClientOptions.synchronize.fileEvents での設定によるイベント

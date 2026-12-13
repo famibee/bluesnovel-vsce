@@ -16,7 +16,7 @@
  * 公式ランナーへ移行した（TODO §4.5）
  */
 
-import {copyFileSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
 import {commands, DocumentLink, extensions, Hover, languages, MarkdownString, Position, Uri, workspace, WorkspaceEdit} from 'vscode';
 
 type T_EXT_API = {
@@ -131,7 +131,7 @@ it('画像を数枚まとめて追加しても、全走査は1回にまとまる
 
 // 画像と音声を同時に置くと、監視インスタンスが別（WfbOptPic / WfbOptSnd）なので
 // 500ms デバウンス（#tiLasyPathJson はインスタンスフィールド）が2本走る。
-// つまり updPathJson() が2回走り、そこを #sendNeedGo() の 300ms がまとめる
+// つまり updPathJson() が2回走り、そこを #sendUpdPath() の 300ms がまとめる
 // §3.8 (B)：500ms のまとめは `PrjCmn`（プロジェクトに1個）が持つので、
 // 画像用・音声用どちらの監視から呼ばれても同じタイマーを共有し、
 // updPathJson() は1回にまとまる（2026-09-13 修正。旧実装は WatchFile の
@@ -493,4 +493,43 @@ it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無い
 		'8 fn=main',
 		'8 label=*start',
 	].sort(), 'リンク');
+});
+
+
+// 走査は「何が起きたか」ではなく「内容が変わったか」で決まる。
+// 閉じているスクリプトを外部ツール（git・別エディタ・AI）が書き換えても拾うこと
+it('閉じているスクリプトの外部変更を走査し、同じ内容の書き直しでは走査しない', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+	const fp = `${ws}/doc/prj/script/outside.sn`;
+	const write = async (s: string)=> {
+		api.clearTrace();
+		writeFileSync(fp, s);
+		await sleep(2500);
+		const h = api.getTraceCnt();
+		console.log(`  trace: ${JSON.stringify(h)}`);
+		return h;
+	};
+
+	await sleep(2500);
+	ge((await write('*a\nそと[s]\n')).analyze_inf ?? 0, 1, '追加で走査');
+	eq((await write('*a\nそとから[s]\n')).analyze_inf ?? 0, 1, '変更で走査');
+	const h = await write('*a\nそとから[s]\n');
+	eq(h['upd_scr.send'] ?? 0, 1, '知らせは送る');
+	eq(h.analyze_inf ?? 0, 0, '同じ内容なら走査しない');
+
+	api.clearTrace();
+	unlinkSync(fp);
+	await sleep(2500);
+	ge(api.getTraceCnt().analyze_inf ?? 0, 1, '削除で走査');
+
+	// 2階層以上のフォルダは、中のファイル単位のイベントが来ないことがある
+	const fld = `${ws}/doc/prj/script/ch1`;
+	mkdirSync(fld, {recursive: true});
+	writeFileSync(`${fld}/deep.sn`, '*a\nふかい[s]\n');
+	await sleep(2500);
+	api.clearTrace();
+	rmSync(fld, {recursive: true});
+	await sleep(2500);
+	ge(api.getTraceCnt().analyze_inf ?? 0, 1, '入れ子フォルダの削除で走査');
 });

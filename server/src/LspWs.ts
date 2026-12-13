@@ -89,17 +89,11 @@ export type T_L2S_go_res = T_SCAN_SRC & {
 	cmd		: 'go.res';
 };
 /**
- * **path.json だけが変わったときの軽い再走査**（実装済み・2026-07-28）。
+ * **path.json だけが変わったときの再走査**（2026-07-28）。
  *
  * スクリプト本文（実測で送信物の 97.8%・約177KB）を送らない。S は保持済みの
- * `#hPp2Scr`（本文＋パース結果）を使い、**パースを飛ばして検証だけやり直す**。
- *
- * 実測（25ファイル）：全走査 125.9ms → 96.1ms（-30ms・24%短縮）。
- * 予測は -44ms だったが、IPC は 34→19ms までしか縮まなかった
- * （3.3KB でも往復と `haDiag`・`hDefPlg` の直列化コストは残る）。
- *
- * ⚠️ **スクリプトの追加削除では使えない**（S が本文を持っていないため）。
- * C 側は 300ms のまとめの中に本文の変化が1件でも混ざったら `need_go` に落とす
+ * `#hPp2Scr`（本文＋パース結果）を使い、パースを飛ばして走査する。
+ * スクリプトの追加・変更・削除は `onchg_scr` が別に運ぶ
  */
 export type T_L2S_upd_path = {
 	cmd			: 'upd_path';
@@ -118,12 +112,23 @@ export type T_L2S_def_plg_upd = {
 	hDefPlugin	: T_H_PLGDEF;
 };
 	export type T_H_PLGDEF = {[def_nm: string]: PluginDef};
-type T_L2S_need_go = {
-	cmd		: 'need_go';
-};
+/**
+ * スクリプトの追加・変更・削除を知らせる唯一の口。**何が起きたかは問わない**。
+ * S は保持している本文と比べ、変わっていなければ何もしないので、C は気軽に送ってよい
+ */
 export type T_L2S_onchg_scr = {
 	cmd		: 'onchg_scr';
 	pp2s	: T_PP2SNSTR;
+	aDel?	: PROJECT_PATH[];	// 消えたファイル、またはフォルダ
+	haDiag?	: T_H_ADIAG_L2S;
+};
+export type T_L2S_upd_prj = {
+	cmd		: 'upd_prj';
+	sPrjJson: string;
+};
+/** 入力の待ち合わせ中の変更を、いま走査する */
+export type T_L2S_flush = {
+	cmd		: 'flush';
 };
 export type T_L2S_hover = {
 	cmd		: 'hover';
@@ -140,7 +145,8 @@ export type T_ALL_L2S
 	| T_L2S_go_res
 	| T_L2S_upd_path
 	| T_L2S_def_plg_upd
-	| T_L2S_need_go
+	| T_L2S_upd_prj
+	| T_L2S_flush
 	| T_L2S_onchg_scr
 	| T_L2S_hover
 	| T_L2S_upd_diag
@@ -749,9 +755,6 @@ sys:TextLayer.Back.Alpha`.split('\n');
 		this.#hT2DefKw2ALoc = <{[key in T_CHK重複_KEY]: MAP_KW2ALOC}>Object
 		.fromEntries( CHK重複_KEY.map(v=> [v, new Map]) );
 
-		this.#hKwFix2Val2aFp = <{[key in T_KW_FIX]: Map<string, Set<FULL_PATH>>}>Object
-		.fromEntries( KW_FIX.map(v=> [v, new Map]) );
-
 		const aKw = [...KW_FIX, ...KW_VAR];
 		this.#hKey2KW = <{[key in T_KW]: Set<string>}>Object
 		.fromEntries( aKw.map(kw=> [kw, new Set]) );
@@ -802,7 +805,10 @@ ${sum}`,
 		}
 	}
 
-	destroy() { /* empty */ }
+	destroy() {
+		clearTimeout(this.#tmPend);
+		this.#mPend.clear();
+	}
 
 
 	// =======================================
@@ -835,29 +841,36 @@ ${sum}`,
 	};
 	readonly	#hCmd2ReqProc_Inited: T_H_CMD2PROC	= {
 		'go.res'		: (o: T_L2S_go_res)=> this.#scanAll(o),	// 終了時に 'analyze_inf'
-		'def_plg.upd'	: (o: T_L2S_def_plg_upd)=> {this.#hDefPlugin = o.hDefPlugin},
-		'need_go'		: ()=> this.#noticeGo(),
-		'upd_path'		: (o: T_L2S_upd_path)=> this.#reScanPath(o),	// 終了時に 'analyze_inf'
+		'def_plg.upd'	: (o: T_L2S_def_plg_upd)=> {
+			const chg = JSON.stringify(this.#hDefPlugin) !== JSON.stringify(o.hDefPlugin);
+			this.#hDefPlugin = o.hDefPlugin;
+			if (chg && this.#scanned) this.#scanHeld();
+		},
+		'upd_path'		: ({sPathJson, hDefPlg, haDiag}: T_L2S_upd_path)=> {	// 終了時に 'analyze_inf'
+			this.#sPathJson = sPathJson;
+			this.#hDefPlugin = hDefPlg;
+			this.#haDiag = haDiag;
+			this.#scanHeld();
+		},
 
-		// 開いてないのに変更する、主に setting.sn 用
-		'onchg_scr'	: ({pp2s}: T_L2S_onchg_scr)=> this.#onChgScripts(pp2s),
+		// エディタを介さない変更（外部ツール・追加削除・設定画面の書き換え）
+		'onchg_scr'	: (o: T_L2S_onchg_scr)=> this.#onChgScripts(o),
+		'upd_prj'	: ({sPrjJson}: T_L2S_upd_prj)=> this.#updPrj(sPrjJson),
+		'flush'		: ()=> this.flush(),
 
-		'hover'		: ({fp, pos}: T_L2S_hover)=> this.#sendRequest(<T_S2L_hover_res>{
-			cmd: 'hover.res', pathWs: '', fp, ...this.#genHover(fp, pos),
-		}),
+		'hover'		: ({fp, pos}: T_L2S_hover)=> {
+			this.flush();
+			this.#sendRequest(<T_S2L_hover_res>{
+				cmd: 'hover.res', pathWs: '', fp, ...this.#genHover(fp, pos),
+			});
+		},
 		'upd_diag'	: ({haDiag}: T_L2S_upd_diag)=> {
+			this.#haDiag = haDiag;
 			this.#addDiag(haDiag);
 			this.#updDiag();
 		},
 	};
-	/**
-	 * 全走査を要求する。必ず go.res が返ってくる。
-	 *
-	 * 1周が「拡張機能が doc/prj 下の全 sn/json を読み直す ＋ 全文を IPC で送る ＋
-	 * LSP が全再パース」なので重い。**まとめるのは拡張機能側**
-	 * （Project.ts #sendNeedGo）。ここで「応答待ちなら送らない」と状態を持つと、
-	 * go.res が返らなかったときに再走査が二度と起きなくなる
-	 */
+	/** 初回の全走査を要求する（`ready` の応答）。必ず go.res が返ってくる */
 	#noticeGo() {this.#sendRequest({cmd: 'go', pathWs: <FULL_PATH>''})}	// #sendRequest が送信直前に上書きする
 
 
@@ -892,79 +905,82 @@ ${sum}`,
 
 
 	// === sn変更イベント（手入力が対象・保存前のキー入力で発生） ===
+	// 打つたびに走査せず、入力が途切れるまで待つ
+	static	readonly	#MS_PEND = 300;
+	#mPend	= new Map<PROJECT_PATH, TextDocument>;
+	#tmPend	: ReturnType<typeof setTimeout> | undefined;
+	#aWaitFlush	: (()=> void)[]	= [];
 	onDidChangeContent({document}: TextDocumentChangeEvent<TextDocument>) {
 		const {uri} = document;		// 'file://'付き
 // console.log(`fn:LspWs.ts onDidChangeContent uri=${uri}=`);
-		if (! REG_SCRIPT.test(uri)) return;
+		// 初回の全走査より前は不要（全走査が最新の本文を持ってくる）
+		if (! this.#scanned || ! REG_SCRIPT.test(uri)) return;
 
 		const fp = uri2fp(uri);
-		const pp = this.#fp2pp(fp);
-// console.log(`fn:LspWs.ts onDidChangeContent pp:${pp} ver:${document.version}`);
+		if (! fp.startsWith(this.#PATH_PRJ)) return;
 
-		const pp2s: T_PP2SNSTR = {};
-		pp2s[pp] = document.getText();
-		this.#onChgScripts(pp2s)
+		this.#mPend.set(this.#fp2pp(fp).normalize('NFC'), document);
+		clearTimeout(this.#tmPend);
+		this.#tmPend = setTimeout(()=> this.flush(), LspWs.#MS_PEND);
 	}
-	#onChgScripts(pp2s: T_PP2SNSTR) {
-/*	// NOTE: Score
-		if (uri.endsWith('.sn')) Debugger.noticeChgDoc(this.curPrj, e);
-		else {
-//console.log(`fn:LspWs.ts chgTxtDoc (ssn) uri:${uri}`);
-			this.#cteScore.separation(uri);
-			e.contentChanges.forEach(c=> {
-				const sl = c.range.start.line;
-				const el = c.range.end.line;
-//console.log(`fn:LspWs.ts line:294 * (${sl},${c.range.start.character})(${el},${c.range.end.character})=${c.text}=`);
-				const text = (sl === el && c.text.at(-1) !== '\n')
-					? doc.lineAt(sl).text
-					: c.text;
-				hUpdScore[uri] ||= this.#cteScore.updLine(doc, c.range, text, this.#resolveScript(text).aToken);
-			});
-			this.#cteScore.combining(uri);
-		}
-*/
+	/** 待ち合わせ中の変更をいま走査する。位置を使う要求（名前変更など）の前に呼ぶ */
+	flush() {
+		clearTimeout(this.#tmPend);
+		const pp2s: T_PP2SNSTR = {};
+		for (const [pp, doc] of this.#mPend) pp2s[pp] = doc.getText();
+		this.#mPend.clear();
+		this.#onChgScripts({cmd: 'onchg_scr', pp2s});
 
-		// scanScript 本編
-		this.#scanBegin();
-		this.#sFpNeedScan = new Set(
-			Object.values(this.#hT2DefKw2ALoc)
-			.flatMap(m=> [...m.values()]
-			.flatMap(a=> a.map(l=> <FULL_PATH>l.uri)))
-		);
+		for (const re of this.#aWaitFlush.splice(0)) re();
+	}
+	/** 待ち合わせ中なら、その走査の後で処理する（アウトラインなど、急がない要求用） */
+	afterFlush<T>(fnc: ()=> T): T | Promise<T> {
+		if (this.#mPend.size === 0) return fnc();
+
+		return new Promise<void>(re=> this.#aWaitFlush.push(re)).then(fnc);
+	}
+
+	/** 本文が変わったか、消えたときだけ走査する */
+	#onChgScripts({pp2s, aDel = [], haDiag}: T_L2S_onchg_scr) {
+		if (haDiag) this.#haDiag = haDiag;
+
+		let chg = false;
 		for (const [pp, s] of Object.entries(pp2s)) {
 			if (! REG_SCRIPT.test(pp)) continue;
 
+			this.#mPend.delete(pp);	// こちらの方が新しい
+			if (this.#hPp2Scr[pp]?.s === s) continue;
+
 			this.#hPp2Scr[pp] = {s, scr: this.#grm.resolveScript(s)};
-			const fp = this.#pp2fp(pp);
-			this.#scanScript(fp);
-
-			this.#scanNFD(pp, s);
+			chg = true;
 		}
+		for (const del of aDel) {
+			for (const pp of Object.keys(this.#hPp2Scr)) {
+				if (pp !== del && ! pp.startsWith(del +'/')) continue;
 
-		// （変更前・変更後問わず）このファイルで定義されたマクロを使用しているファイルは
-		// すべて追加走査（重複走査・永久ループに留意）
-			// 重複定義時は、最初に見つかったもののみ #hMacro(Old) に入っている
-		const mon = {...this.#hOldDefMacro, ...this.#hDefMacro};
-		for (const pp of Object.keys(pp2s)) {
-			const fp = this.#pp2fp(pp);
-			for (const [nm, {loc}] of Object.entries(mon)) {
-				if (loc.uri !== fp) continue;
-
-				// このファイルで使用している、別ファイルで定義されたマクロ
-				// このファイルで定義されたマクロ、を使用している別ファイル
-				for (const locUse of this.#hMacro2aLocUse[nm] ?? []) {
-					//if (locUse.uri !== uri) // 略、.delete(uri)するので
-					this.#sFpNeedScan.add(<FULL_PATH>locUse.uri);
-				}
+				this.#mPend.delete(pp);
+				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+				delete this.#hPp2Scr[pp];
+				chg = true;
 			}
-
-			// 追加走査
-			this.#sFpNeedScan.delete(fp);	// 処理重複につき
 		}
-		for (const fp2 of this.#sFpNeedScan) this.#scanScript(fp2);
-		this.#scanEnd();
+		if (chg && this.#scanned) this.#scanHeld();
 	}
-	#sFpNeedScan = new Set<FULL_PATH>;	// 派生スキャン必要sn（単体ファイル走査時）
+	/** prj.json のうち解析に効くのはエスケープ文字だけ。変われば全ファイルをパースし直す */
+	#updPrj(sPrjJson: string) {
+		const old = this.#oCfg?.init?.escape ?? '';
+		this.#setPrj(sPrjJson);
+		if ((this.#oCfg?.init?.escape ?? '') === old) return;
+
+		for (const v of Object.values(this.#hPp2Scr)) v.scr = this.#grm.resolveScript(v.s);
+		if (this.#scanned) this.#scanHeld();
+	}
+	#setPrj(sPrjJson: string) {
+		// 書きかけなどで壊れていたら、前の内容のまま進める
+		try {this.#oCfg = <T_CFG>JSON.parse(sPrjJson)}
+		catch (e) {console.error('fn:LspWs.ts prj.json %o', e)}
+		this.#grm.setEscape(this.#oCfg?.init?.escape ?? '');
+	}
 
 		static	readonly	#REG_NFD = /.\p{Mn}/ug;
 			// https://regex101.com/r/zK46R1/1
@@ -1594,44 +1610,58 @@ WorkspaceEdit
 	#tScanEnd = 0;
 
 	#scanAll({pp2s, hDefPlg, haDiag}: T_SCAN_SRC) {
-		// 書きかけなどで壊れていたら、前の内容のまま進める
-		try {this.#oCfg = <T_CFG>JSON.parse(pp2s['prj.json'] ?? '{}')}
-		catch (e) {console.error('fn:LspWs.ts prj.json %o', e)}
-		this.#grm.setEscape(this.#oCfg?.init?.escape ?? '');
-
+		this.#setPrj(pp2s['prj.json'] ?? '{}');
 		this.#hDefPlugin = hDefPlg;
+		this.#haDiag = haDiag;
+		this.#sPathJson = pp2s['path.json'] ?? '{}';
 
-		const ms: T_MS_SCAN = {init: 0, parse: 0, scan: 0, nfd: 0, diag: 0, job: 0, end: 0};
+		// 消えたスクリプトの残骸を持ち越さないよう、毎回作り直す
+		// （本文とパース結果が同じ Map なので、片方だけ残ることがない）
+		const t = performance.now();
+		this.#hPp2Scr = {};
+		for (const [pp, s] of Object.entries(pp2s)) {
+			if (REG_SCRIPT.test(pp)) this.#hPp2Scr[pp] = {s, scr: this.#grm.resolveScript(s)};
+		}
+		const parse = performance.now() - t;
+
+		this.#scanned = true;
+		this.#scanHeld(parse);
+	}
+	#scanned	= false;	// 初回の全走査が済んだか
+	#sPathJson	= '{}';
+	#haDiag		: T_H_ADIAG_L2S	= {};
+
+	/**
+	 * 保持している全ファイルを、**状態を空にしてから**走査する。パースはしない。
+	 *
+	 * 変わったファイルだけを走査して状態を差し替える方式は、消し忘れが
+	 * そのまま不具合になった（消した文字がフォントに残る、など）。
+	 * 実測（2026-12-11、50ファイル・367KB、bun）で全走査約35ms・差分約18msと
+	 * 差が小さく、打つたびではなく入力が途切れてから走るので、こちらを取る
+	 */
+	#scanHeld(parse = 0) {
+		const ms: T_MS_SCAN = {init: 0, parse, scan: 0, nfd: 0, diag: 0, job: 0, end: 0};
 		const now = ()=> performance.now();
 		let t = now();
 
 		this.#scanBegin();
 		this.#scanInitAll();
-		this.#updPath(pp2s['path.json'] ?? '{}');	// 必ず #scanInitAll() 後
+		this.#updPath(this.#sPathJson);	// 必ず #scanInitAll() 後
 		ms.init = now() - t;
 
-		// 消えたスクリプトの残骸を持ち越さないよう、毎回作り直す
-		// （本文とパース結果が同じ Map なので、片方だけ残ることがない）
-		this.#hPp2Scr = {};
-		for (const [pp, s] of Object.entries(pp2s)) {
-			if (! REG_SCRIPT.test(pp)) continue;
-
+		// 重複定義などは走査順で結果が変わるので、追加の経緯によらない順にする
+		for (const pp of Object.keys(this.#hPp2Scr).sort()) {
 			t = now();
-			this.#hPp2Scr[pp] = {s, scr: this.#grm.resolveScript(s)};
-			ms.parse += now() - t;
-
-			t = now();
-			const fp = this.#pp2fp(pp);
-			this.#scanScript(fp);
+			this.#scanScript(this.#pp2fp(pp));
 			ms.scan += now() - t;
 
 			t = now();
-			this.#scanNFD(pp, s);
+			this.#scanNFD(pp, this.#hPp2Scr[pp]?.s ?? '');
 			ms.nfd += now() - t;
 		}
 
 		t = now();
-		this.#addDiag(haDiag);
+		this.#addDiag(this.#haDiag);
 		ms.diag = now() - t;
 
 		// ⚠️ `#scanEnd()` の**中で** analyze_inf を送るので、先に代入しておく。
@@ -1641,71 +1671,6 @@ WorkspaceEdit
 		this.#scanEnd();
 	}
 
-	/**
-	 * path.json だけが変わったときの再走査。**本文を受け取らない**。
-	 * 保持済みの `#hPp2Scr` をそのまま使う。
-	 *
-	 * **全ファイルは検証し直さない。** `KW_FIX`（実存ファイル組）の値のうち
-	 * 追加・削除されたものだけを求め、`#hKwFix2Val2aFp`（値→参照fpの逆引き。
-	 * 有効・無効を問わず `#chkKW()` 実行時に記録）でその値を参照している fp
-	 * だけに絞って `#scanScript` を呼ぶ（lsp-design.md 宿題3）。
-	 * `#scanInitAll()` は呼ばない：マクロ・ラベル等は path.json と無関係に
-	 * 不変なので壊してはいけない。`#hKey2KW` の `KW_FIX` 分だけ手動でクリアする
-	 * （`#updPath()` は追加するだけで既存はクリアしないため）。
-	 */
-	#reScanPath({sPathJson, hDefPlg, haDiag}: T_L2S_upd_path) {
-		this.#hDefPlugin = hDefPlg;
-
-		const ms: T_MS_SCAN = {init: 0, parse: 0, scan: 0, nfd: 0, diag: 0, job: 0, end: 0};
-		const now = ()=> performance.now();
-		let t = now();
-
-		this.#scanBegin();
-
-		// 削除された値を見つけるには新旧比較が要る（逆引きは新しい値では
-		// 引けない）ので、クリア・#updPath() の前に退避する
-		const hOldVal = <{[key in T_KW_FIX]: Set<string>}>Object
-		.fromEntries( KW_FIX.map(k=> [k, new Set(this.#hKey2KW[k])]) );
-
-		for (const k of KW_FIX) this.#hKey2KW[k].clear();
-		this.#updPath(sPathJson);
-		ms.init = now() - t;
-
-		// 追加・削除された値を求め、参照fpだけ再検証対象にする
-		this.#sFpNeedScan = new Set;
-		for (const k of KW_FIX) {
-			const hOld = hOldVal[k];
-			const hNew = this.#hKey2KW[k];
-			const m = this.#hKwFix2Val2aFp[k];
-			for (const val of new Set([...hOld, ...hNew])) {
-				if (hOld.has(val) === hNew.has(val)) continue;	// 変化なし
-
-				for (const fp of m.get(val) ?? []) this.#sFpNeedScan.add(fp);
-			}
-		}
-
-		for (const fp of this.#sFpNeedScan) {
-			const pp = this.#fp2pp(fp);
-			const s = this.#hPp2Scr[pp]?.s;
-			if (s === undefined) continue;	// 既に削除されたファイル
-
-			t = now();
-			this.#scanScript(fp);
-			ms.scan += now() - t;
-
-			t = now();
-			this.#scanNFD(pp, s);
-			ms.nfd += now() - t;
-		}
-
-		t = now();
-		this.#addDiag(haDiag);
-		ms.diag = now() - t;
-
-		this.#msScan = ms;
-		this.#tScanEnd = now();
-		this.#scanEnd();
-	}
 		#updPath(sJson: string) {
 			this.#hPathFn2Exts = {};
 			let oJs: T_Fn2Path = {};
@@ -1860,8 +1825,7 @@ WorkspaceEdit
 			if (hPrm?.nowarn_unused?.val) continue;
 
 			const m = fmtDiagMes(mes, nm);
-			// 同じ警告は一度全て削除。#reScanPath の絞り込み再走査では
-			// 未変更ファイルの #fp2Diag をクリアしないため、ここで毎回重複排除する
+			// 同じ警告は一度全て削除
 			for (const [fp2, aD] of <[FULL_PATH, Diagnostic[]][]>Object.entries(this.#fp2Diag)) {
 				this.#fp2Diag[fp2] = aD.flatMap(d=> d.message === m ?[] :d);
 			}
@@ -1875,41 +1839,6 @@ WorkspaceEdit
 		}
 
 
-/*	// NOTE: Score
-		if (pp.endsWith('.ssn')) {	// NOTE: Score 変更して動作未確認
-			const fsp = fp2fullSchPath(fp);
-			const d = this.docs.get(fsp);	// NOTE: LSPでは失敗する
-			if (! d) return;
-
-			const hMacroOld = this.#hOldDefMacro;
-			for (const [nm, v] of Object.entries(hMacroOld)) {
-				if (! (nm in this.#hDefMacro)	// マクロ定義が削除された
-				||	Object.entries(this.#hDefMacro[nm].hPrm).sort().join()
-				!==	Object.entries(v.hPrm).sort().join())
-				// マクロ定義の引数が更新された
-				this.#hMacro2UseLocs[nm]?.forEach(locUse=> {
-					const txt = doc.lineAt(loc.range.start.line).text.trim();
-					this.#cteScore.updLine(
-						doc,
-						loc.range,
-						txt,
-						this.#resolveScript(txt).aToken
-					);	// 最新ssn定義で更新
-				});
-			}
-
-			// 追加されたマクロ定義
-			this.#aMacroAdd.forEach(nm=> this.#hMacro2UseLocs[nm]?.forEach(locUse=> {
-				const txt = doc.lineAt(loc.range.start.line).text.trim();
-				this.#cteScore.updLine(
-					doc,
-					loc.range,
-					txt,
-					this.#resolveScript(txt).aToken,
-				);
-			}));
-		}
-*/
 
 
 		const d未定義 = this.#hDiagMes.未定義マクロ;
@@ -2004,7 +1933,7 @@ WorkspaceEdit
 	/**
 	 * スクリプトの**スナップショット**。本文とパース結果を**必ず対で**持つ。
 	 *
-	 * - `s`   … 本文。`upd_path`（本文を送らない再走査）の `#scanNFD()` に要る
+	 * - `s`   … 本文。変化の判定と、C から本文を送らない再走査（`#scanHeld()`）に要る
 	 * - `scr` … `s` をパースした結果
 	 *
 	 * ⚠️ **別々の Map にしない。** 以前は `#hScript` と `#hPp2S` に分かれており、
@@ -2023,15 +1952,10 @@ WorkspaceEdit
 	#hMacro2aLocUse	: {[nm: string]: Location[]}	= {};
 	#hDoc2TagMacUse	: {[pp: PROJECT_PATH]: {nm: string, rng: Range}[]}	= {};
 
-	#hOldDefMacro	: {[nm: string]: MacroDef}	= {};	// 変更前に存在したマクロ群
 
 	#hSn2aDsOutline	: {[pp: PROJECT_PATH]: DocumentSymbol[]}	= {};
 
 	#hFn2label		: {[fn: string]: TH_FN2LBLRNG}	= {};	// ラベル存在チェック用
-	#hPp2JoinLabel	: {[pp: PROJECT_PATH]: string}	= {};	// ラベル名結合文字列
-	#hPp2aLabel		: {[pp: PROJECT_PATH]: string[]}	= {};	// そのファイルが定義したラベル
-	#hFn2sFpJump	: {[fn: string]: Set<FULL_PATH>}	= {};	// ジャンプ先fn -> ジャンプ元
-		// ジャンプ先変更チェック用。無名以外のラベル名を結合
 
 	#hDoc2InlayHint	: {[pp: PROJECT_PATH]: InlayHint[]}	= {};
 
@@ -2051,10 +1975,6 @@ WorkspaceEdit
 	// キーワード重複チェック用
 	readonly	#hT2DefKw2ALoc	: {[key in T_CHK重複_KEY]: MAP_KW2ALOC};
 
-	// KW_FIX（実存ファイル組）の値→参照fp 逆引き。path.json 変更時、
-	// 再検証が必要な fp を絞り込むのに使う（lsp-design.md 宿題3）
-	readonly	#hKwFix2Val2aFp	: {[key in T_KW_FIX]: Map<string, Set<FULL_PATH>>};
-
 
 	#scanInitAll() {
 		this.#hDefMacro = {};
@@ -2066,9 +1986,6 @@ WorkspaceEdit
 		this.#InfFont = {defaultFontName: '', hSn2Font2Str: {}, hFp2FontErr: {}};
 
 		this.#hFn2label = {};
-		this.#hPp2JoinLabel = {};
-		this.#hPp2aLabel = {};
-		this.#hFn2sFpJump = {};
 
 		this.#hDoc2InlayHint = {};
 
@@ -2120,36 +2037,6 @@ WorkspaceEdit
 	#nowModeVal2fontNm	= H_FONTJSON_nm_DEF_FONT;
 	#scanScript(fp: FULL_PATH) {
 		const pp = this.#fp2pp(fp);
-		for (const m of Object.values(this.#hKwFix2Val2aFp)) {
-			for (const sFp of m.values()) sFp.delete(fp);
-		}
-		for (const m of Object.values(this.#hT2DefKw2ALoc)) {
-			this.#delDefKw(m, fp);
-			for (const [nm, aLoc] of m.entries()) {
-				m.set(nm, aLoc.flatMap(loc=> loc.uri === fp ?[] :loc));
-			}
-		}
-
-		// 単体ファイル走査時
-		{
-			const hMD: {[nm: string]: MacroDef} = {};
-			this.#hOldDefMacro = {};	// 変更前に存在したマクロ群を退避
-			for (const [nm, md] of Object.entries(this.#hDefMacro)) {
-				if (md.loc.uri !== fp) hMD[nm] = md;
-				else this.#hOldDefMacro[nm] = md;
-			//	else {this.#hOldDefMacro[nm] = md; this.#cteScore.undefMacro(nm);}	// NOTE: Score
-			}
-			this.#hDefMacro = hMD;		// 別snで定義されたマクロのみにした
-		}
-		{
-			const hMU: {[nm: string]: Location[]} = {};
-			for (const [nm, aUse] of Object.entries(this.#hMacro2aLocUse)) {
-				for (const locUse of aUse) {
-					if (locUse.uri !== fp) (hMU[nm] ??= []).push(locUse);
-				}
-			}
-			this.#hMacro2aLocUse = hMU;	// 別snで使用されたマクロのみにした
-		}
 		this.#hDoc2TagMacUse[pp] = [];
 
 		for (const pp2s of Object.values(this.#hT2Pp2Kw)) pp2s[pp] = new Set;
@@ -2176,16 +2063,11 @@ WorkspaceEdit
 		const fn = getFn(pp);
 		(this.#hT2Pp2Kw.ジャンプ先[pp] ??= new Set()).add(`fn=${fn}`);
 
-		let sJoinLabel = '';	// ラベル変更検知用、jump情報・ラベル名結合文字列
-								// [jump]タグなどの順番が変わっただけでも変更扱いで
-		const hLbl = this.#hFn2label[fn] ??= {};
-		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-		for (const lbl of this.#hPp2aLabel[pp] ?? []) delete hLbl[lbl];
-		const aLabel: string[] = this.#hPp2aLabel[pp] = [];
 
 		const aDsOutline: DocumentSymbol[] = this.#hSn2aDsOutline[pp] = [];
 
-		const f2s: T_H_FONT2STR = this.#InfFont.hSn2Font2Str[pp] ??= {};
+		const f2s: T_H_FONT2STR = this.#InfFont.hSn2Font2Str[pp] = {};
+			// 走査のたびに作り直す。引き継ぐと、消した文字がフォントに残り続ける
 		this.#nowFontNm = H_FONTJSON_nm_DEF_FONT;
 		this.#nowModeVal2font = false;
 		this.#nowModeVal2fontNm	= H_FONTJSON_nm_DEF_FONT;
@@ -2249,10 +2131,8 @@ WorkspaceEdit
 				});
 				if (lbl.charAt(1) === '*') return;	// 無名ラベルは除外
 
-				sJoinLabel += token;	// まぁ区切りなくていいか。*あるし
 				this.#chkDupDiag(aDi, 'ラベル重複', lbl, fp, rng);
 				(this.#hFn2label[fn] ??= {})[lbl] = rng;
-				aLabel.push(lbl);
 				return;
 			}
 			if (uc !== 91) {	// 文字表示
@@ -2342,14 +2222,6 @@ WorkspaceEdit
 			console.error(`#scanScript Err ${pp}(${String(p.line)},${String(p.character)}) e:${String(e)}`);
 		}
 
-		if (this.#hPp2JoinLabel[pp] !== sJoinLabel) {
-			// ラベルが変わったら、ここへジャンプするファイルも検査し直す
-			for (const f of this.#hFn2sFpJump[fn] ?? []) {
-				if (f !== fp) this.#sFpNeedScan.add(f);
-			}
-			this.#hPp2JoinLabel[pp] = sJoinLabel;
-		}
-
 //		if (isUpdScore && path.endsWith('.ssn')) this.#cteScore.updScore(path, this.curPrj, a);		// NOTE: Score
 	}
 		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], use_nm: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
@@ -2375,14 +2247,14 @@ WorkspaceEdit
 					const [, one_rt = ''] = a;
 					for (const v of val.split(',')) {
 						rng.v_len = v.length;
-						this.#chkRangeType(aDi, fp, use_nm, hArg, one_rt, v, name, rng);	// Position から作り直さないと反映されない
+						this.#chkRangeType(aDi, use_nm, hArg, one_rt, v, name, rng);	// Position から作り直さないと反映されない
 						rng.k_ch = rng.v_ch += rng.v_len +1;
 						this.#fp2Diag[fp] = aDi;
 					}
 					continue;
 				}
 				rng.v_len = val.length;
-				this.#chkRangeType(aDi, fp, use_nm, hArg, rt, val, name, rng);
+				this.#chkRangeType(aDi, use_nm, hArg, rt, val, name, rng);
 				this.#fp2Diag[fp] = aDi;
 			}
 		}
@@ -2408,10 +2280,9 @@ WorkspaceEdit
 				// [event] の fn は値域が「ジャンプ先」で #chkRangeType() が見ないので、ここで見る。
 				// 他のタグは「スクリプトファイル名」としてそちらで検査する
 				const prmFn = hRng.fn;
-				if (use_nm === 'event' && name === 'label' && prmFn) this.#chkKW(aDi, fp, 'fn', 'スクリプトファイル名', argFn, prmFn);
+				if (use_nm === 'event' && name === 'label' && prmFn) this.#chkKW(aDi, 'fn', 'スクリプトファイル名', argFn, prmFn);
 				return;
 			}
-			(this.#hFn2sFpJump[argFn] ??= new Set).add(fp);
 
 			if (this.#chkLiteral4lbl(argLbl) && ! this.#hFn2label[argFn]?.[argLbl]) {
 				if (prmLbl) {
@@ -2439,7 +2310,7 @@ WorkspaceEdit
 			}
 		}
 
-		#chkRangeType(aDi: Diagnostic[], fp: FULL_PATH, use_nm: string, hArg: HPRM, rangetype: string, val: string, name: string, prm: PRM_RANGE) {
+		#chkRangeType(aDi: Diagnostic[], use_nm: string, hArg: HPRM, rangetype: string, val: string, name: string, prm: PRM_RANGE) {
 			let is属性値正常 = true;
 			switch (rangetype) {
 				// メソッド系
@@ -2457,12 +2328,12 @@ WorkspaceEdit
 						if ('fn' in hArg) break;
 
 						// nameがfnになるので、画像ファイル名としてチェック
-						this.#chkKW(aDi, fp, name, '画像ファイル名', val, prm);
+						this.#chkKW(aDi, name, '画像ファイル名', val, prm);
 						return;
 					}
 
 					// KW差分名称 は KW画像ファイル名も含んでいる
-					this.#chkKW(aDi, fp, name, rangetype, val, prm);
+					this.#chkKW(aDi, name, rangetype, val, prm);
 					return;
 
 				case 'レイヤ名':
@@ -2477,7 +2348,7 @@ WorkspaceEdit
 				case '文字出現演出名':
 				case '文字消去演出名':
 			//	case 'サウンドバッファ名':	// 観察者効果により存在チェック不可
-					this.#chkKW(aDi, fp, name, rangetype, val, prm);
+					this.#chkKW(aDi, name, rangetype, val, prm);
 					return;
 				// フォントファイルは #getFonts2ANm()→ローカルにて。システムフォントを調べる必要がある
 
@@ -2545,17 +2416,7 @@ WorkspaceEdit
 		}
 		#hChkDup	: {[name: string]: Map<string, Diagnostic>}		= {};
 
-		#chkKW(aDi: Diagnostic[], fp: FULL_PATH, name: string, rangetype: T_KW, val: string, prm: PRM_RANGE): void {
-			// path.json 変更時の再検証対象絞り込み用（lsp-design.md 宿題3）。
-			// 有効・無効を問わず「参照している」事実を記録する（無効→有効に変わった
-			// 参照を後から見つけ直す必要があるため）
-			if ((<readonly string[]>KW_FIX).includes(rangetype)) {
-				const m = this.#hKwFix2Val2aFp[<T_KW_FIX>rangetype];
-				const sFp = m.get(val) ?? new Set<FULL_PATH>();
-				sFp.add(fp);
-				m.set(val, sFp);
-			}
-
+		#chkKW(aDi: Diagnostic[], name: string, rangetype: T_KW, val: string, prm: PRM_RANGE): void {
 			if (! (rangetype in this.#hKey2KW)) return;
 			if (this.#hKey2KW[rangetype].has(val)) return;
 
@@ -2891,11 +2752,6 @@ WorkspaceEdit
 				));
 			}
 			else for (const {uri, range} of aLoc) (this.#fp2Diag[<FULL_PATH>uri] ??= []).push(Diagnostic.create(range, mes, DiagnosticSeverity.Error));
-		}
-	}
-	#delDefKw(m: MAP_KW2ALOC, uri: string) {
-		for (const [kw, aLoc] of m.entries()) {
-			m.set(kw, aLoc.filter(loc=> loc.uri !== uri));
 		}
 	}
 

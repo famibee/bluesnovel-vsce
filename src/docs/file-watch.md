@@ -109,7 +109,7 @@ boolean フラグで外付けされていること。
 
 `Project.ts` の3つを独立したメソッドに分割：`#updPathJsonCore()`（path.json
 更新＋暗号化）／`#updDropCandidates()`（ドロップ先候補の再計算）／
-`#updPathJson()`（上2つを呼び、path.json の差分を見て `#sendNeedGo()` を呼ぶ
+`#updPathJson()`（上2つを呼び、path.json の差分を見て `#sendUpdPath()` を呼ぶ
 オーケストレーター）。実行タイミングやトリガー条件は変更していない
 （要求層の理想形どおり「ドロップ先候補は path.json と同時」のまま）。
 狙いは処理のタイミングを変えることではなく、**1つの関数が3つの責務を

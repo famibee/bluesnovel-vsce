@@ -5,8 +5,8 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import type {FULL_PATH, IDecryptInfo, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
+import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, REG_SCRIPT, REG_SYS_FN, hDiagL2s, isBluesPrj} from './CmnLib';
 import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
@@ -36,10 +36,10 @@ import Encoding from 'encoding-japanese';
 
 import type {DebugSession, Disposable, DocumentDropEdit, EventEmitter, ExtensionContext, Position, ProviderResult, TaskProcessEndEvent,  TextDocument, TreeItem, WorkspaceFolder} from 'vscode';
 import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
-import {basename, extname} from 'node:path';
+import {basename, dirname, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {createReadStream, createWriteStream, existsSync, outputFile, outputJson, readJsonSync, remove, removeSync, copy, readJson, ensureFile, copyFile, statSync, writeFile, unlink, move, mkdirs, moveSync, ensureDirSync} from 'fs-extra';
 
 
@@ -85,6 +85,13 @@ export type T_LocalSNVer = {
 	ver_temp	: string;
 }
 
+
+/** 名前の大文字小文字まで一致して在るか。mac と Windows の existsSync は区別しない */
+function existsExact(fp: string): boolean {
+	const nm = basename(fp).normalize('NFC');
+	try {return readdirSync(dirname(fp)).some(v=> v.normalize('NFC') === nm)}
+	catch {return false}
+}
 
 export class Project {
 	readonly	#pc;
@@ -229,8 +236,34 @@ export class Project {
 			this.#diff,
 			()=> this.#isCryptoMode,
 			this.#ps,
+			// 監視処理中に捨てたイベントの穴埋め。どちらも内容で判定するので、
+			// 変化が無ければ何も起きない
+			()=> {
+				void this.#initCrypto();
+				this.#pc.lasyPathJson();
+			},
 		);
 		this.#optPic.initOnce();
+
+		// スクリプトの監視。暗号化などの直列キュー（`addSeq`）とは分ける。
+		// あちらは処理中に届いたイベントを捨てるが、こちらは本文を送るだけで
+		// 何度呼んでも安全なので、すべて受け取れる。
+		// ⚠️ フォルダの削除・改名・移し入れは、中のファイル単位のイベントが
+		// 来ないので、作成と削除は拡張子で絞らない（何階層でも拾う）
+		const fwScr = workspace.createFileSystemWatcher(
+			new RelativePattern(wsFld, 'doc/prj/**')
+		);
+		const onScr = (uri: Uri)=> this.#noticeScr(normFp(uri.fsPath));
+		this.#ds.push(
+			fwScr,
+			fwScr.onDidCreate(onScr),
+			fwScr.onDidChange(uri=> {if (REG_SCRIPT.test(uri.fsPath)) onScr(uri)}),
+			fwScr.onDidDelete(onScr),
+			// 保存せずに閉じたら、ディスクの内容へ戻す
+			workspace.onDidCloseTextDocument(({uri})=> {
+				if (uri.scheme === 'file' && REG_SCRIPT.test(uri.fsPath)) onScr(uri);
+			}),
+		);
 
 		const aTi = pti.children;
 		const aC = (<PrjTreeItem>aTi.at(-1)).children;
@@ -376,7 +409,7 @@ export class Project {
 
 					return true;
 				},
-				()=> Promise.try(()=> this.#sendNeedGo()),
+				()=> this.#flushScan(),
 			),
 
 			()=> this.#diff.init(),
@@ -390,6 +423,10 @@ export class Project {
 				this.#ds.push(
 					fw,
 					fw.onDidChange(uri=> this.#encIfNeeded(uri)),
+					fw.onDidChange(uri=> {
+						try {void this.reqPrj2LSP({cmd: 'upd_prj', sPrjJson: readFileSync(uri.fsPath, 'utf8')})}
+						catch (e: unknown) {console.error('fn:Project.ts prj.json %o', e)}
+					}),
 
 					debug.onDidTerminateDebugSession(ds=> {
 						if (! this.#isMyDbgSS(ds)) return;
@@ -435,7 +472,8 @@ export class Project {
 	#disposed = false;
 	dispose() {
 		this.#disposed = true;
-		clearTimeout(this.#tmNeedGo);
+		clearTimeout(this.#tmUpdPath);
+		clearTimeout(this.#tmNoticeScr);
 		for (const d of this.#ds) d.dispose();
 		void this.#termDbgSS();
 		this.#pc.hTaskExe.forEach(v=> v.terminate());
@@ -465,8 +503,10 @@ export class Project {
 
 	// path.json 本体の更新＋暗号化は**ここ「のみ」**で行う
 	async #updPathJsonCore() {
-		this.#haDiagFn = {};
-		await this.#cfg.loadEx(uri=> this.#encFile(uri), this.#haDiagFn);
+		// 集め終えてから差し替える。先に空にすると、待っている間に送る haDiag から欠ける
+		const haDiagFn: T_H_ADIAG_L2S = {};
+		await this.#cfg.loadEx(uri=> this.#encFile(uri), haDiagFn);
+		this.#haDiagFn = haDiagFn;
 	}
 
 	// ドロップ時コピー先候補の再計算
@@ -485,71 +525,114 @@ export class Project {
 	 * 3つめ（全再走査）は **path.json が実際に変わったときだけ**にした。
 	 * LSP が全走査を要るのは「ファイル名キーワードが変わったから」なので、
 	 * path.json が同一内容なら全再パースは無駄（同 (F)）。
-	 * スクリプトの追加削除は WfbOptFont が別途 `sendNeedGo()` を直接呼ぶので、
+	 * スクリプトの変化は別の監視（`#noticeScr()`）が知らせるので、
 	 * ここを抑えても取りこぼさない
 	 *
 	 * 実証済み：追加してすぐ削除すると path.json.同一 1 / 全走査 0（統合テスト）
 	 */
-	async #updPathJson() {
-		const before = this.#readPathJson();
+	#updPathJson() {	// 重なると書きかけの path.json を読むので直列にする
+		const q = this.#qPathJson
+		.then(()=> this.#updPathJsonProc())
+		.catch((e: unknown)=> console.error('fn:Project.ts #updPathJson %o', e));
+		this.#qPathJson = q;
+		return q;
+	}
+	#qPathJson	= Promise.resolve();
+	/** LSP へ渡し済みの path.json とファイル名の警告 */
+	#sPathJsonSent	= '';
+	#sDiagFnSent	= '{}';
+	async #updPathJsonProc() {
 		await this.#updPathJsonCore();
 		this.#updDropCandidates();
 
-		// スクリプト判定起動。中身が同じなら LSP に全再パースさせない
+		// 比べる相手は**LSP に渡した内容**。再生成前のファイルと比べると、git の
+		// 切り替えなどで path.json ごと入れ替わったとき、変化に気付けない
 		const after = this.#readPathJson();
-		if (after !== '' && after === before) {trace('path.json.同一'); return}
+		const sDiagFn = JSON.stringify(this.#haDiagFn);
+		if (after !== '' && after === this.#sPathJsonSent) {
+			trace('path.json.同一');
+			if (sDiagFn !== this.#sDiagFnSent) {
+				this.#sDiagFnSent = sDiagFn;
+				await this.reqPrj2LSP({cmd: 'upd_diag', haDiag: this.#haDiag});
+			}
+			return;
+		}
 
 		trace('path.json.変化');
+		this.#sPathJsonSent = after;
+		this.#sDiagFnSent = sDiagFn;
 		// 変わったのは path.json だけ。本文（約177KB）は送らずに済む（§3.7 の宿題「upd_path」）。
 		// `after` は上で読んだものをそのまま渡す＝追加の I/O は無い
-		this.#sendNeedGo(after);
+		this.#sendUpdPath(after);
 	}
 
 
-	#tmNeedGo	: ReturnType<typeof setTimeout> | undefined;
-	/**
-	 * 全走査を要求する。1周が重い（全ファイル読み直し＋全文送信＋全再パース）ので、
-	 * 短時間に連続した要求はまとめて1回にする。
-	 *
-	 * まとめる価値がある理由（統合テストで実測）：
-	 * - `.sn` の追加は経路が2つある（WfbOptFont の crechg が直接呼ぶ／
-	 *   同じ監視が updPathJson=true なので path.json 経由でも来る）
-	 */
-	/**
-	 * LSP へ再走査を頼む。300ms まとめる。
-	 *
-	 * @param sPathJson **path.json の変化だけ**が理由なら、その本文を渡す。
-	 * その場合は全文（実測 約177KB）を送らない軽い経路（`upd_path`）を使う。
-	 * スクリプトの追加削除など**本文の変化が理由なら省略**して全走査に落とす。
-	 *
-	 * ⚠️ まとめの窓（300ms）に**1件でも本文の変化が混ざったら全走査**にする。
-	 * 混ざった時に軽い方を選ぶと、S が知らない本文で検証してしまう
-	 */
-	#sendNeedGo(sPathJson = '') {
-		clearTimeout(this.#tmNeedGo);
+	#tmUpdPath	: ReturnType<typeof setTimeout> | undefined;
+	/** path.json の変化を LSP へ知らせる。300ms まとめ、本文は送らない（`upd_path`） */
+	#sendUpdPath(sPathJson: string) {
+		clearTimeout(this.#tmUpdPath);
 		trace('need_go.req');
-		if (sPathJson === '') this.#mixNeedGo = true; else this.#sPathJson = sPathJson;
-
-		this.#tmNeedGo = setTimeout(()=> {
-			const s = this.#mixNeedGo ?'' :this.#sPathJson;
-			this.#mixNeedGo = false;
-			this.#sPathJson = '';
-			if (s === '') {
-				trace('need_go.send');
-				void this.reqPrj2LSP({cmd: 'need_go'});
-				return;
-			}
-
+		this.#tmUpdPath = setTimeout(()=> {
 			trace('upd_path.send');
 			this.#tScanReq = performance.now();
 			void this.reqPrj2LSP({
-				cmd: 'upd_path', sPathJson: s,
+				cmd: 'upd_path', sPathJson,
 				hDefPlg: this.#hDefPlg, haDiag: this.#haDiag,
 			});
 		}, 300);
 	}
-		#mixNeedGo	= false;	// 本文の変化が混ざったか
-		#sPathJson	= '';
+
+	//MARK: スクリプトの変化を LSP へ
+	#sNoticeScr	= new Set<FULL_PATH>;
+	#tmNoticeScr: ReturnType<typeof setTimeout> | undefined;
+	/**
+	 * 作成・変更・削除・閉じた、を区別せず受け付ける。送る時点のディスク
+	 * （開いていればエディタ）の状態を見るので、イベントの順番や欠けに影響されない。
+	 * 内容が同じかは LSP が判定する
+	 */
+	#noticeScr(fp: FULL_PATH) {
+		if (! fp.startsWith(this.#pc.PATH_PRJ)) return;
+		// 全走査（treeProc）が見ないものは、ここでも見ない
+		if (this.#pc.fp2pp(fp).split('/').some(nm=> REG_SYS_FN.test(nm))) return;
+
+		// 全走査（treeProc）と同じ NFC のキーにする。違うと同じファイルが二重になる
+		this.#sNoticeScr.add(<FULL_PATH>(this.#pc.PATH_PRJ + this.#pc.fp2pp(fp).normalize('NFC')));
+		clearTimeout(this.#tmNoticeScr);
+		this.#tmNoticeScr = setTimeout(()=> {void this.#sendScr()}, 100);
+	}
+	async #sendScr() {
+		clearTimeout(this.#tmNoticeScr);
+		if (this.#sNoticeScr.size === 0) return;
+
+		const pp2s: T_PP2SNSTR = {};
+		const aDel: PROJECT_PATH[] = [];
+		const read = (fp: FULL_PATH)=> {
+			if (! REG_SCRIPT.test(fp)) return;
+			try {this.#chkChrCd(fp, pp2s)}
+			catch (e: unknown) {console.error(`fn:Project.ts #sendScr ${fp} %o`, e)}
+		};
+		for (const fp of this.#sNoticeScr) {
+			if (! existsExact(fp)) {
+				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+				delete this.#haDiagChrCd[fp];
+				aDel.push(this.#pc.fp2pp(fp));
+			}
+			else if (statSync(fp).isDirectory()) treeProc(fp, read);
+			else read(fp);
+		}
+		this.#sNoticeScr.clear();
+		if (Object.keys(pp2s).length === 0 && aDel.length === 0) return;
+
+		trace('upd_scr.send');
+		this.#tScanReq = performance.now();
+		await this.reqPrj2LSP({cmd: 'onchg_scr', pp2s, aDel, haDiag: this.#haDiag});
+	}
+	/** 待ち合わせ中の変更をすべて走査させ、結果（analyze_inf）を受け取るまで待つ */
+	async #flushScan() {
+		await this.#sendScr();
+		await this.reqPrj2LSP({cmd: 'flush'});
+	}
+
 
 	/**
 	 * LSP へ渡す走査元データを作る。`ready`（初回）と `go.res`（以降）で共有する。
@@ -578,6 +661,8 @@ export class Project {
 				console.error(`fn:Project.ts #scanSrc ${fp} %o`, e);
 			}
 		});
+		this.#sPathJsonSent = pp2s['path.json'] ?? '';
+		this.#sDiagFnSent = JSON.stringify(this.#haDiagFn);
 		trace('scanSrc', `${String(Object.keys(pp2s).length)} ファイル`);
 		traceMs('scanSrc.ms', performance.now() - this.#tScanReq);
 		return {pp2s, hDefPlg: this.#hDefPlg, haDiag: this.#haDiag};
@@ -593,6 +678,7 @@ export class Project {
 				break;
 
 			case 'analyze_inf':{	// #scanEnd() から
+				trace('analyze_inf');
 				// 走査依頼から完了まで＝本体の読み取り＋往復＋LSP の全再パース。
 				// 「支配的なのは LSP 側」という見立てを実測で確かめるため（§3.7）
 				traceMs('全走査.ms', performance.now() - this.#tScanReq);

@@ -90,7 +90,16 @@ export class HDiff {
 	}
 
 	//MARK: ファイルハッシュの保存
-	async save() {
+	// 並行して呼ばれるので直列にする。重なって書くと壊れる
+	save() {
+		const q = this.#qSave
+		.then(()=> this.#saveProc())
+		.catch((e: unknown)=> console.error('fn:HDiff.ts save %o', e));
+		this.#qSave = q;
+		return q;
+	}
+	#qSave	= Promise.resolve();
+	async #saveProc() {
 		// ソート
 		const a = Object.entries(this.#pp2hDiff)
 		.sort(([k1], [k2])=> {
@@ -102,7 +111,11 @@ export class HDiff {
 		});
 		this.#pp2hDiff = Object.fromEntries(a);
 
-		return writeJson(this.PATH_DIFF, this.#pp2hDiff);
+		// 変化が無ければ書かない（writeJson と同じ書式で比べる）
+		const s = JSON.stringify(this.#pp2hDiff) +'\n';
+		if (existsSync(this.PATH_DIFF) && readFileSync(this.PATH_DIFF, 'utf8') === s) return;
+
+		await writeJson(this.PATH_DIFF, this.#pp2hDiff);
 	}
 
 

@@ -198,7 +198,7 @@ export const hDiagL2s	:{[code_name: string]: T_H_ADIAG} = {
 import {exec} from 'node:child_process';
 import {readdirSync, existsSync, readFileSync, ensureFileSync, statSync, writeFileSync} from 'fs-extra';
 
-const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
+export const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
 	// 6 matches (144 steps, 0.1ms)【\n 入注意】 https://regex101.com/r/uFkUrb/1
 
 // readdirSync の列挙順は OS・ファイルシステムで違う（Windows は名前順、mac はハッシュ順）。

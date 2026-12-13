@@ -18,7 +18,7 @@ import {imageSizeFromFile} from 'image-size/fromFile';
 import {Uri, window} from 'vscode';
 import {parse, resolve} from 'node:path';
 import {readFile} from 'node:fs/promises';
-import {readJson, existsSync, outputJson, writeJson} from 'fs-extra';
+import {readJson, existsSync, outputFile, outputJson, writeJson} from 'fs-extra';
 
 
 export class SysExtension implements T_SysRoots {
@@ -66,7 +66,9 @@ export class Config extends ConfigBase {
 			});
 
 			this.hPathFn2Exts = await this.#get_hPathFn2Exts(this.sys.arg.cur, haDiagFn);
-			await outputJson(fpPath, this.hPathFn2Exts);
+			// 変化が無ければ書かない。暗号化は匿名化辞書の変化もあるので毎回
+			const s = JSON.stringify(this.hPathFn2Exts) +'\n';
+			if (await readFile(fpPath, 'utf8') !== s) await outputFile(fpPath, s);
 
 			if (this.sys.crypto) await encFile(Uri.file(fpPath));
 
