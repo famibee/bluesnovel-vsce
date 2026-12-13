@@ -24,13 +24,6 @@ export function StgDebug() {
 	const debug = oCfg.debug ?? DEF_DEBUG;
 
 	return <Row>
-		<Section>暗号化しないフォルダ</Section>
-		{Object.keys(oCfg.code ?? {}).map(nm=> <CheckField
-			key={nm} id={`code.${nm}`} label={nm}
-			checked={oCfg.code?.[nm] ?? false}
-			onChange={v=> {patchCfg({code: {[nm]: v}})}}
-		/>)}
-
 		<Section>デバッグスイッチ</Section>
 		{A_DEBUG_KEY.map(nm=> <CheckField
 			key={nm} id={`debug.${nm}`} label={nm}

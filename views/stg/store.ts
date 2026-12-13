@@ -59,7 +59,7 @@ type T_STG = {
 	setPicQ		: (nm: string, webp_q: number | undefined)=> void;
 };
 
-const A_CFG_SEC = <const>['book', 'window', 'log', 'init', 'debug', 'code'];
+const A_CFG_SEC = <const>['book', 'window', 'log', 'init', 'debug'];
 
 export const useStg = create<T_STG>()((set, get)=> ({
 	activeTab	: getWvState().active_tab,
@@ -167,7 +167,6 @@ function recv(d: T_E2V) {
 			});
 			break;
 
-		case 'update.oCfg':		set({oCfg: d.oCfg});	break;
 		case 'update.cnvFont':	set({aCnvFont: d.aCnvFont});	break;
 		case 'update.optPic':	set({oOptPic: d.oOptPic, picRev: Date.now()});	break;
 		case 'update.optSnd':	set({oOptSnd: d.oOptSnd});	break;

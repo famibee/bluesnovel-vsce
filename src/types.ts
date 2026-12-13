@@ -65,7 +65,6 @@ export type T_CFG = {
 		masume		: boolean;	// テキストレイヤ：ガイドマス目を表示するか
 		variable	: boolean;
 	},
-	code?	: {[fold_nm: string]: boolean};	// 暗号化しないフォルダ
 	debuger_token?	: string;	// デバッガとの接続トークン
 }
 
@@ -103,7 +102,6 @@ export const DEF_CFG: T_CFG = {
 		masume		: false,
 		variable	: false,
 	},
-	code	: {},
 	debuger_token	: '',
 } as const;
 
@@ -143,7 +141,6 @@ export const DEF_CFG4TST: T_CFG = {
 		masume		: false,
 		variable	: false,
 	},
-	code	: {script: true, dummy: false},
 	debuger_token	: '',
 } as const;
 
@@ -390,11 +387,6 @@ export type T_E2V_INIT = {
 	oTemp	: T_E2V_TEMP_SUB;
 }
 
-export type T_E2V_CFG = {
-	cmd		: 'update.oCfg';
-	oCfg	: T_CFG;
-}
-
 export type T_E2V_CNVFONT = {
 	cmd			: 'update.cnvFont';
 	aCnvFont	: T_A_CNVFONT;
@@ -431,7 +423,6 @@ export type T_E2V_SELECT_ICON_INFO = {
 
 export type T_E2V
 	= T_E2V_INIT
-	| T_E2V_CFG
 	| T_E2V_CNVFONT
 	| T_E2V_OPTPIC
 	| T_E2V_OPTSND

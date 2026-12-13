@@ -62,7 +62,6 @@ export class Config extends ConfigBase {
 				log		: {...d.log, ...o.log},
 				init	: {...d.init, ...o.init},
 				debug	: {...d.debug, ...o.debug},
-				code	: {...d.code, ...o.code},
 			});
 
 			this.hPathFn2Exts = await this.#get_hPathFn2Exts(this.sys.arg.cur, haDiagFn);

@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import type {T_V2E_CFG, T_E2V_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
+import type {T_V2E_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
 import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
 import {chkBoolean, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
@@ -224,26 +224,10 @@ export class PrjSetting implements Disposable {
 		return PrjSetting.#hWsFld2token[wsFld.uri.path]?.() ?? '';
 	}
 
-	async onCreDir({path}: Uri) {
-		this.cfg.oCfg.code[basename(path)] = false;
-		//fs.outputJson(this.fnPrjJs, this.oCfg);
-			// これを有効にすると（Cre & Del）時にファイルが壊れるので省略
-		await this.cmd2Vue(<T_E2V_CFG>{cmd: 'update.oCfg', oCfg: this.cfg.oCfg});
-	}
-	async onDelDir({path}: Uri) {
-		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-		delete this.cfg.oCfg.code[basename(path)];
-		void this.#writePrjJs();
-		await this.cmd2Vue(<T_E2V_CFG>{cmd: 'update.oCfg', oCfg: this.cfg.oCfg});
-
-		this.#pnlWVFolder.close();
-	}
+	onDelDir() {this.#pnlWVFolder.close()}
 	#writePrjJs() {
-		const o = {...this.cfg.oCfg};
-		o.code = {};
-		for (const [nm, v] of Object.entries(this.cfg.oCfg.code)) {
-			if (v) o.code[nm] = true;
-		}
+		const o = <{code?: unknown}>{...this.cfg.oCfg};
+		delete o.code;	// 廃止した「暗号化しないフォルダ」
 		return writeFile(this.#PATH_PRJ_JSON, JSON.stringify(o, null , '\t'));
 	}
 
@@ -319,7 +303,6 @@ export class PrjSetting implements Disposable {
 				log		: {...oc.log, ...oCfg.log},
 				init	: {...oc.init, ...oCfg.init},
 				debug	: {...oc.debug, ...oCfg.debug},
-				code	: {...oc.code, ...oCfg.code},
 				debuger_token	:
 					this.#setTmp_save_ns.has(save_ns)
 					? ''	// テンプレのままなら空白とする（使用者のみセットさせる）

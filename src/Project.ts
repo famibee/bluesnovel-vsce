@@ -300,14 +300,9 @@ export class Project {
 		void this.#encry.init()
 		.then(()=> Promise.allSettled([
 			async ()=> {
+				this.#delPlainCopy();	// #initCrypto より先に
 				await this.#initCrypto();
 				this.#dspCryptoMode();
-
-				// prj.json に既にないディレクトリのcodeがあれば削除
-				foldProc(this.#pc.PATH_PRJ, ()=> { /* empty */ }, nm=> {
-					if (nm in this.#cfg.oCfg.code) return;
-					this.#cfg.oCfg.code[nm] = false;
-				});
 			},
 
 			async ()=> {
@@ -1270,6 +1265,24 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 	}
 
 
+	//MARK: 廃止した「暗号化しないフォルダ」の後始末
+	// 該当フォルダは暗号化版に平文のコピーがある。素材の内容は変わらないので
+	// 作り直されないため、消して #initCrypto に暗号化させる
+	#delPlainCopy() {
+		const fp = `${this.#pc.PATH_PRJ}prj.json`;
+		try {
+			const o = <{code?: {[fld_nm: string]: boolean}}>readJsonSync(fp);
+			const a = Object.entries(o.code ?? {}).filter(([nm, v])=> v && /^(?!\.\.?$)[^/\\]+$/.test(nm));
+			if (a.length === 0) return;
+
+			for (const [nm] of a) removeSync(this.#PATH_CRYPT + nm);
+			delete o.code;
+			writeFileSync(fp, JSON.stringify(o, null, '\t'));
+		}
+		catch (e: unknown) {console.error('fn:Project.ts #delPlainCopy %o', e)}
+	}
+
+
 	//MARK: 暗号化
 	async #initCrypto() {
 		const aEnc: Promise<void>[] = [];
@@ -1575,15 +1588,6 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				return;
 			}
 
-			const dir = this.#REG_DIR.exec(pp);
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			if (dir && this.#cfg.oCfg.code[dir[1]!]) {
-				await copy(fsp, fsp_enc, {overwrite: true});
-				//.catch((e: any)=> console.error(`enc cp2 ${e}`));
-					// ファイル変更時に「Error: EEXIST: file already exists」エラーとなるだけなので
-				return;
-			}
-
 			// BlueSNovelは拡張子を秘匿しないため.bin化しない（HDiff.ts参照）
 			const u2 = this.is_blues ?fsp_enc :fsp_enc.replace(/\.[^.]+$/, '.bin');
 			await ensureFile(u2);	// touch
@@ -1606,10 +1610,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					if (ext === ':cnt') continue;
 					if (ext.endsWith(':id')) continue;
 
-					const dir = this.#REG_DIR.exec(<string>pp);
 					const d = this.#diff.get(<string>pp);
-					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-					if (dir && this.#cfg.oCfg.code[dir[1]!] || ! d) continue;
+					if (! d) continue;
 
 					hExt2N[ext] = d.cn;
 				}
@@ -1617,7 +1619,6 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			const s = JSON.stringify(hPath);
 			await outputFile(fsp_enc, await this.#encry.enc(s));
 		}
-		readonly #REG_DIR	= /(^.+)\//;
 
 
 	readonly	#REG_PLGADDTAG	= /(?<=\.\s*addTag\s*\(\s*)(["'])(.+?)\1/g;

@@ -56,8 +56,6 @@ export class WatchFile {
 // console.log(`fn:WatchFile.ts FLD/Create uri:${newUri.path}`);
 		if (! statSync(newUri.fsPath).isDirectory()) return;
 
-		await this.pc.ps.onCreDir(newUri);	//NOTE: PrjJs の暗号化はどうなってる？
-
 		// パターンマッチを考慮しつつ、擬似的に削除イベントを発生させる
 		const nm = basename(newUri.fsPath) +'/';	// フォルダ名の「.」は拡張子ではない
 		const aPp2 = (await workspace.fs.readDirectory(newUri))
@@ -80,7 +78,7 @@ export class WatchFile {
 // console.log(`fn:WatchFile.ts FLD/Delete uri:${oldUri.path}`);
 		// if (! statSync(uri.path).isDirectory()) return;	// 無いのでエラーになる
 
-		await this.pc.ps.onDelDir(oldUri);	//NOTE: PrjJs の暗号化はどうなってる？
+		this.pc.ps.onDelDir();
 
 		// パターンマッチを考慮しつつ、擬似的に削除イベントを発生させる
 		const nm = basename(oldUri.fsPath) +'/';
