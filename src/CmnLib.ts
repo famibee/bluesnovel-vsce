@@ -10,7 +10,7 @@
 // 保つため、ここから再 export する（LSP は CmnShare.ts を直接 import すること）
 export * from './CmnShare';
 import type {FULL_PATH, WORKSPACE_PATH} from './CmnShare';
-import {replaceKeepEol} from './CmnShare';
+import {replaceKeepEol, REG_SYS_FN} from './CmnShare';
 
 
 // =============== Global
@@ -197,9 +197,6 @@ export const hDiagL2s	:{[code_name: string]: T_H_ADIAG} = {
 // 階層フォルダ逐次処理
 import {exec} from 'node:child_process';
 import {readdirSync, existsSync, readFileSync, ensureFileSync, statSync, writeFileSync} from 'fs-extra';
-
-export const REG_SYS_FN = /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
-	// 6 matches (144 steps, 0.1ms)【\n 入注意】 https://regex101.com/r/uFkUrb/1
 
 /** 中身を取り出して空にしてから1件ずつ処理する。1件の失敗で、残りや次回を止めない */
 export function drainSet<T>(s: Set<T>, fnc: (v: T)=> void) {

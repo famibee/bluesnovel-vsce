@@ -9,7 +9,7 @@
 import type {T_H_FONT2STR, T_INF_INTFONT} from '../../src/types';
 import {H_FONTJSON_nm_DEF_FONT} from '../../src/types';
 import type {FULL_PATH, PROJECT_PATH} from '../../src/CmnShare';
-import {getFn, int, normFp, REG_SCRIPT, REQ_ID} from '../../src/CmnShare';
+import {getFn, int, normFp, REG_SCRIPT, REG_SYS_FN, REQ_ID} from '../../src/CmnShare';
 	// ⚠️ CmnLib.ts を import してはいけない（fs-extra 一式が LSP に混入する）
 import {URI} from 'vscode-uri';
 	// vscode 本体から切り出された同一実装。DocumentUri（file:///c%3A/... の
@@ -924,8 +924,12 @@ ${sum}`,
 
 		const fp = uri2fp(uri);
 		if (! fp.startsWith(this.#PATH_PRJ)) return;
+		// 全走査（本体の treeProc）が見ないものは、開いても混ぜない。
+		// 混ぜると削除が知らされず、残り続ける
+		const pp = this.#fp2pp(fp).normalize('NFC');
+		if (pp.split('/').some(nm=> REG_SYS_FN.test(nm))) return;
 
-		this.#mPend.set(this.#fp2pp(fp).normalize('NFC'), document);
+		this.#mPend.set(pp, document);
 		clearTimeout(this.#tmPend);
 		this.#tmPend = setTimeout(()=> this.flush(), LspWs.#MS_PEND);
 	}

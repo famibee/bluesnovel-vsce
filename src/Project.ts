@@ -6,8 +6,8 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, REG_SCRIPT, REG_SYS_FN, hDiagL2s, isBluesPrj} from './CmnLib';
-import {addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
+import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {REG_SYS_FN, addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
 import {ActivityBar} from './ActivityBar';

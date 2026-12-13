@@ -214,3 +214,13 @@ test('font-family の二つめ以降にも、使用文字を渡せる', ()=> {
 	const a = boot({...SRC, 'script/main.sn': '*start\n[span style="font-family: Afont, Bfont;"]字[span]\n[s]\n'});
 	expect(a.font()).toContain('"Afont,Bfont":"字"');
 });
+
+test('全走査の対象外の .sn は、開いても解析に混ぜない', ()=> {
+	const a = boot(SRC);
+	const n = a.aInf.length;
+	for (const pp of ['script/.bak/sub.sn', 'script/_notes/sub.sn']) {
+		a.lsp.onDidChangeContent(a.doc(pp, SRC['script/sub.sn'] ?? ''));
+	}
+	a.lsp.flush();
+	expect(a.aInf.length).toBe(n);
+});

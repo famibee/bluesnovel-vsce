@@ -28,6 +28,9 @@ export function uint(o: unknown): number {
 }
 
 export	const	REG_SCRIPT	= /\.ss?n$/;
+// 走査の対象にしないファイル・フォルダ
+export	const	REG_SYS_FN	= /^(_notes|Icon\r|\.[^/]+|[^/]+\.(db|ini|git))$/;
+	// 6 matches (144 steps, 0.1ms)【\n 入注意】 https://regex101.com/r/uFkUrb/1
 
 export const is_win = process.platform === 'win32';
 export const is_mac = process.platform === 'darwin';
