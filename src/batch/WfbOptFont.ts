@@ -130,16 +130,23 @@ export class WfbOptFont extends WatchFile {
 			return true;
 		}
 
-		// フォント出現箇所から生成すべき最小限のフォント情報についてまとめる
-		const hFont: T_H_FONTJSON = {};
-		hFont[H_FONTJSON_nm_DEF_FONT] = {inp: '', txt: ''};
-// console.log(`fn:WfbOptFont.ts procOnOff this.#InfFont:${JSON.stringify(this.#InfFont, undefined, 4)}`);
-
+		// フォント出現箇所から生成すべき最小限のフォント情報についてまとめる。
+		// キーは font-family の並び（A,B,…）。前のフォントに無い字は後ろで表示する
+		let txtDef = '';	// フォント指定の無い本文
+		const hGrp: {[nms: string]: string} = {};	// 並びごとの、直接指定された文字
+		const addGrp = (aNm: string[], str: string)=> {
+			const k = aNm.join(',');
+			if (k) hGrp[k] = (hGrp[k] ?? '') + str;
+		};
 		for (const f2s of Object.values(this.#InfFont.hSn2Font2Str)) {
-			for (const [font_nm, str] of Object.entries(f2s)) {
-				this.#ensureFont2Str(font_nm, hFont);
-				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-				hFont[font_nm]!.txt += str;	// ensureFont2Str により !
+			for (const [key, str] of Object.entries(f2s)) {
+				if (key === H_FONTJSON_nm_DEF_FONT) {txtDef += str; continue}
+
+				const aNm = key.split(',').map(nm=> nm.trim()).filter(Boolean);
+				const aOk = aNm.filter(nm=> this.#getFontNm2path(nm));
+					// serif など総称フォント名は除く。一つも無ければ、
+					// 「未検出」を表示するために先頭だけ残す
+				addGrp(aOk.length > 0 ?aOk :aNm.slice(0, 1), str);
 			}
 		}
 		const aNm = this.#getDefFontNms();
@@ -155,20 +162,17 @@ export class WfbOptFont extends WatchFile {
 （フォントファイルは削除していません）`});
 			return false;
 		}
-		const hDirectChr: {[nm: string]: Set<string>} = {};
-			// デフォルトフォントのうち、本文とは別に直接指定されている文字
-		for (const nm of aDefFontNm) {
-			this.#ensureFont2Str(nm, hFont);
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			hDirectChr[nm] = new Set(hFont[nm]!.txt);
-				// デフォルトフォントと同じ値を直接値指定する[span]がない場合
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			hFont[nm]!.txt += hFont[H_FONTJSON_nm_DEF_FONT].txt;
-				// ensureFont2Str により !
-		}	// &def_fonts の二つめ以降は実行時のフォールバック（一つめに無い字を
-			// 二つめで表示する、など）なので、同じ本文で全部サブセット化する
-		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-		delete hFont[H_FONTJSON_nm_DEF_FONT];
+		addGrp(aDefFontNm, txtDef);
+			// &def_fonts も同じ「並び」。二つめ以降も同じ本文で全部サブセット化する
+
+		const hFont: T_H_FONTJSON = {};
+		for (const [key, str] of Object.entries(hGrp)) {
+			for (const nm of key.split(',')) {
+				this.#ensureFont2Str(nm, hFont);
+				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+				hFont[nm]!.txt += str;	// ensureFont2Str により !
+			}
+		}
 
 		// 文字の重複をなくし最小限とする
 		for (const fj of Object.values(hFont)) {
@@ -180,7 +184,7 @@ export class WfbOptFont extends WatchFile {
 		await outputJson(this.#PATH_FONT_JSON, hFont);
 			// 非バッチ・内蔵化で不要になったが、処理ログとoff時に元通りにするため
 
-		await this.#proc(true, hFont, hDirectChr);	// 実処理（旧ファイルの削除は変換成功後）
+		await this.#proc(true, hFont, hGrp);	// 実処理（旧ファイルの削除は変換成功後）
 		return true;
 	}
 	/**
@@ -252,7 +256,7 @@ export class WfbOptFont extends WatchFile {
 	}};
 
 	//MARK: 実処理
-	async #proc(minify: boolean, hFont?: T_H_FONTJSON, hDirectChr: {[nm: string]: Set<string>} = {}) {
+	async #proc(minify: boolean, hFont?: T_H_FONTJSON, hGrp: {[nms: string]: string} = {}) {
 		const oFont = hFont ?? <T_H_FONTJSON>await readJson(this.#PATH_FONT_JSON, {encoding: 'utf8'});
 
 		const aP: Promise<void>[] = [];
@@ -358,7 +362,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		// ssf.out を書き換えるので、その前に。また警告を ssf.err へ入れる前に）
 		this.#delOldFont(oBJ);
 
-		this.#addWarnMissChr(oBJ, hMissChr, hDirectChr);
+		this.#addWarnMissChr(oBJ, hMissChr, hGrp);
 
 		// フォント情報更新
 		await this.disp(oBJ);
@@ -367,23 +371,29 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 
 	/**
 	 * フォントに含まれない文字の警告を ssf.err へ追加する。
-	 * &def_fonts のフォントにはどれも同じ本文を渡すので、本文にしか無い文字は、
-	 * 別のデフォルトフォントが持っていればフォールバックで表示できるため警告しない
+	 * font-family の並びのどれかが持っていれば表示できるので、並びのどれにも
+	 * 無い文字だけを、並びの先頭（変換できたもの）で警告する
 	 */
-	#addWarnMissChr(oBJ: T_H_BJ_subset_font, hMissChr: {[nm: string]: Set<string>}, hDirectChr: {[nm: string]: Set<string>}) {
-		const aDefOk = Object.keys(hDirectChr).filter(nm=> oBJ[nm] && ! oBJ[nm].err);
-		const aWarn = Object.entries(hMissChr).map(([nm, sMiss])=> {
-			const sDirect = hDirectChr[nm];
-			return <const>[nm, [...sMiss].filter(c=> ! sDirect
-				|| sDirect.has(c)
-				|| ! aDefOk.some(o=> o !== nm && ! hMissChr[o]?.has(c))
-			)];
-		});
-		for (const [nm, a] of aWarn) {	// aDefOk の判定が終わってから書き込む
+	#addWarnMissChr(oBJ: T_H_BJ_subset_font, hMissChr: {[nm: string]: Set<string>}, hGrp: {[nms: string]: string}) {
+		const hWarn: {[nm: string]: Set<string>} = {};
+		for (const [key, str] of Object.entries(hGrp)) {
+			const aOk = key.split(',').filter(nm=> oBJ[nm] && ! oBJ[nm].err);
+			const [top] = aOk;
+			if (! top) continue;	// 全部失敗。エラーは表示済み
+
+			for (const c of str) {
+				if (this.#REG_VARIATION_SEL.test(c)) continue;
+				if (aOk.every(nm=> hMissChr[nm]?.has(c))) (hWarn[top] ??= new Set).add(c);
+			}
+		}
+		for (const [nm, s] of Object.entries(hWarn)) {	// 上の判定が終わってから書き込む
 			const ssf = oBJ[nm];
-			if (ssf && a.length > 0) ssf.err += `${nm} 出力警告：フォントファイルに含まれない文字【${a.join()}】がありました。[Open]ボタンからログを確認（Missing glyphs ...）できます。\n`;
+			if (ssf) ssf.err += `${nm} 出力警告：フォントファイルに含まれない文字【${[...s].sort().join()}】がありました。[Open]ボタンからログを確認（Missing glyphs ...）できます。\n`;
 		}
 	}
+		// 異体字セレクタ。フォントは通常の文字対応表でなく異体字の表に持つので、
+		// 対応していても pyftsubset は「Missing glyphs」に挙げる
+		readonly	#REG_VARIATION_SEL	= /[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
 
 	updDiag(InfFont: T_INF_INTFONT): T_H_ADIAG_L2S {
 		this.#InfFont = InfFont;

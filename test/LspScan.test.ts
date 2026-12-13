@@ -169,3 +169,8 @@ test('素材の増減は、最初から全走査した結果と一致する', ()
 		expect(a.snapshot()).toEqual(boot({...src, 'path.json': sPathJson}).snapshot());
 	}
 });
+
+test('font-family の二つめ以降にも、使用文字を渡せる', ()=> {
+	const a = boot({...SRC, 'script/main.sn': '*start\n[span style="font-family: Afont, Bfont;"]字[span]\n[s]\n'});
+	expect(a.font()).toContain('"Afont,Bfont":"字"');
+});

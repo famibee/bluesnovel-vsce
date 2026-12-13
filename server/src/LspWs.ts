@@ -2007,6 +2007,8 @@ WorkspaceEdit
 		hSn2Font2Str	: {},
 		hFp2FontErr		: {},
 	};
+	// 戻り値は並び全体を「,」で連結した名前。二つめ以降はフォールバックで使われるので、
+	// 使用文字は並びの全フォントへ渡す必要がある（分解は WfbOptFont 側）
 	#getFonts2ANm(fonts: string, fp: FULL_PATH, rng: Range): string {
 		const aNm = fonts.split(',')
 		.map(nm=> /^["'\s]*(?<text>[^,;"']+)/.exec(nm)?.groups?.text ?? '');
@@ -2024,8 +2026,7 @@ WorkspaceEdit
 			});
 		}
 
-		const [ret=''] = aNm;
-		return ret;
+		return aNm.filter(Boolean).join(',');
 	}
 
 
@@ -2102,7 +2103,7 @@ WorkspaceEdit
 
 					// doc/prj/*/setting.sn の デフォルトフォント
 					if (kw === 'def_fonts') {
-						this.#InfFont.defaultFontName = this.#getFonts2ANm(text, fp, rng);
+						[this.#InfFont.defaultFontName = ''] = this.#getFonts2ANm(text, fp, rng).split(',');
 						return;
 					}
 
