@@ -808,6 +808,7 @@ ${sum}`,
 	destroy() {
 		clearTimeout(this.#tmPend);
 		this.#mPend.clear();
+		for (const re of this.#aWaitFlush.splice(0)) re();	// 応答を返さないまま残さない
 	}
 
 

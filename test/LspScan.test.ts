@@ -224,3 +224,16 @@ test('全走査の対象外の .sn は、開いても解析に混ぜない', ()=
 	a.lsp.flush();
 	expect(a.aInf.length).toBe(n);
 });
+
+test('破棄したら、走査を待っている要求も返る', async ()=> {
+	jest.useFakeTimers();
+	const a = boot(SRC);
+	a.lsp.onDidChangeContent(a.doc('script/main.sn', 'あ'));
+	let done = false;
+	const later = a.lsp.afterFlush(()=> {done = true});
+	a.lsp.destroy();
+	await Promise.resolve();
+	await Promise.resolve();
+	expect(done).toBe(true);
+	await later;
+});
