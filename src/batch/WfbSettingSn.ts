@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {T_TEMP, T_V2E_aTemp} from '../types';
-import {REG_SN2TEMP} from '../types';
+import {REG_SN2TEMP, regSnVal} from '../types';
 import type {FULL_PATH} from '../CmnLib';
 import {escJsonStr, escRep, pickSnQuote} from '../CmnShare';
 import {replaceRegsFile, normFp} from '../CmnLib';
@@ -42,8 +42,8 @@ export class WfbSettingSn extends WatchFile {
 
 				if (! existsSync(path)) return;
 				const s = await readFile(path, {encoding: 'utf-8'});
-				const m = this.#regValnm2Val('const.体験版').exec(s);
-				if (m) this.#is体験版 = m[2] === 'true';
+				const m = regSnVal('const.体験版').exec(s);
+				if (m) this.#is体験版 = (m[4] ?? m[2]) === 'true';
 				// &const.体験版 = false	; 体験版か
 			},
 			async (_uri, cre)=> Promise.try(()=> {
@@ -128,7 +128,7 @@ export class WfbSettingSn extends WatchFile {
 			const aNg: string[] = [];	// 値に使えない文字があり、書き込まなかった項目
 			for (const {nm, val} of e.aRes) {
 				a.push([
-					this.#regValnm2Val(nm),
+					regSnVal(nm),
 					// 値に含まれない囲み文字を選ぶ。どれも使えなければ元の行のまま
 					(m, p1 = '', _p2, q = '')=> {
 						const quote = pickSnQuote(val, q);
@@ -170,6 +170,5 @@ export class WfbSettingSn extends WatchFile {
 		}, 500);
 	}
 		#tiDelay: NodeJS.Timeout | undefined = undefined;
-		readonly	#regValnm2Val = (nm: string)=> new RegExp(`(&${nm}\\s*=\\s*)((["'#])(.*?)\\3|[^;\\s]+)`);
 
 }

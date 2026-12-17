@@ -17,6 +17,7 @@ import {imageSizeFromFile} from 'image-size/fromFile';
 
 import {Uri, window} from 'vscode';
 import {parse, resolve} from 'node:path';
+import {readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {readJson, existsSync, outputFile, outputJson, writeJson} from 'fs-extra';
 
@@ -76,8 +77,8 @@ export class Config extends ConfigBase {
 		catch (e: unknown) {console.error(`Project loadPrjJs ${String(e)} fpPrj=${fpPrj}= fpPath=${fpPath}=`);}
 	}
 
-	readonly	#REG_NEEDHASH	= /\.(js|css)$/;	// 改竄チェック処理対象
-		// js,css：暗号化HTMLから読み込む非暗号化ファイルにつき
+	// js,css：暗号化HTMLから読み込む非暗号化ファイルにつき、改竄を検査する
+	readonly	#REG_NEEDHASH	= /^(.+)\.(js|css)$/;
 	readonly #REG_SPRSHEETIMG	= /^(.+)\.(\d+)x(\d+)\.(png|jpe?g)$/;
 	async #get_hPathFn2Exts($cur: FULL_PATH, haDiagFn: T_H_ADIAG_L2S): Promise<T_Fn2Path> {
 		const hFn2Path: T_Fn2Path = {};
@@ -102,20 +103,20 @@ export class Config extends ConfigBase {
 				if (nm.normalize('NFC').length !== nm.normalize('NFD').length) aD.push({mes, sev});
 				if (aD.length > 0) haDiagFn[fp] = aD;
 
+				// 改竄検査用のハッシュ。エンジン（ConfigBase.ts の load()）が見るのは
+				// `:`で始まり`:id`で終わるキーで、末尾10文字（`:tamper:id`）を除いた
+				// キーの値を、検査するファイルのパスとして引く
+				const [, snm = '', ext = ''] = this.#REG_NEEDHASH.exec(nm) ?? [];
+				const hExts = hFn2Path[snm];
+				const pp = dir +'/'+ nm;
+				if (hExts?.[ext] === pp) {	// 同名ファイルは採用した方だけ
+					hExts[':'+ ext] = pp;
+					// エンジンは Response.text() の結果をハッシュするので、同じく BOM を除く
+					hExts[`:${ext}:tamper:id`] = this.encry.uuidv5(new TextDecoder().decode(readFileSync(fp)));
+				}
+
 				// スプライトシート用json自動生成機能
 				// breakline.5x20.png などから breakline.json を（無ければ）生成
-				const a2 = nm.match(this.#REG_NEEDHASH);
-				if (a2) {
-					const snm = nm.slice(0, -a2[0].length);	// 拡張子を外したもの
-					const p = hFn2Path[snm];
-					if (p) {
-						aDo.push((async ()=> {
-							const s = await readFile(fp, {encoding: 'utf8'});
-							// eslint-disable-next-line @typescript-eslint/restrict-plus-operands
-							p[a2[1] +':id'] = 'u5:'+ this.encry.uuidv5(s);
-						})());
-					}
-				}
 				const a = nm.match(this.#REG_SPRSHEETIMG);
 				if (! a) return;
 

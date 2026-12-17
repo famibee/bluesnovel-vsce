@@ -1627,7 +1627,6 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			for (const hExt2N of Object.values(hPath)) {
 				for (const [ext, pp] of Object.entries(hExt2N)) {
 					if (ext === ':cnt') continue;
-					if (ext.endsWith(':id')) continue;
 
 					const d = this.#diff.get(<string>pp);
 					if (! d) continue;

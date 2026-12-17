@@ -579,3 +579,22 @@ it('退避元の素材が消えても、同名の doc/prj の素材の記録は�
 	ge(api.getTraceCnt()['watch.del'] ?? 0, 1, '退避元の削除が監視に届く');
 	eq(has(), true, 'doc/prj の素材の記録が残る');
 });
+
+
+// 改竄検査のハッシュは、エンジン（bluesnovel の ConfigBase.ts）が読むキーの形で path.json に載せる。
+// 内容を変えただけでも作り直さないと、暗号化したアプリが起動できなくなる
+it('js の改竄検査ハッシュが path.json に載り、内容を変えると更新される', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+	const exts = ()=> (<{[fn: string]: {[ext: string]: string}}>JSON.parse(readFileSync(`${ws}/doc/prj/path.json`, 'utf8'))).tamper ?? {};
+
+	writeFileSync(`${ws}/doc/prj/script/tamper.js`, 'const a = 1;\n');
+	await sleep(3000);
+	const h1 = exts()[':js:tamper:id'];
+	eq(exts()[':js'], 'script/tamper.js', '検査するファイルのパス');
+	eq(typeof h1, 'string', 'ハッシュがある');
+
+	writeFileSync(`${ws}/doc/prj/script/tamper.js`, 'const a = 2;\n');
+	await sleep(3000);
+	eq(exts()[':js:tamper:id'] === h1, false, '内容を変えるとハッシュが変わる');
+});

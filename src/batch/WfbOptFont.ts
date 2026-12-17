@@ -89,7 +89,11 @@ export class WfbOptFont extends WatchFile {
 			async ()=> { /* empty */ },
 				// 中身は空。**findFiles(pat) 全件への初回の暗号化を走らせるため**に
 				// 渡している（watchFld 内で init の有無が分岐条件になっている）
-			async uri=> noticeChgTxt(normFp(uri.fsPath)),
+			async uri=> {
+				// 改竄検査のハッシュは path.json にあるので、内容の変更でも作り直す
+				if (/\.(js|css)$/.test(uri.path)) this.pc.lasyPathJson();
+				await noticeChgTxt(normFp(uri.fsPath));
+			},
 			async uri=> noticeDelTxt(normFp(uri.fsPath)),
 			true,
 		);

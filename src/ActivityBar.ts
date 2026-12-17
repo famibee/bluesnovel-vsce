@@ -7,7 +7,7 @@
 
 import type {T_TMPWIZ} from './types';
 import {escRep, isPrjFldName, isRefSpec, isVerNum, parseJson, strPkgJson} from './CmnShare';
-import {chkBun, is_win, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
+import {chkBun, is_win, isNewTmp, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
 import type {T_LocalSNVer} from './Project';
@@ -916,7 +916,7 @@ ${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミ
 				};
 				// build/		// しばしノータッチ
 
-				const is_new_tmp = existsSync(pathUnZip +'src/plugin/');
+				const is_new_tmp = isNewTmp(pathUnZip);
 				const fld_src = is_new_tmp ?'src' :'core';
 				await Promise.allSettled([
 					copy(`${fld_src}/plugin/humane/index.js`, true),

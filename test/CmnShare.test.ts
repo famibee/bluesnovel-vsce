@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import {addAboutFiles, chkMainTs, migMainTs, needInstEB, replaceKeepEol, parseJson, strPkgJson, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
-import {REG_SN2TEMP} from '../src/types';
+import {REG_SN2TEMP, regSnVal} from '../src/types';
 
 import {expect, it} from 'bun:test';
 
@@ -155,6 +155,18 @@ it('REG_SN2TEMP は、空の値を囲んだ行を読み戻せる', ()=> {
 	const a = [...'&a = ""	;ラベル\n[let name=b text=\'\']	;ラベル2\n'.matchAll(REG_SN2TEMP)]
 	.map(([, nm1, nm2, val, sep, lbl])=> [nm1 ?? nm2, val, sep, lbl]);
 	expect(a).toEqual([['a', '""', '"', 'ラベル'], ['b', '\'\'', '\'', 'ラベル2']]);
+});
+
+
+it('REG_SN2TEMP は、空の囲みで始まる式を丸ごと値にする', ()=> {
+	const [m] = '&a = ""+x	;ラベル'.matchAll(REG_SN2TEMP);
+	expect(m?.[3]).toBe('""+x');
+});
+
+it('regSnVal は、コメントアウトした行を飛ばし、囲みの中身を返す', ()=> {
+	const s = ';&a = 1\n &a = "true"	;ラベル\n';
+	expect(regSnVal('a').exec(s)?.[4]).toBe('true');
+	expect(s.replace(regSnVal('a'), '$13')).toBe(';&a = 1\n &a = 3	;ラベル\n');
 });
 
 

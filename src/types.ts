@@ -346,7 +346,13 @@ export function creOPTSND4TST(): T_OPTSND {return {
 
 // --------------------------------------------------------------------
 //MARK: テンプレート
-export const REG_SN2TEMP = /;[^\n]*|(?:&(\S+)|\[let\s+name\s*=\s*(\S+)\s+text)\s*=\s*((["'#]).*?\4|[^;\s]+)(?:[^;\n]*;(.*))?/g;	// https://regex101.com/r/FpmGwf/1
+export const REG_SN2TEMP = /;[^\n]*|(?:&(\S+)|\[let\s+name\s*=\s*(\S+)\s+text)\s*=\s*((["'#])(?:(?!\4).)*\4(?![^;\s\]])|[^;\s]+)(?:[^;\n]*;(.*))?/g;	// https://regex101.com/r/FpmGwf/1
+
+/**
+ * setting.sn の `&名前 = 値` の行。コメントアウトした行は除く（読み込みの REG_SN2TEMP と同じ行を指す）。
+ * $1: `&名前 =` まで、$2: 値、$3: 囲み文字、$4: 囲みの中身
+ */
+export const regSnVal = (nm: string)=> new RegExp(`(?<=^[^;\\n]*)(&${nm}\\s*=\\s*)((["'#])((?:(?!\\3).)*)\\3(?![^;\\s\\]])|[^;\\s]+)`, 'm');
 
 export type T_TEMP = {
 	id		: string;

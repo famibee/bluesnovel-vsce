@@ -128,6 +128,8 @@ export class HDiff {
 	//	ファイル差異があるか返す
 	isDiff(uri: Uri): boolean {
 		const fp = normFp(uri.fsPath);
+		if (! fp.includes('/doc/prj/')) return false;	// 記録するのは doc/prj/ の素材だけ
+
 		const {pathCn, diff, pp} = this.path2cn(fp);
 // console.log(`fn:Project.ts #isDiff fp:${fp} pp:${pp} pathCn:${pathCn} A:${! existsSync(pathCn ?? '')}`);
 		if (pathCn && ! existsSync(pathCn)) return true;
@@ -138,6 +140,8 @@ export class HDiff {
 		//	hash = crc32.str(readFileSync(fp, {encoding: 'utf8'}));
 				// 高速らしい SheetJS/js-crc32: :cyclone: JS 標準 CRC-32 および CRC32C の実装 https://github.com/SheetJS/js-crc32
 		}
+		// 改竄検査の対象は、コピーが少しでも古いと起動できないので全体を見る
+		else if (/\.(js|css)$/.test(fp)) hash = crc32.buf(readFileSync(fp), 0);
 		else {
 			this.#bufChkDiff.fill(0, 0, this.#LEN_CHKDIFF);
 			const fd = openSync(fp, 'r');
