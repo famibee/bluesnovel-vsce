@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, PROJECT_PATH, T_PKG_JSON, WORKSPACE_PATH} from './CmnLib';
-import {cnvPM, newTaskDef, normFp} from './CmnLib';
+import {cnvPM, isNewTmp, newTaskDef, normFp} from './CmnLib';
 import {PRE_TASK_TYPE} from './WorkSpaces';
 import type {HDiff} from './HDiff';
 import type {PrjSetting} from './PrjSetting';
@@ -14,7 +14,7 @@ import {PrjBtnName, statBreak} from './PrjTreeItem';
 
 import type {Disposable, ExtensionContext, Memento, TaskExecution, WorkspaceFolder} from 'vscode';
 import {ProgressLocation, window, tasks, Task, ShellExecution, Uri} from 'vscode';
-import {copySync, existsSync, readJsonSync} from 'fs-extra';
+import {copySync, readJsonSync} from 'fs-extra';
 
 
 export	const	FLD_PRJ_BASE	= 'prj_base';
@@ -96,7 +96,7 @@ export class PrjCmn {
 		this.PATH_PRJ = <FULL_PATH>`${this.PATH_WS}/doc/prj/`;
 		this.LEN_PATH_PRJ = this.PATH_PRJ.length;
 
-		this.IS_NEW_TMP = existsSync(`${this.PATH_WS}/src/plugin/`);
+		this.IS_NEW_TMP = isNewTmp(this.PATH_WS);
 		this.FLD_SRC = this.IS_NEW_TMP ?'src' :'core';	// src なら 2025 新テンプレ
 		this.PATH_PLG_PRE = <FULL_PATH>`${this.PATH_WS}/${this.FLD_SRC}/plugin/snsys_pre/`;
 

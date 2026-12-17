@@ -108,7 +108,7 @@ export function escRep(s: string) {return s.replaceAll('$', '$$$$')}
  * @return 囲み文字（裸なら ''）。どれも使えなければ null（呼び出し側で書き込まず、利用者へ知らせる）
  */
 export function pickSnQuote(val: string, orig = ''): string | null {
-	if (val === '') return orig;	// 空は囲んでも読めない（読み込み側は1文字以上を要する）ので、従来どおり
+	if (val === '') return orig || '"';	// 裸で書くと値が無くなり、以後は書き換えられないので必ず囲む
 	if (/[\r\n]/.test(val)) return null;	// 1行に収まらない
 
 	const needQuote = /[\s;]/.test(val) || /^["'#]/.test(val);

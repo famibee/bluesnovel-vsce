@@ -6,6 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import {addAboutFiles, chkMainTs, migMainTs, needInstEB, replaceKeepEol, parseJson, strPkgJson, escJsonStr, escRep, pickSnQuote, isPrjFldName, isRefSpec, isUnderPath, isVerNum, longestUnderPath, normFp, type FULL_PATH} from '../src/CmnShare';
+import {REG_SN2TEMP} from '../src/types';
 
 import {expect, it} from 'bun:test';
 
@@ -145,9 +146,15 @@ it('pickSnQuote は、使える囲み文字が無いか改行を含むなら nul
 	expect(pickSnQuote('a\nb')).toBeNull();
 });
 
-it('pickSnQuote は、空の値は元の囲み文字のまま', ()=> {
-	expect(pickSnQuote('', '"')).toBe('"');
-	expect(pickSnQuote('')).toBe('');
+it('pickSnQuote は、空の値は必ず囲む', ()=> {
+	expect(pickSnQuote('', '\'')).toBe('\'');
+	expect(pickSnQuote('')).toBe('"');
+});
+
+it('REG_SN2TEMP は、空の値を囲んだ行を読み戻せる', ()=> {
+	const a = [...'&a = ""	;ラベル\n[let name=b text=\'\']	;ラベル2\n'.matchAll(REG_SN2TEMP)]
+	.map(([, nm1, nm2, val, sep, lbl])=> [nm1 ?? nm2, val, sep, lbl]);
+	expect(a).toEqual([['a', '""', '"', 'ラベル'], ['b', '\'\'', '\'', 'ラベル2']]);
 });
 
 

@@ -5,11 +5,10 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {cnvPM, docsel} from './CmnLib';
+import {cnvPM, docsel, isNewTmp} from './CmnLib';
 import {Debugger} from './Debugger';
 
 import {basename} from 'node:path';
-import {existsSync} from 'node:fs';
 import type {DebugConfiguration, DebugAdapterDescriptorFactory, ProviderResult, ExtensionContext, WorkspaceFolder} from 'vscode';
 import {debug, DebugAdapterInlineImplementation, window} from 'vscode';
 import {Breakpoint, BreakpointEvent, Handles, InitializedEvent, logger, Logger, LoggingDebugSession, OutputEvent, Scope, Source, StackFrame, StoppedEvent, TerminatedEvent, Thread} from '@vscode/debugadapter';
@@ -19,9 +18,8 @@ import type {DebugProtocol} from '@vscode/debugprotocol';
 const URL_VITE_DEV	= 'http://localhost:5173';	// Vite の既定ポート（新テンプレート）
 const URL_WDS_DEV	= 'http://localhost:8080';	// webpack-dev-server の既定ポート（旧テンプレート）
 
-/** 新テンプレート（Vite + Electron）か。アプリ版の起動設定 vite.electron.config.ts の有無で見る */
-export function isNewTmp(folder: WorkspaceFolder | undefined): boolean {
-	return !! folder && existsSync(`${folder.uri.fsPath}/vite.electron.config.ts`);
+function isNewTmpFld(folder: WorkspaceFolder | undefined): boolean {
+	return !! folder && isNewTmp(folder.uri.fsPath);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +29,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 	debug.registerDebugConfigurationProvider(lng, {
 		// 旧テンプレート（webpack-dev-server）は 8080・watch:wdsdbg。新テンプレート（Vite）は 5173・web
 		provideDebugConfigurations: folder=> [
-			isNewTmp(folder)
+			isNewTmpFld(folder)
 			? {	// vite --open は dip（デバッガの印）の無い URL を開くので、vite を直に起動して dip 付きで開く
 				name	: '10.ブラウザ版',
 				request	: 'launch',
@@ -70,7 +68,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				request	: 'attach',
 				type	: 'skynovel',
 				port	: 3776,
-				weburi	: isNewTmp(folder) ?URL_VITE_DEV :URL_WDS_DEV,
+				weburi	: isNewTmpFld(folder) ?URL_VITE_DEV :URL_WDS_DEV,
 				stopOnEntry	: false,
 			},
 		]
@@ -85,7 +83,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 			// 起動する。旧テンプレートが固定していた `doc/app.js` も `.bin/electron.cmd`（bun は作らない）も無い。
 			// 起動は npm スクリプトに任せ、デバッグの印（環境変数）だけを渡す
 			// 利用者が program・runtimeExecutable を自分で書いた node の構成には触らない
-			if (isNewTmp(folder) && ! cfg.program && ! cfg.runtimeExecutable) {
+			if (isNewTmpFld(folder) && ! cfg.program && ! cfg.runtimeExecutable) {
 				const [runtimeExecutable, ...runtimeArgs] = cnvPM('npm run app').split(' ');	// bun があれば bun run app
 				return {
 					runtimeExecutable,
@@ -136,11 +134,11 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 			// 旧テンプレート（webpack-dev-server）の 8080 は、旧い launch.json に書かれたまま残るので、
 			// 新テンプレートでは 8080 を指定していても 5173 を足して許す
 			const uri0 = <string | string[] | undefined>cfg.weburi;
-			const weburi = isNewTmp(folder)
+			const weburi = isNewTmpFld(folder)
 				? [...new Set([...[uri0 ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
 				: uri0 ?? URL_WDS_DEV;
 			// 旧テンプレートのエンジン（@famibee/skynovel 2.0.x）は、デバッガに対応していない（2026-12-06 に接続できないことを確認）
-			if (folder && ! isNewTmp(folder)) void window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
+			if (folder && ! isNewTmpFld(folder)) void window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
 			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};
 		}
 	}));

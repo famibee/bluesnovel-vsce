@@ -66,6 +66,11 @@ export class HDiff {
 	// 以前はここで vsc2fp(Uri.file(afp).path) の往復により未正規化の値も
 	// 救っていたが、正規化は呼び出し元の責務に統一した（src/docs/build.md §3.10）
 	path2cn(fp: FULL_PATH): T_CN {
+		// 暗号化版があるのは doc/prj/ の素材だけ。退避元（prj_base/）の素材を
+		// 同じ pp と見なすと、最適化を戻して退避元が無くなった時に、復元した
+		// 素材の暗号化版と記録を消してしまう
+		if (! fp.includes('/doc/prj/')) return {pathCn: undefined, diff: undefined, pp: fp};
+
 		const pp = this.fp2pp(fp);
 		const diff = this.get(pp);
 		return {

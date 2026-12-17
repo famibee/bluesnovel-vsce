@@ -843,7 +843,7 @@
 		"fluent-ffmpeg": "^2.1.3",
 		"fs-extra": "^11.4.1",
 		"image-size": "^2.4.0",
-		"minimatch": "^11.0.15",
+		"minimatch": "^11.0.16",
 		"psd.js": "^3.9.2",
 		"sharp": "^0.35.6",
 		"str-async-replace": "^1.1.2",

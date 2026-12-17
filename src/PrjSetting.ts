@@ -133,12 +133,11 @@ export class PrjSetting implements Disposable {
 
 				const fnLaunchJs = this.pc.PATH_WS +'/.vscode/launch.json';
 				// 雛形は新テンプレート（Vite）用と旧テンプレート（webpack-dev-server）用がある
-				const isNewTmp = existsSync(this.pc.PATH_WS +'/vite.electron.config.ts');
 				if (! existsSync(fnLaunchJs)) await copy(	// .vscode が無くてもよい
-					path_ext +(isNewTmp ?'/res/launch.json' :'/res/launch.old.json'),
+					path_ext +(this.pc.IS_NEW_TMP ?'/res/launch.json' :'/res/launch.old.json'),
 					fnLaunchJs
 				);
-				else if (isNewTmp) await this.#migLaunch(fnLaunchJs);
+				else if (this.pc.IS_NEW_TMP) await this.#migLaunch(fnLaunchJs);
 			},
 		].map(p=> p().catch((e: unknown)=> {	// 一つ失敗しても他は続ける
 			console.error('fn:PrjSetting.ts 初期化 %o', e);

@@ -378,3 +378,10 @@ export type IDecryptInfo = {
 	ite		: number;
 	stk		: string;
 }
+
+
+/**
+ * 新テンプレート（Vite + Electron。ソースは src/）か。旧テンプレートは core/。
+ * 拡張機能内の新旧の判定は、必ずこれを使う
+ */
+export function isNewTmp(pathWs: string) {return existsSync(`${pathWs}/src/plugin/`)}

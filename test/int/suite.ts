@@ -556,3 +556,26 @@ it('未保存の編集でフォント名を直すと、「フォントが無い�
 	}
 	finally {await commands.executeCommand('workbench.action.files.revert')}
 });
+
+
+// 最適化を元に戻すと退避元（src/prj_base/）のファイルが無くなる。その削除の知らせで、
+// doc/prj/ の同名素材の暗号化版と diff.json の記録を消してはいけない
+it('退避元の素材が消えても、同名の doc/prj の素材の記録は残る', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+	const ext = `${extensions.getExtension(EXT_ID)?.extensionPath ?? ''}/test/mat`;
+	const has = ()=> 'pic/keep.png' in <{[pp: string]: unknown}>JSON.parse(readFileSync(`${ws}/src/diff.json`, 'utf8'));
+
+	mkdirSync(`${ws}/src/prj_base/pic`, {recursive: true});
+	copyFileSync(`${ext}/_yesno.png`, `${ws}/src/prj_base/pic/keep.png`);
+	await sleep(2000);
+	copyFileSync(`${ext}/_yesno.png`, `${ws}/doc/prj/pic/keep.png`);
+	await sleep(3000);
+	eq(has(), true, '追加した素材が記録される');
+
+	api.clearTrace();
+	unlinkSync(`${ws}/src/prj_base/pic/keep.png`);
+	await sleep(3000);
+	ge(api.getTraceCnt()['watch.del'] ?? 0, 1, '退避元の削除が監視に届く');
+	eq(has(), true, 'doc/prj の素材の記録が残る');
+});

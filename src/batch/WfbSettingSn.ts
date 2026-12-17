@@ -170,6 +170,6 @@ export class WfbSettingSn extends WatchFile {
 		}, 500);
 	}
 		#tiDelay: NodeJS.Timeout | undefined = undefined;
-		readonly	#regValnm2Val = (nm: string)=> new RegExp(`(&${nm}\\s*=\\s*)((["'#])(.+?)\\3|[^;\\s]+)`);
+		readonly	#regValnm2Val = (nm: string)=> new RegExp(`(&${nm}\\s*=\\s*)((["'#])(.*?)\\3|[^;\\s]+)`);
 
 }
