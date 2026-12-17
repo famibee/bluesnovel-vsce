@@ -34,7 +34,6 @@
 | 15 | 最適化中のプロジェクトで退避元（`src/prj_base/`）の素材を消すと、変換後ファイルは消えるが、その暗号化版は次の読み込み直し（`#initCrypto()`）まで `doc_crypto/prj` に残る。その前にビルドすると、使わないファイルが同梱される | - |
 | 16 | 設定画面の「テンプレ」は `[let name=… text=…]` 形式の行も一覧に出すが、書き込み（`WfbSettingSn.ts` の `#regValnm2Val`）は `&名前 =` 形式にしか一致しない。`[let]` 形式の値は変更しても反映されないはず（コード上の確認のみ） | - |
 | 17 | TypeScript 7（2026-12-18 に npm の latest が 7.1.2）：typescript-eslint は未対応（peer は 6.1 未満）なので 6.0.3 のまま。`bun run update`（`bun update --latest`）は固定指定も 7 に上げるので、実行すると lint が動かなくなる見込み。また `.vscode/settings.json` の tsdk 指定先 `node_modules/@typescript/old/lib` は存在しない | - |
-| 18 | js・css の改竄検査（`Config.ts` が `path.json` に出すハッシュ）は、暗号化した BlueSNovel アプリを実際に起動しての確認が残る。正常に起動することと、`doc_crypto/prj` の js を書き換えると改竄エラーになること | - |
 
 ### 前提が揃うまで着手できない
 
