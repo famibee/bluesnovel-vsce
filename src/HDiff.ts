@@ -50,7 +50,15 @@ export class HDiff {
 		if (existsSync(this.PATH_DIFF)) {
 			// 以前の版が NFD のキーで記録したものは、NFC に直す（二重なら後のものを採用）
 			const h = <H_T_DIFF>await readJson(this.PATH_DIFF);
-			this.#pp2hDiff = <H_T_DIFF>Object.fromEntries(Object.entries(h).map(([pp, v])=> [pp.normalize('NFC'), v]));
+			const hNew = <H_T_DIFF>Object.create(null);
+			for (const [pp, v] of Object.entries(h)) {
+				const k = pp.normalize('NFC');
+				const old = hNew[k];
+				// 二重だった分は、捨てる方の暗号化版が doc_crypto に残らないよう消す
+				if (old && old.cn !== v.cn) void remove(`${this.PATH_CRYPT}${old.cn}`).catch(()=> { /* 無くてもよい */ });
+				hNew[k] = v;
+			}
+			this.#pp2hDiff = hNew;
 		}
 
 		for (const [pp, {cn}] of Object.entries(this.#pp2hDiff)) {

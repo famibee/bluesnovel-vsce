@@ -86,7 +86,7 @@ export class WatchFile {
 		this.pc.ps.onDelDir();
 
 		// パターンマッチを考慮しつつ、擬似的に削除イベントを発生させる
-		const nm = basename(oldUri.fsPath) +'/';
+		const nm = basename(oldUri.fsPath).normalize('NFC') +'/';	// 記録のキーは NFC（Windows の NFD 名は実名のまま来る）
 		const aPP2 = this.pc.diff.keysPP
 		.filter(pp=> pp.startsWith(nm))
 		.map(pp=> 'doc/prj/'+ pp);
