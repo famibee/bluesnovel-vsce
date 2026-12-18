@@ -77,24 +77,31 @@
 
 ### 手順
 
-0. **版番号を決める。** Marketplace は `major.minor.patch` のみで
+1. **コードレビュー。** 前回のリリースタグからの差分を `/code-review` で見る
+	（例：`/code-review medium v4.36.8..HEAD`。`v4.36.8` は前回のタグ）。指摘は実コードと突き合わせ、
+	実在するものを直してから手順2へ進む。前提の誤りや起きない経路の指摘は、直さず理由を残す
+	- **直前にやっていればスキップしてよい。** 条件は2つ：(1) 前回のタグからの差分全体を見ている
+		（一部のコミットだけ見たものは数えない）、(2) その後にソースを触っていない
+		（直したなら、その直しも見た上で）。スキップしたら、そう伝える
+	- 指摘を直したら `bun run test:int` も流す（`server/` を触ったときと同じく、VSCode 側の動きが変わるため）
+2. **版番号を決める。** Marketplace は `major.minor.patch` のみで
 	`5.0.0-alpha.1` のような semver の pre-release タグは**使えない**。
 	公式の慣習は **奇数マイナー＝先行版（alpha/beta）／偶数マイナー＝正式版**だが、
 	⚠️ **このリポジトリではバージョン番号だけで機械的に判定できない。**
 	v4.33系・v4.35系とも、本来は奇数マイナー＝先行版のはずが、実際には正式版として
 	運用されている（v4.33.2 は元 alpha から方針転換で正式版扱いに切り替わった経緯が
-	ある、§8.5 参照）。先行版にしたいときは手順4で明示すること
-1. `CHANGELOG.md` の先頭に `## vX.Y.Z` を追記（ユーザー向けの文言で。内部的な chore も残す）
-2. `bun run version:patch` → CHANGELOG の見出しと package.json を一致させた後、
+	ある、§8.5 参照）。先行版にしたいときは手順6で明示すること
+3. `CHANGELOG.md` の先頭に `## vX.Y.Z` を追記（ユーザー向けの文言で。内部的な chore も残す）
+4. `bun run version:patch` → CHANGELOG の見出しと package.json を一致させた後、
 	続けて `release_chk` まで自動で走る。**6項目すべて ✓** と、末尾の SHA256 を確認
-3. `git add -A && git commit -m "vX.Y.Z：..."` → `git push`
-	- **2 → 3 の順は必須。**`dist/` は git 管理下で、`release_chk`（中で
+5. `git add -A && git commit -m "vX.Y.Z：..."` → `git push`
+	- **4 → 5 の順は必須。**`dist/` は git 管理下で、`release_chk`（中で
 	`vsce package` が走る）が dist を作り直すため、先にビルドしないとコミットに
 	正しい成果物が入らない。**vsix の方がコミットより時刻が古いのは正常**
 	- 大事なのは時刻の前後ではなく「**ビルドしてからコミットまでの間にソースを
 	触っていない**」こと。コミット後に `git status` がクリーンなら満たしている
 	（vsix は作業ツリーから作られるので、ツリー＝コミット内容なら vsix も一致する）
-4. `bun run release`（[tools/release_gh.ts](../../tools/release_gh.ts)）→ GitHub Releases で新規リリース
+6. `bun run release`（[tools/release_gh.ts](../../tools/release_gh.ts)）→ GitHub Releases で新規リリース
 	- 未コミット・未 push なら実行前に止まる（vsix と公開タグの中身がずれるのを防ぐガード）
 	- タグ：`vX.Y.Z`（コミット後の master に付ける）
 	- 添付：`bluesnovel-X.Y.Z.vsix`（旧 `skynovel2-…`。改名済み）
@@ -103,9 +110,9 @@
 	- **既定は正式版。先行版にしたいときは `bun run release -- --prerelease` と明示する。**
 	`/releases/latest` は pre-release を除外するので、これで
 	**既存利用者に更新通知が飛ばない**（更新通知は latest しか見ない）。
-	バージョン番号からの自動判定はしない（上記0番の理由）
+	バージョン番号からの自動判定はしない（上記、手順2の理由）
 	- アップロード後、GitHub 側の digest とローカル SHA256 を自動で突き合わせる（下記の確認を内包）
-5. ブログで告知（[前回の記事](https://famibee.blog.fc2.com/blog-entry-980.html)の続報として）
+7. ブログで告知（[前回の記事](https://famibee.blog.fc2.com/blog-entry-980.html)の続報として）
 
 ### SHA256 と GitHub の digest
 
