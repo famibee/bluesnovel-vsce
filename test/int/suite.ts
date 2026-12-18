@@ -598,3 +598,17 @@ it('js の改竄検査ハッシュが path.json に載り、内容を変える�
 	await sleep(3000);
 	eq(exts()[':js:tamper:id'] === h1, false, '内容を変えるとハッシュが変わる');
 });
+
+
+// 中身ごと移し入れたフォルダは、ファイル単位のイベントが来ない。その場合も暗号化版（の記録）を作る
+it('中身ごと移し入れたフォルダの素材も記録される', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+
+	mkdirSync(`${ws}/moved_src`, {recursive: true});
+	writeFileSync(`${ws}/moved_src/moved.js`, 'const m = 1;\n');
+	renameSync(`${ws}/moved_src`, `${ws}/doc/prj/moved`);
+	await sleep(4000);
+	const diff = <{[pp: string]: unknown}>JSON.parse(readFileSync(`${ws}/src/diff.json`, 'utf8'));
+	eq('moved/moved.js' in diff, true, '移し入れたファイルが記録される');
+});

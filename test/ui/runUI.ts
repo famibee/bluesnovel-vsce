@@ -927,6 +927,7 @@ async function run(blues: boolean) {
 		app = await electron.launch({
 			executablePath,
 			args: [
+				'--mute-audio',
 				`--extensionDevelopmentPath=${REPO}`,
 				'--disable-extensions',		// 他の拡張機能だけ止まる（開発中のものは動く）
 				'--disable-updates', '--skip-welcome', '--skip-release-notes',

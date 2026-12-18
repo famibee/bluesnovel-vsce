@@ -71,7 +71,12 @@ export class WatchFile {
 				if (match) await w.crechg(Uri.file(this.pc.PATH_WS +'/'+ pp2), true);
 			}
 		}
-		// 中身ごと移し入れたフォルダは、ファイル単位のイベントが来ない
+		// 中身ごと移し入れたフォルダは、ファイル単位のイベントが来ない。
+		// 上の購読はこのインスタンス（画像）の分だけなので、暗号化は全ファイルへ直接かける
+		for (const pp2 of aPp2) {
+			const fp = this.pc.PATH_WS +'/'+ pp2;
+			if (existsSync(fp)) await this.pc.encIfNeeded(Uri.file(fp));
+		}
 		this.pc.lasyPathJson();
 	}
 	async #seqDidDelete(oldUri: Uri) {

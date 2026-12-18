@@ -110,9 +110,13 @@ export class Config extends ConfigBase {
 				const hExts = hFn2Path[snm];
 				const pp = dir +'/'+ nm;
 				if (hExts?.[ext] === pp) {	// 同名ファイルは採用した方だけ
-					hExts[':'+ ext] = pp;
-					// エンジンは Response.text() の結果をハッシュするので、同じく BOM を除く
-					hExts[`:${ext}:tamper:id`] = this.encry.uuidv5(new TextDecoder().decode(readFileSync(fp)));
+					try {
+						// エンジンは Response.text() の結果をハッシュするので、同じく BOM を除く
+						hExts[`:${ext}:tamper:id`] = this.encry.uuidv5(new TextDecoder().decode(readFileSync(fp)));
+						hExts[':'+ ext] = pp;
+					}
+					// 読めないファイル一つで、path.json 全体の更新を止めない
+					catch (e: unknown) {console.error(`fn:Config.ts 改竄検査のハッシュ ${fp} %o`, e)}
 				}
 
 				// スプライトシート用json自動生成機能

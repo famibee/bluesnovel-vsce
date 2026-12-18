@@ -103,7 +103,7 @@ export class WfbSettingSn extends WatchFile {
 		*/
 
 				default:
-					if (val === 'true' || val === 'false') o.type = 'chk';
+					if (o.val === 'true' || o.val === 'false') o.type = 'chk';	// 囲みを外した値で見る
 			}
 			aTemp.push(o);
 		}

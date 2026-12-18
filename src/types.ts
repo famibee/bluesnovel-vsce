@@ -346,7 +346,7 @@ export function creOPTSND4TST(): T_OPTSND {return {
 
 // --------------------------------------------------------------------
 //MARK: テンプレート
-export const REG_SN2TEMP = /;[^\n]*|(?:&(\S+)|\[let\s+name\s*=\s*(\S+)\s+text)\s*=\s*((["'#])(?:(?!\4).)*\4(?![^;\s\]])|(?<=&\S+\s*=\s*)[^;\s]+|[^;\s\]]+)(?:[^;\n]*;(.*))?/g;	// https://regex101.com/r/FpmGwf/1
+export const REG_SN2TEMP = /;[^\n]*|(?:&(\S+)|\[let\s+name\s*=\s*(\S+)\s+text)\s*=\s*((["'#])(?:(?!\4).)*\4(?:(?![^;\s\]])|(?<=\[let\s.*))|(?<=&\S+\s*=\s*)(?:"[^"\n]*"|'[^'\n]*'|#[^#\n]*#|[^;\s])+|[^;\s\]]+)(?:[^;\n]*;(.*))?/g;	// https://regex101.com/r/FpmGwf/1
 
 /**
  * setting.sn の `&名前 = 値` か `[let name=名前 text=値]` の行。コメントアウトした行は除く
@@ -355,7 +355,7 @@ export const REG_SN2TEMP = /;[^\n]*|(?:&(\S+)|\[let\s+name\s*=\s*(\S+)\s+text)\s
  */
 export const regSnVal = (nm: string)=> {
 	const n = nm.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	return new RegExp(`(?<=^[^;\\n]*)((?:&${n}|\\[let\\s+name\\s*=\\s*${n}\\s+text)\\s*=\\s*)((["'#])((?:(?!\\3).)*)\\3(?![^;\\s\\]])|(?<=&${n}\\s*=\\s*)[^;\\s]+|[^;\\s\\]]+)`, 'm');
+	return new RegExp(`(?<=^[^;\\n]*)((?:&${n}|\\[let\\s+name\\s*=\\s*${n}\\s+text)\\s*=\\s*)((["'#])((?:(?!\\3).)*)\\3(?:(?![^;\\s\\]])|(?<=\\[let\\s.*))|(?<=&${n}\\s*=\\s*)(?:"[^"\\n]*"|'[^'\\n]*'|#[^#\\n]*#|[^;\\s])+|[^;\\s\\]]+)`, 'm');
 };
 
 export type T_TEMP = {

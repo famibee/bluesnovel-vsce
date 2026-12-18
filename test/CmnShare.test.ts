@@ -180,6 +180,14 @@ it('regSnVal と REG_SN2TEMP は、[let] 形式の同じ値を指す', ()=> {
 });
 
 
+it('regSnVal と REG_SN2TEMP は、囲みで始まる式を丸ごと値にする', ()=> {
+	const s = '&a = "x y"+z	;ラベル\n[let name=b text="x y"cast=str]	;ラベル2\n&c = a"b	;ラベル3\n';
+	expect([...s.matchAll(REG_SN2TEMP)].map(m=> m[3])).toEqual(['"x y"+z', '"x y"', 'a"b']);
+	expect(regSnVal('a').exec(s)?.[2]).toBe('"x y"+z');
+	expect(regSnVal('b').exec(s)?.[4]).toBe('x y');
+});
+
+
 //MARK: addAboutFiles
 
 const MAIN_REAL = `const icon_path = resolve(__dirname, '../../doc/icon.png');
