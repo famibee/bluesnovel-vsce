@@ -11,7 +11,7 @@ import {afterAll, expect, spyOn, test} from 'bun:test';
 import {mkdirSync, readdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 
-const DIR = mkdtempSync(tmpdir() +'/sn_cmnlib_');
+const DIR = mkdtempSync(tmpdir() +'/sn_cmnlib_').replaceAll('\\', '/');	// Windows の tmpdir() は '\\' 区切り
 mkdirSync(DIR +'/bg');
 writeFileSync(DIR +'/bg/a.png', '');
 writeFileSync(DIR +'/bg/が.sn'.normalize('NFD'), '');
@@ -52,4 +52,11 @@ test('walkRealFp は NFC のパスから、NFD 名の実体のパスを返す（
 	expect(walkRealFp(DIR +'/bg/ない.sn')).toBeUndefined();
 	expect(realFp(DIR +'/bg/a.png')).toBe(DIR +'/bg/a.png');
 	expect(realFp(DIR +'/bg/ない.sn')).toBe(DIR +'/bg/ない.sn');
+});
+
+test('walkRealFp は、区切りに \\ が混ざったパスでも実名を探せる', ()=> {
+	const nfc = (DIR +'/bg/が.sn').normalize('NFC').replaceAll('/', '\\');
+	// '\\' は POSIX ではファイル名の文字なので、先頭が '/' のときだけ試す（Windows では C:\ で始まる）
+	if (! /^[A-Za-z]:/.test(nfc)) return;
+	expect(walkRealFp(nfc)?.normalize('NFD')).toBe((DIR +'/bg/が.sn').normalize('NFD'));
 });

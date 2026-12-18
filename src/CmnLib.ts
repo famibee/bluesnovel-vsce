@@ -227,7 +227,8 @@ export function realFp<T extends string>(fp: T): T {
 }
 /** 各階層を readdir して NFC で一致する実名を探す（存在確認の近道なし） */
 export function walkRealFp<T extends string>(fp: T): T | undefined {
-	const m = /^(\/|[A-Za-z]:\/)(.*)$/.exec(fp);
+	// 呼び出し元は normFp 済み（'/' 区切り）のはずだが、'\' が混ざっても素通りしない
+	const m = /^(\/|[A-Za-z]:\/)(.*)$/.exec(fp.replaceAll('\\', '/'));
 	if (! m) return undefined;
 
 	let cur = m[1] ?? '';

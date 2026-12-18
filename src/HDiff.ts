@@ -47,7 +47,11 @@ export class HDiff {
 	}
 
 	async init() {
-		if (existsSync(this.PATH_DIFF)) this.#pp2hDiff = <H_T_DIFF>await readJson(this.PATH_DIFF);
+		if (existsSync(this.PATH_DIFF)) {
+			// 以前の版が NFD のキーで記録したものは、NFC に直す（二重なら後のものを採用）
+			const h = <H_T_DIFF>await readJson(this.PATH_DIFF);
+			this.#pp2hDiff = <H_T_DIFF>Object.fromEntries(Object.entries(h).map(([pp, v])=> [pp.normalize('NFC'), v]));
+		}
 
 		for (const [pp, {cn}] of Object.entries(this.#pp2hDiff)) {
 			const fp = `${this.PATH_CRYPT}${cn}`;
@@ -83,7 +87,9 @@ export class HDiff {
 	}
 	readonly	#REG_path2cn;
 	readonly	#REG_fp2pp;
-	fp2pp(fp: FULL_PATH): PROJECT_PATH {return fp.replace(this.#REG_fp2pp, '')}
+	// ⚠️ キーは NFC に揃える。監視は実名（Windows の NFD 名はそのまま）、全走査は NFC で
+	// 渡してくるので、揃えないと同じファイルが二重に記録され、暗号化版も二重になる
+	fp2pp(fp: FULL_PATH): PROJECT_PATH {return fp.replace(this.#REG_fp2pp, '').normalize('NFC')}
 
 
 	filter(regDiff: RegExp) {
