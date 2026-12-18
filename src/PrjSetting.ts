@@ -166,7 +166,7 @@ export class PrjSetting implements Disposable {
 			'"program": "${workspaceFolder}/node_modules/vite/bin/vite.js",',
 			'"args": ["--port", "5173", "--strictPort"],',
 			'"serverReadyAction": {',
-			'\t"pattern": "Local:.*http://localhost:(\\\\d+)",',
+			'\t"pattern": "Local(?:\\\\x1b\\\\[[0-9;]*m)*:.*http://localhost:(?:\\\\x1b\\\\[[0-9;]*m)*(\\\\d+)",',
 			'\t"uriFormat": "http://localhost:%s/?dip={\\"dbg\\":true,\\"port\\":3776}",',
 			'\t"action": "openExternally"',
 			'},',

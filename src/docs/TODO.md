@@ -82,6 +82,10 @@ mac・Windows とも 2026-12-06 に `test:ui` が全件成功（mac は Finder �
   - `10.ブラウザ版`（vite を直に起動し dip 付きで開く）は、2026-12-06 に Win 実機で確認済み（新テンプレ、「webデバッグ」で
     冒頭停止・ステップ・続行。3回中3回）。**ただし、初回起動（依存の最適化が同時に走る状況）で1回だけ、90秒待ってもブラウザが
     開かなかった**（原因は未特定。`node_modules/.vite` を消した3回は、どれも2秒で開き、再現しない）。
+    2026-12-18 に vite を直に起動して再測定（mac 3回・Win 7回。Win は `node_modules` ごと入れ直した直後2回を含む）。`Local:` の行は0.2〜1.4秒で出て、再現しない。
+    ただし **vite の出力に ANSI 色コードが混ざると、`serverReadyAction` の pattern が当たらず、ブラウザが開かないまま待ち続ける**（`FORCE_COLOR=1` で実測。
+    `FORCE_COLOR=0` でも色が出る）。12-06 の失敗がこれかは不明。
+    pattern は色コードに強くした（既定構成と `res/launch.json`、旧い雛形からの差し替え分）。テンプレ側（tmp_esm_uc・tmp_blues）の `launch.json` も同じに直した。**利用者の既存プロジェクトの `launch.json` の旧 pattern は自動では直らない**。VSCode の「webデバッグ」を実際に起動しての計測は未実施
   - 旧テンプレ（tmp_cjs_uc、エンジン `@famibee/skynovel` 2.0.x）のデバッガは、ユーザー判断で**対象外**（2026-12-06。Win 実機で
     接続できないことを確認：Web 版は dip 付きで `ext_fg2.sn:40` のマクロ重複エラー、アプリ版は接続が来ない）。
     拡張機能は、デバッグ開始時に警告を出し、README に書いた（`DebugAdapter.ts`）
