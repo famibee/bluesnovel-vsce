@@ -888,7 +888,7 @@
 		"watch": "bun src/md2json.ts --watch & bun --watch tools/build.ts --watch",
 		"md2json": "bun src/md2json.ts",
 		"gen:updurl": "bun src/genUpdUrl.ts",
-		"update": "bun update --latest && bun run build && bun ncu_lsp && sudo bun update -g --latest",
+		"update": "bun update --latest '!typescript' && bun run build && bun ncu_lsp && sudo bun update -g --latest",
 		"ncu_lsp": "cd server && bun update --latest && bun outdated && cd ..",
 		"postinstall": "cd server && bun i && cd ..",
 		"version:patch": "npm -no-git-tag-version version patch && bun run release_chk",

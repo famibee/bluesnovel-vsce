@@ -131,7 +131,8 @@ export class WfbSettingSn extends WatchFile {
 					regSnVal(nm),
 					// 値に含まれない囲み文字を選ぶ。どれも使えなければ元の行のまま
 					(m, p1 = '', _p2, q = '')=> {
-						const quote = pickSnQuote(val, q);
+						// [let] の値は、裸だと ] などでタグが壊れるので必ず囲む
+						const quote = pickSnQuote(val, q || (p1.startsWith('[') ?'"' :''));
 						if (quote === null) {aNg.push(nm); return m}
 
 						return p1 + quote + val + quote;

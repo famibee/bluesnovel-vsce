@@ -196,6 +196,17 @@ export class WatchFile {
 		return chkUpdate(pathSrc, pathDest);
 	}
 
+	//MARK: 自分で消した生成物の、暗号化版と記録を消す
+	// 退避素材の削除に連れて消すファイルは、監視が暗号化版まで後始末しない
+	protected async delEnc(fp: FULL_PATH) {
+		const {pathCn, pp} = this.pc.diff.path2cn(fp);
+		if (! pathCn) return;
+
+		await remove(pathCn);
+		this.pc.diff.del(pp);
+		await this.pc.diff.save();
+	}
+
 	//MARK: パターンマッチファイル削除・暗号化ファイルも削除
 	async #delDest(ptDest: string, uri: Uri) {
 		if (ptDest === '') return;

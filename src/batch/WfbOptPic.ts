@@ -110,7 +110,9 @@ export class WfbOptPic extends WatchFile {
 		}
 
 		// 退避ファイルを消したら変換後ファイルも削除
-		await remove(this.#prjBase2Prj(path));
+		const pathOpt = <FULL_PATH>this.#prjBase2Prj(path);
+		await remove(pathOpt);
+		await this.delEnc(pathOpt);
 
 		// 退避を消したケースでのみログ更新（このメソッドが多重発生）
 		await this.#bat.delRes(path);

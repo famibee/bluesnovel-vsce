@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import type {FULL_PATH} from '../CmnLib';
 import {normFp} from '../CmnLib';
 import {FLD_PRJ_BASE} from '../PrjCmn';
 import {WatchFile} from './WatchFile';
@@ -95,11 +96,13 @@ export class WfbOptSnd extends WatchFile {
 		// 退避ファイルを消したら変換後ファイルも削除
 		await Promise.allSettled(
 			['m4a','aac','ogg']
-			.map(ext=> remove(
-				path
+			.map(async ext=> {
+				const pathOpt = <FULL_PATH>path
 				.replace(this.pc.PATH_PRJ_BASE, this.pc.PATH_PRJ)
-				.replace(this.#REG_SRC_EXT, '.'+ ext)
-			))
+				.replace(this.#REG_SRC_EXT, '.'+ ext);
+				await remove(pathOpt);
+				await this.delEnc(pathOpt);
+			})
 		);
 
 		// 退避を消したケースでのみログ更新（このメソッドが多重発生）

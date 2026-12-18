@@ -170,6 +170,16 @@ it('regSnVal は、コメントアウトした行を飛ばし、囲みの中身�
 });
 
 
+it('regSnVal と REG_SN2TEMP は、[let] 形式の同じ値を指す', ()=> {
+	const s = '[let name=a.b text=12]	;ラベル\n[let name=c text="x y"]	;ラベル2\n&d = e[0]	;ラベル3\n';
+	expect([...s.matchAll(REG_SN2TEMP)].map(m=> m[3])).toEqual(['12', '"x y"', 'e[0]']);
+	expect(regSnVal('a.b').exec(s)?.[2]).toBe('12');
+	expect(regSnVal('c').exec(s)?.[4]).toBe('x y');
+	expect(regSnVal('d').exec(s)?.[2]).toBe('e[0]');
+	expect(s.replace(regSnVal('a.b'), '$1"3"').split('\n')[0]).toBe('[let name=a.b text="3"]	;ラベル');
+});
+
+
 //MARK: addAboutFiles
 
 const MAIN_REAL = `const icon_path = resolve(__dirname, '../../doc/icon.png');
