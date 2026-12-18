@@ -30,7 +30,6 @@
 | # | 内容 | 節 |
 |---|---|---|
 | 13 | 統合テスト「追加してすぐ消す」は、同一判定の回数を 1 以上に緩めた。再び不安定になったら、通知の届き方を直接見る形へ | - |
-| 14 | NFD 名の js・css の改竄検査ハッシュ（`Config.ts` の `readFileSync(realFp(fp))`）は、Windows 実機で未確認（2026-12-18 に、NFD 名の .sn・画像の走査・暗号化・差分ハッシュ・スプライト json は Win で確認済み） | - |
 
 ### 前提が揃うまで着手できない
 
@@ -85,7 +84,7 @@ mac・Windows とも 2026-12-06 に `test:ui` が全件成功（mac は Finder �
     2026-12-18 に vite を直に起動して再測定（mac 3回・Win 7回。Win は `node_modules` ごと入れ直した直後2回を含む）。`Local:` の行は0.2〜1.4秒で出て、再現しない。
     ただし **vite の出力に ANSI 色コードが混ざると、`serverReadyAction` の pattern が当たらず、ブラウザが開かないまま待ち続ける**（`FORCE_COLOR=1` で実測。
     `FORCE_COLOR=0` でも色が出る）。12-06 の失敗がこれかは不明。
-    pattern は色コードに強くした（既定構成と `res/launch.json`、旧い雛形からの差し替え分）。テンプレ側（tmp_esm_uc・tmp_blues）の `launch.json` も同じに直した。**利用者の既存プロジェクトの `launch.json` の旧 pattern は自動では直らない**。VSCode の「webデバッグ」を実際に起動しての計測は未実施
+    pattern は色コードに強くした（既定構成と `res/launch.json`、旧い雛形からの差し替え分）。テンプレ側（tmp_esm_uc・tmp_blues）の `launch.json` も同じに直した。**利用者の既存プロジェクトの `launch.json` の旧 pattern は自動では直らない**。2026-12-18 に mac の VSCode（1.151）で、色コード入りの出力では旧 pattern はブラウザを開かず、新 pattern は開くことを確認した（vite の代わりの模擬サーバー。ゲームのデバッガ接続は対象外）
   - 旧テンプレ（tmp_cjs_uc、エンジン `@famibee/skynovel` 2.0.x）のデバッガは、ユーザー判断で**対象外**（2026-12-06。Win 実機で
     接続できないことを確認：Web 版は dip 付きで `ext_fg2.sn:40` のマクロ重複エラー、アプリ版は接続が来ない）。
     拡張機能は、デバッグ開始時に警告を出し、README に書いた（`DebugAdapter.ts`）
