@@ -215,6 +215,34 @@ export function findFp(base: string, pp: string): string | undefined {
 	return fp;
 }
 
+/**
+ * NFC に揃えたパス（treeProc などが返す）を、実在のパスへ戻す。
+ * mac は NFC のままでも開けるが、Windows / Linux は名前の正規化形が違うと別物扱いなので、
+ * NFD 名のファイル・フォルダを開けない。開ける間はそのまま返す
+ */
+export function realFp<T extends string>(fp: T): T {
+	if (existsSync(fp)) return fp;
+
+	return walkRealFp(fp) ?? fp;
+}
+/** 各階層を readdir して NFC で一致する実名を探す（存在確認の近道なし） */
+export function walkRealFp<T extends string>(fp: T): T | undefined {
+	const m = /^(\/|[A-Za-z]:\/)(.*)$/.exec(fp);
+	if (! m) return undefined;
+
+	let cur = m[1] ?? '';
+	for (const nm of (m[2] ?? '').normalize('NFC').split('/')) {
+		if (nm === '') continue;
+		let real: string | undefined;
+		try {real = readdirSync(cur).find(v=> v.normalize('NFC') === nm)}
+		catch {return undefined}
+		if (real === undefined) return undefined;
+
+		cur += (cur.endsWith('/') ?'' :'/') + real;
+	}
+	return <T>cur;
+}
+
 /** 中身を取り出して空にしてから1件ずつ処理する。1件の失敗で、残りや次回を止めない */
 export function drainSet<T>(s: Set<T>, fnc: (v: T)=> void) {
 	const a = [...s];

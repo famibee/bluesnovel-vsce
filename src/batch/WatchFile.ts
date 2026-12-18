@@ -103,7 +103,17 @@ export class WatchFile {
 				await w.del(Uri.file(this.pc.PATH_WS +'/'+ pp2));
 			}
 		}
-		// フォルダごとの削除は、ファイル単位のイベントが来ない
+		// フォルダごとの削除は、ファイル単位のイベントが来ない。上の購読は画像など
+		// 一部の種類の分だけなので、js・音声など残りの暗号化版と記録もここで消す
+		if (! existsSync(oldUri.fsPath)) {	// 同名で作り直されていたら触らない
+			for (const pp of aPP2) {
+				const fp = normFp(this.pc.PATH_WS +'/'+ pp);
+				const {pathCn, pp: ppD} = this.pc.diff.path2cn(fp);
+				if (pathCn) await remove(pathCn);
+				this.pc.diff.del(ppD);
+			}
+			await this.pc.diff.save();
+		}
 		this.pc.lasyPathJson();
 	}
 

@@ -107,6 +107,15 @@ export class WfbSettingSn extends WatchFile {
 			}
 			aTemp.push(o);
 		}
+
+		// 同じ変数が二度出ると、設定画面には2項目出るが、書き換わるのは最初の行だけ（regSnVal）
+		const sSeen = new Set<string>();
+		const sDup = new Set<string>();
+		for (const {nm} of aTemp) (sSeen.has(nm) ?sDup :sSeen).add(nm);
+		const keyDup = [...sDup].join(', ');
+		if (keyDup !== this.#keyDup && keyDup !== '') void window.showWarningMessage(`setting.sn で同じ変数が複数回定義されています: ${keyDup}（設定画面で編集しても、最初の行だけが書き換わります。どちらかを削除かコメントアウトしてください）`);
+		this.#keyDup = keyDup;
+
 		void this.pc.ps.cmd2Vue({
 			cmd		: 'update.aTemp',
 			err		: '',
@@ -114,6 +123,7 @@ export class WfbSettingSn extends WatchFile {
 		});
 	}
 		#fnSetting	= <FULL_PATH>'';
+		#keyDup		= '';	// 警告済みの重複（同じ内容で何度も出さない）
 
 	//MARK: 更新
 	update = (_e: T_V2E_aTemp)=> { /* empty */ };

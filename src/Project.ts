@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {treeProc, foldProc, realFp, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
 import {REG_SYS_FN, addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
@@ -731,7 +731,7 @@ export class Project {
 			cc = td?.encoding ?? '';	// Encoding で UNICODE でも詳細が取れる
 		}
 		else {
-			const buf = readFileSync(fp);
+			const buf = readFileSync(realFp(fp));
 			if (pp2s) pp2s[pp] = buf.toString('utf-8');
 			cc = buf.length === 0 ?'ASCII' :<string>Encoding.detect(buf);
 		}
@@ -1584,13 +1584,14 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 	async #encFile(uri: Uri) {
 		const fsp = normFp(uri.fsPath);
+		const rfsp = realFp(fsp);	// NFD 名は Windows / Linux で NFC のままだと開けない
 		const pp = this.#diff.fp2pp(fsp);
 // console.log(`fn:Project.ts #encFile pp=${pp}= =${this.#diff.get(pp)!.cn}`);
 		try {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const fsp_enc = <FULL_PATH>(this.#PATH_CRYPT + this.#diff.get(pp)!.cn);
 			if (! REG_NEEDCRYPTO.test(pp)) {
-				await copy(fsp, fsp_enc, {overwrite: true});
+				await copy(rfsp, fsp_enc, {overwrite: true});
 				//.catch((e: any)=> console.error(`enc cp1 ${e}`));
 					// ファイル変更時に「Error: EEXIST: file already exists」エラーとなるだけなので
 				return;
@@ -1602,7 +1603,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					return;
 				}
 
-				const s = await readFile(fsp, {encoding: 'utf8'});
+				const s = await readFile(rfsp, {encoding: 'utf8'});
 				await outputFile(fsp_enc, await this.#encry.enc(s));
 				return;
 			}
@@ -1611,7 +1612,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			const u2 = this.is_blues ?fsp_enc :fsp_enc.replace(/\.[^.]+$/, '.bin');
 			await ensureFile(u2);	// touch
 			await pipeline(
-				createReadStream(fsp),
+				createReadStream(rfsp),
 				new EncryptorTransform(this.#encry, fsp),
 				createWriteStream(u2),
 			);

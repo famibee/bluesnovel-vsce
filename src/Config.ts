@@ -7,7 +7,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH} from './CmnLib';
-import {fmtDiagMes, foldProc, hDiagL2s, uint} from './CmnLib';
+import {fmtDiagMes, foldProc, hDiagL2s, realFp, uint} from './CmnLib';
 import {ConfigBase, creCFG} from './ConfigBase';
 import type {T_HSysBaseArg, T_Fn2Path, T_SysRoots, T_CFG_RAW} from './ConfigBase';
 import type {Encryptor} from './Encryptor';
@@ -112,7 +112,7 @@ export class Config extends ConfigBase {
 				if (hExts?.[ext] === pp) {	// 同名ファイルは採用した方だけ
 					try {
 						// エンジンは Response.text() の結果をハッシュするので、同じく BOM を除く
-						hExts[`:${ext}:tamper:id`] = this.encry.uuidv5(new TextDecoder().decode(readFileSync(fp)));
+						hExts[`:${ext}:tamper:id`] = this.encry.uuidv5(new TextDecoder().decode(readFileSync(realFp(fp))));
 						hExts[':'+ ext] = pp;
 					}
 					// 読めないファイル一つで、path.json 全体の更新を止めない
@@ -129,7 +129,7 @@ export class Config extends ConfigBase {
 				if (existsSync(fnJs)) return;
 
 				aDo.push((async ()=> {
-					const {width, height} = await imageSizeFromFile(fp);
+					const {width, height} = await imageSizeFromFile(realFp(fp));
 					const xLen = uint(axLen);
 					const yLen = uint(ayLen);
 					const w = width /xLen;

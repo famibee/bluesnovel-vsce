@@ -5,10 +5,10 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {drainSet, findFp} from '../src/CmnLib';
+import {drainSet, findFp, realFp, walkRealFp} from '../src/CmnLib';
 
 import {afterAll, expect, spyOn, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 
 const DIR = mkdtempSync(tmpdir() +'/sn_cmnlib_');
@@ -42,4 +42,14 @@ test('drainSet は、1件が失敗しても残りを処理して空にする', (
 	expect(s.size).toBe(0);
 	expect(err).toHaveBeenCalledTimes(1);
 	err.mockRestore();
+});
+
+test('walkRealFp は NFC のパスから、NFD 名の実体のパスを返す（Windows / Linux で開けない対策）', ()=> {
+	const nfd = DIR +'/bg/が.sn'.normalize('NFD');
+	const nfc = DIR +'/bg/が.sn'.normalize('NFC');
+	expect(walkRealFp(nfc)?.normalize('NFD')).toBe(nfd);
+	expect(readdirSync(DIR +'/bg')).toContain('が.sn'.normalize('NFD'));
+	expect(walkRealFp(DIR +'/bg/ない.sn')).toBeUndefined();
+	expect(realFp(DIR +'/bg/a.png')).toBe(DIR +'/bg/a.png');
+	expect(realFp(DIR +'/bg/ない.sn')).toBe(DIR +'/bg/ない.sn');
 });
