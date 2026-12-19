@@ -13,12 +13,19 @@
 //	- スクリプトから引く用に、現在の言語のバンドルを json として埋める
 //	  （`<script type="application/json">` は実行されないので CSP の影響を受けない）
 
-import {l10n} from 'vscode';
+import {env, l10n} from 'vscode';
 import {escHtml} from './CmnLib';
 
+// 右から左へ書く言語（言語コードの先頭部分）。`<html dir="rtl">` にして、
+// 論理プロパティ（text-align: start 等）で左右が自動で入れ替わるようにする
+const RTL_LANG = new Set(['ar', 'he', 'fa', 'ur']);
+
 export function l10nHtml(html: string): string {
+	const lang = env.language;
+	const dir = RTL_LANG.has(lang.split('-')[0] ?? '') ? ' dir="rtl"' : '';
 	const dic = JSON.stringify(l10n.bundle ?? {}).replaceAll('<', String.raw`\u003c`);
 	return html
+	.replace('<html>', `<html lang="${lang}"${dir}>`)
 	.replaceAll(/\{\{\{(.+?)\}\}\}/g, (_, en: string)=> l10n.t(en))
 	.replaceAll(/\{\{(.+?)\}\}/g, (_, en: string)=> escHtml(l10n.t(en)))
 	.replace('</head>', `<script type="application/json" id="l10n">${dic}</script>\n</head>`);

@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const outDir = join(root, 'docs', 'translation-review');
 
 // 対象の言語。[コード（ファイル名の接尾辞）, 表の見出しに入れる言語名]
-const LANGS = [['zh-cn', '简体中文'], ['zh-tw', '繁體中文'], ['es', 'Español'], ['ko', '한국어'], ['fr', 'Français'], ['pt-br', 'Português (Brasil)'], ['hi', 'हिन्दी']];
+const LANGS = [['zh-cn', '简体中文'], ['zh-tw', '繁體中文'], ['es', 'Español'], ['ko', '한국어'], ['fr', 'Français'], ['pt-br', 'Português (Brasil)'], ['hi', 'हिन्दी'], ['ar', 'العربية']];
 
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 

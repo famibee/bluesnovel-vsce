@@ -56,7 +56,13 @@ const aCase: {nm: string, fnc: (o: T_ARG)=> Promise<void>}[] = [];
 // ⚠️ **`it` という名前にしない。** このリポジトリには `it` が
 // すでに2つある（`bun:test` の import、統合テストの Mocha グローバル）。
 // ここは Playwright を node で回す独自の枠組みなので、別名にして混同を避ける
-const uiCase = (nm: string, fnc: (o: T_ARG)=> Promise<void>)=> {aCase.push({nm, fnc})};
+// UI_LOCALE=ar のように指定すると、その言語で起動する（期待文字列は英語なので、
+// 指定すると `[locale]` で始まるケースだけが走る）
+// eslint-disable-next-line no-process-env
+const UI_LOCALE = process.env.UI_LOCALE ?? '';
+const uiCase = (nm: string, fnc: (o: T_ARG)=> Promise<void>)=> {
+	if (nm.startsWith('[locale]') === (UI_LOCALE !== '')) aCase.push({nm, fnc});
+};
 
 
 /**
@@ -118,6 +124,45 @@ async function openStgFrame(win: Page): Promise<Frame> {
 
 
 // === ここからテスト ===
+
+uiCase('ウォークスルー「Get started with BlueSNovel」が開き、3手順が出る', async ({win})=> {
+	// ⚠️ 画面の DOM（VSCode 内部のクラス名）には依存せず、package.nls.json の
+	// 英語の見出し文字列だけで確かめる（新規 user-data-dir は英語で起動する）。
+	// 自動で開くかどうか（新規インストールだけ）は、実機の確認項目として残す
+	await win.keyboard.press(isMac ?'Meta+Shift+P' :'Control+Shift+P');
+	await win.locator('.quick-input-widget').waitFor({state: 'visible'});
+	await win.keyboard.type('Welcome: Open Walkthrough');
+	await win.waitForTimeout(1000);
+	await win.keyboard.press('Enter');
+	await win.waitForTimeout(1000);
+	await win.keyboard.type('Get started with BlueSNovel');
+	await win.waitForTimeout(1000);
+	await win.keyboard.press('Enter');
+
+	const tab = win.locator('.tab', {hasText: 'Welcome'}).first();
+	try {
+		await tab.waitFor({state: 'visible', timeout: 20_000});
+		for (const t of ['Pick a template', 'Prepare the development environment', 'Look up tags']) {
+			await win.getByText(t, {exact: true}).first().waitFor({state: 'visible', timeout: 20_000});
+		}
+	}
+	finally {
+		// 後続のケースにタブを持ち越さない
+		await win.keyboard.press(isMac ?'Meta+W' :'Control+W');
+	}
+});
+
+// UI_LOCALE=ar bun/node test/ui/runUI.mjs で動く、右から左の言語の確認用（通常は走らない）
+uiCase('[locale] 設定画面の html が言語と方向を持つ', async ({win})=> {
+	const fr = await openStgFrame(win);
+	const dir = await fr.locator('html').getAttribute('dir');
+	const lang = await fr.locator('html').getAttribute('lang');
+	const body = (await fr.locator('#app').innerText()).replaceAll(/\s+/g, ' ').trim();
+	console.log(`      lang=${String(lang)} dir=${String(dir)} 文字: ${body.slice(0, 80)}`);
+	const rtl = UI_LOCALE.split('-')[0] === 'ar';
+	if (rtl && dir !== 'rtl') throw new Error(`dir が rtl でない: ${String(dir)}`);
+	if (! rtl && dir) throw new Error(`rtl でない言語に dir が付いている: ${dir}`);
+});
 
 uiCase('コマンドパレットの見出しがプロジェクトのエンジンで切り替わる', async ({win, blues})=> {
 	await win.keyboard.press(isMac ?'Meta+Shift+P' :'Control+Shift+P');
@@ -993,6 +1038,7 @@ async function run(blues: boolean) {
 			executablePath,
 			args: [
 				'--mute-audio',
+				...(UI_LOCALE ?[`--locale=${UI_LOCALE}`] :[]),
 				`--extensionDevelopmentPath=${REPO}`,
 				'--disable-extensions',		// 他の拡張機能だけ止まる（開発中のものは動く）
 				'--disable-updates', '--skip-welcome', '--skip-release-notes',

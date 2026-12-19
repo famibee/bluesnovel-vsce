@@ -3,8 +3,8 @@
 BlueSNovel 拡張機能の画面・メッセージの訳（**AI の下書き。母語話者の確認はまだ受けていません**）を、母語の方に確認してもらうための表です。誤りや不自然な表現に気づいたら、**修正案を issue か Pull Request で教えてください**。
 These sheets list the extension's translations. **They are AI drafts and have not yet been reviewed by native speakers.** If you notice a mistake or an unnatural phrase, please send a correction by issue or pull request.
 
-- 言語ごとに 1 ファイル: `zh-cn.csv`（简体中文）・`zh-tw.csv`（繁體中文）・`es.csv`（Español）・`ko.csv`（한국어）・`fr.csv`（Français）・`pt-br.csv`（Português (Brasil)）・`hi.csv`（हिन्दी）。基準の言語は日本語（作者が最初に書いた言語）なので、日本語の表はありません。
-  One file per language: `zh-cn.csv`, `zh-tw.csv`, `es.csv`, `ko.csv`, `fr.csv`, `pt-br.csv`, `hi.csv`. The base language is Japanese (the author's original), so there is no Japanese sheet.
+- 言語ごとに 1 ファイル: `zh-cn.csv`（简体中文）・`zh-tw.csv`（繁體中文）・`es.csv`（Español）・`ko.csv`（한국어）・`fr.csv`（Français）・`pt-br.csv`（Português (Brasil)）・`hi.csv`（हिन्दी）・`ar.csv`（العربية）。基準の言語は日本語（作者が最初に書いた言語）なので、日本語の表はありません。
+  One file per language: `zh-cn.csv`, `zh-tw.csv`, `es.csv`, `ko.csv`, `fr.csv`, `pt-br.csv`, `hi.csv`, `ar.csv`. The base language is Japanese (the author's original), so there is no Japanese sheet.
 - 列は 種別・キー・使われる場面・日本語（原文）・English（参考）・現在の訳・修正案・コメント。
   Columns: type, key, where it is used, Japanese (original), English (reference), current translation, suggested fix, comment.
 - 直したい行の「修正案」だけを書いてください。`{0}`・`{1}` のような波括弧や、`$` のような記号は、値が入る場所なので、消さずにそのまま残してください。`[Open]` などボタンの名前や、`[…](command:…)` のような記法も、そのままにしてください。

@@ -153,6 +153,7 @@ body {
 
 /* range */
 .stg-range-wrap {
+	direction: ltr;	/* バッジ位置を left で物理計算しているので、RTL でも反転させない */
 	position: relative;
 	padding-top: 1.1rem;
 }
@@ -177,7 +178,7 @@ body {
 .stg-table th, .stg-table td {
 	padding: .3rem .5rem;
 	border-bottom: 1px solid var(--vscode-widget-border, #454545);
-	text-align: left;
+	text-align: start;
 }
 .stg-table th {
 	position: sticky;
@@ -185,7 +186,7 @@ body {
 	background-color: var(--vscode-editor-background, #1e1e1e);
 }
 .stg-table td.num {
-	text-align: right;
+	text-align: end;
 }
 .stg-table-scroll {
 	max-height: clamp(5em, 90vh, 50em);
@@ -239,6 +240,7 @@ img-comparison-slider:hover > svg {
 	transform: scale(1.2);
 }
 .stg-cmp-wrap {
+	direction: ltr;	/* 画像比較は物理的な左右（WebP 左・元画像 右）なので RTL でも反転させない */
 	position: relative;
 	display: flex;
 	justify-content: space-evenly;
