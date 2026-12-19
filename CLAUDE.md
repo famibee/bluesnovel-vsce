@@ -67,6 +67,7 @@ SKYNovel の全タグの仕様。**タグの引数・既定値・値域を調べ
 |---|---|
 | `bun run build` | md.json 生成 → esbuild |
 | `bun run chk:types` | 型検査のみ（`bun check -p tsconfig.chk.json`） |
+| `bun run lint` | リンター（`bun lint`。約1秒）。従来の ESLint は `lint:eslint`。経緯は [build.md](src/docs/build.md) §3.12 |
 | `bun run test:int` | 統合テスト。VSCode を起動して `vscode` API を叩く |
 | `bun run test:ui` | UI テスト。Playwright で画面を操作する |
 | `bun run release_chk` | 公開前チェック。vsix を作り SHA256 まで出す（**公開はしない**） |

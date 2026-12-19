@@ -35,6 +35,7 @@
 
 | # | 内容 | 何を待っているか | 節 |
 |---|---|---|---|
+| 14 | **保留**：`eslint.config.mts` を捨てて bunfig.toml の `[lint]` へ移行し、eslint 系の依存を外す（2026-12-19 に試作して、動くが下が足りず保留。`lint` は `bun lint` 化済みで、ESLint は `lint:eslint` に残してある） | bun lint 側の未実装・差分の解消。(1) VS Code の ESLint 拡張は `eslint.config.mts` を読むので、捨てるとエディタの指摘が消える（bun lint に言語サーバーが無い）。(2) 整形系 7 ルール（`quotes` `no-extra-semi` `no-extra-parens` `no-trailing-spaces` `semi-spacing` `space-before-function-paren` `space-unary-ops`）が動かない。`bun fmt` で代替する場合は整形差分の確認が要る。(3) `@typescript-eslint/no-unsafe-class-instance-assignment` が未対応（元は off）。(4) ファイル別の例外（`test/int/*` の `jest/expect-expect` off、`views/*.ts` の `no-loop-func` off）が bunfig に未移植。(5) bun 側のみ `import/no-named-as-default(-member)` が 5 件、未使用 `eslint-disable`（`no-irregular-whitespace`）が 2 件の警告になる（ESLint は出さない） | [build.md](build.md) §3.12 |
 | 1 | tmpwiz を `contributes.walkthroughs` に載せる | **v5.0.0 正式版まで待つ**（移行案内は v4.33.2 で先行公開済み。walkthrough はインストール時に自動で開くので、alpha 中に出すと落ち着いていない画面を全員に見せる） | [features.md](features.md) |
 
 ### ❓ 判断待ち（こちらから確認したいこと）

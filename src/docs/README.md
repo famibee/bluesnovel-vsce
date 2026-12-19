@@ -8,7 +8,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| [build.md](build.md) | ビルド方式・配布経路・パス表現の設計判断 |
+| [build.md](build.md) | ビルド方式・配布経路・パス表現の設計判断（bun 移行の検討：`bun build` 見送り §3.11・`bun lint` 採用と ESLint 廃止の保留 §3.12） |
 | [features.md](features.md) | 機能の宿題・完了記録 |
 | [multiroot.md](multiroot.md) | マルチルート対応の調査 |
 | [lsp-design.md](lsp-design.md) | LSP 設計（C/S 役割分担・パフォーマンス測定） |

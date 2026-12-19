@@ -152,6 +152,77 @@ C: 以外のドライブは、`subst` の仮想ドライブと VHD（V:）で確
 `powershell.exe` を定義して指定する（拡張機能は `env.shell` で区切りを判定するので、どちらでも動く）。
 
 
+## 3.11. `bun build`（Bun.build）で esbuild を置き換える案【見送り決定・2026-12-19】
+
+`tools/build.ts` の製品側 5 構成（メイン・snsys・views の素のスクリプト・設定画面・LSP）を、
+同じ設定の `Bun.build` に置き換えて試した（bun 1.5.0）。**ビルドは通り、統合テストも通ったが、見送る。**
+
+**見送る理由：Bun は依存パッケージの `__dirname` / `__filename` を、ビルドした機の絶対パスに置換して埋め込む。**
+esbuild は実行時の値のままなので、この問題は出ない。
+
+- `dist/extension.js` に `var __dirname="<開発機のホームの絶対パス>…"`、`dist/LangSrv.js` に `var __filename="…"` が入る。
+  公開する vsix に開発機のユーザー名を含むパスが混入する。ビルド出力が絶対パスに依存するので、再現性も落ちる
+  （Win 実機では `C:\\Users\\…` が入り、サイズが mac と 5B・8B 違った）。
+- **LSP の判定が狂う**。`isCaseSensitive`（vscode-languageserver 側）が `__filename` の大文字版・小文字版の存在で
+  ファイルシステムの大文字小文字の区別を判定している。利用者の機では開発機のパスが存在しないので、
+  大文字小文字を区別しない macOS でも「区別する」と誤判定する（esbuild なら `dist/LangSrv.js` 自身が存在して正しく判定する）。
+- `extension.js` 側にも `join(__dirname, "presets")` が 1 箇所ある（fluent-ffmpeg の presets とみられる）。
+  `.preset()` を使うときだけ効く。esbuild でも presets は同梱されないので影響は小さい。
+- **統合テストでは検出できない**。テストを走らせる機にはその絶対パスが実在するため、通ってしまう。
+  利用者の機でだけ起きる種類の不具合。
+
+**測定の記録**（mac。2026-12-19、esbuild 0.28 と bun 1.5.0）：
+
+| 構成 | esbuild | Bun.build | 出力サイズ（JS） |
+|---|---|---|---|
+| メイン | 504ms | 63ms | 1,320,222B → 1,331,857B |
+| snsys・views 3本 | 17ms・4ms | 4ms・2ms | ほぼ同じ |
+| 設定画面（Preact） | 16ms | 7ms | 65,084B → 62,598B（alias の工夫が要る。下記） |
+| LSP | 36ms | 16ms | 485,989B → 406,682B（約16%小さい。統合テストは通った） |
+
+速度は 2〜8 倍だが、esbuild も合計 1 秒未満で、得るのは秒単位の短縮だけ。
+
+**移行するなら要る作業**（再検討するときの手がかり）：
+
+- `__dirname` / `__filename` の置換を止める方法を探す（`define` で潰せるか、プラグインで差し替えるか）。**これが解決しない限り移行しない。**
+- 設定画面は `alias`（`react` → `preact/compat`）に当たる指定が `Bun.build` に無い。`onResolve` のプラグインで解決する（試作では成功）。
+- `outExtension`（`.mjs`）は `naming` で置き換える。`bundle: false` の batch 構成の扱いを決める。
+- `context().watch()` に当たる機能が無い。`bun --watch` でスクリプトごと再実行する形になる。
+- 試作は Win 実機でも 5 構成とも成功した（alias プラグインの `Bun.resolveSync` も動く）。
+
+## 3.12. `bun lint` の採用と、`eslint.config.mts` 廃止の保留【2026-12-19】
+
+bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.mts` をそのまま読ませる形で採用した。
+**`lint` スクリプトは `bun lint --no-script --type-aware …`、従来の ESLint は `lint:eslint` に残してある。**
+（package.json に `lint` スクリプトがあると `bun lint` はそれを実行してしまうので `--no-script` が要る）
+
+**測定の記録**（2026-12-19、bun 1.5.0。対象は `src server/src test views tools .vscode-test.mjs`）：
+
+| | ESLint | `bun lint` |
+|---|---|---|
+| 現状のコード | 指摘なし | 指摘なし（75 ファイル） |
+| 所要時間 | mac 約15秒・Win 約11秒 | mac 約0.7秒・Win 約0.55秒 |
+
+- 違反を仕込んだ一時ファイルで検出力を比べた。ESLint 9 件（エラー8・警告1）のうち、bun lint は 8 件を
+  **同じルール名・同じ行桁**で出した。出ないのは整形系の `quotes` だけ。mac・Win で結果は同じ（CRLF・パス区切りの差なし）。
+- `--doctor`：ネイティブ 182 ルール・JavaScript 実行 19（`eslint-plugin-jest`）・動かない 7（整形系）。
+  設定ファイルが import する `@eslint/js` `eslint` `eslint-plugin-import` `globals` `typescript-eslint` `typescript` は
+  「まだ要る」と出る。**この形では依存は減らない**（速度だけが得）。
+- Win では `.vscode-test/` に mac 版 VSCode が同期されている。引数なしの `bun lint` / `--doctor` はそこの
+  `eslint.config.mjs` まで拾って約1060ファイルを数えるので、**対象のパスを必ず明示する**。
+
+**設定を捨てて `bunfig.toml` の `[lint]` へ移す案（依存を外せる）**：
+`bun lint --print-config` で ESLint の解決済みルール 224 件を取り出し、機械変換して試作した（コピー上）。
+動くが、次の点で保留した（行動項目は [TODO.md](TODO.md) #14）。
+
+- 整形系 7 ルール（`quotes` ほか）と `@typescript-eslint/no-unsafe-class-instance-assignment`（元は off）が使えず、設定に書くとエラーになる
+- VSCode の ESLint 拡張は `eslint.config.mts` を読む。捨てるとエディタの指摘が消える（`bun lint` に言語サーバーが無い）
+- ファイル別の例外（`test/int/*` の `jest/expect-expect` off、`views/*.ts` の `no-loop-func` off）が移っていない
+- bun 側だけ `import/no-named-as-default(-member)` が 5 件、未使用 `eslint-disable`（`no-irregular-whitespace`）が 2 件の警告になる
+
+なお型検査（`bun check`）は採用済みで、約0.2秒。TypeScript 7.1 相当で検査するため、package.json の
+`typescript`（6.0.3 に固定）とは別物。ビルドの置き換え案は §3.11。
+
 ---
 
 ## 5. やってはいけないこと

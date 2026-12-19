@@ -57,7 +57,7 @@
 | `bun run watch` | 開発。デバッグ実行（F5）の preLaunchTask が自動で呼ぶ。esbuild の watch |
 | `bun run build` | 一回だけの開発ビルド（md2json + esbuild） |
 | `bun run chk:types` | 型検査のみ（`bun check -p tsconfig.chk.json`、src + server + test + tools）。リリース経路ではこれが唯一の型検査 |
-| `bun run lint` | ESLint を**全ファイルへ**（約10秒）。**ESLint 拡張機能は開いているファイルしか見ない**ので、これが無いと閉じたファイルの lint エラーに気づけなかった。`vscode:prepublish` からも呼ぶ |
+| `bun run lint` | bun 組み込みリンター（`bun lint --no-script --type-aware`）を**全ファイルへ**（約1秒。2026-12-19 に ESLint から切替。経緯は [build.md](build.md) §3.12）。従来の ESLint は `bun run lint:eslint`（約10秒）。**ESLint 拡張機能は開いているファイルしか見ない**ので、これが無いと閉じたファイルの lint エラーに気づけなかった。`vscode:prepublish` からも呼ぶ |
 | `bun test` | テスト |
 | `bun run version:patch` | package.json のバージョンを上げた後、続けて `release_chk` まで自動で走る（`:minor` / `:major` も同様）。git タグ・コミットは作らない（`-no-git-tag-version` はダッシュ1個だが npm が解釈してくれることを実測確認済み） |
 | `bun run release_chk` | **公開前チェック6項目 ＋ vsix 生成**（[tools/release_chk.ts](../../tools/release_chk.ts)）。`version:patch` 等から自動で呼ばれるので単独で叩く機会は少ない |
