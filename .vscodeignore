@@ -34,3 +34,5 @@ tsconfig*.json
 .stignore
 .stfolder/**
 	# Syncthing（mac↔Windows同期）の設定
+docs/
+	# 翻訳の確認用の対訳表（docs/translation-review/）。vsix には入れない

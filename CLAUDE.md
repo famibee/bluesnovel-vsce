@@ -75,5 +75,7 @@ SKYNovel の全タグの仕様。**タグの引数・既定値・値域を調べ
 `test:ui` が `bun` ではなく `node test/ui/runUI.mjs` なのは、Playwright を bun で
 動かすとタイムアウトするため。
 
+多言語化の訳（`package.nls.*.json`・`l10n/bundle.l10n.*.json`）を直したら、`bun run review:csv` で `docs/translation-review/` の表を作り直す。
+
 作業完了と報告する前に、TS を変更したら `bun run chk:types`、`server/` を変更したら
 `bun run test:int` も通す。

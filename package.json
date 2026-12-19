@@ -930,6 +930,7 @@
 		"build": "bun md2json && bun tools/build.ts",
 		"watch": "bun src/md2json.ts --watch & bun --watch tools/build.ts --watch",
 		"md2json": "bun src/md2json.ts",
+		"review:csv": "bun tools/export-review-csv.mjs",
 		"gen:updurl": "bun src/genUpdUrl.ts",
 		"update": "bun update --latest '!typescript' && bun run build && bun ncu_lsp && sudo bun update -g --latest",
 		"ncu_lsp": "cd server && bun update --latest && bun outdated && cd ..",

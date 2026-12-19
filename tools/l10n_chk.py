@@ -18,7 +18,7 @@ for fp in glob.glob('views/*.ts') + glob.glob('views/stg/*.ts*'):
 for fp in ['views/tmpwiz.htm', 'views/envinfo.htm', 'views/folder.htm', 'views/setting.htm']:
 	for m in RH.finditer(open(fp, encoding='utf-8').read()): keys.add(m.group(1).replace('{', '').replace('}', ''))
 ng = 0
-for lc in ['ja', 'zh-cn', 'zh-tw', 'es']:
+for lc in ['ja', 'zh-cn', 'zh-tw', 'es', 'ko', 'fr', 'pt-br', 'hi']:
 	d = json.load(open(f'l10n/bundle.l10n.{lc}.json', encoding='utf-8'))
 	miss = sorted(keys - set(d))
 	extra = sorted(set(d) - keys)
