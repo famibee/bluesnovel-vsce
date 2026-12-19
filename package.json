@@ -1,6 +1,6 @@
 {
 	"name": "bluesnovel",
-	"version": "5.0.0",
+	"version": "5.0.1",
 	"publisher": "famibee2",
 	"displayName": "BlueSNovel / SKYNovel",
 	"description": "%extension.description%",
@@ -837,7 +837,9 @@
 							"image": "%walkthrough.start.step1.image%",
 							"altText": "%walkthrough.start.template.alt%"
 						},
-						"completionEvents": ["onCommand:skynovel.TempWizard"]
+						"completionEvents": [
+							"onCommand:skynovel.TempWizard"
+						]
 					},
 					{
 						"id": "skynovel.start.env",
@@ -847,7 +849,9 @@
 							"image": "%walkthrough.start.step2.image%",
 							"altText": "%walkthrough.start.env.alt%"
 						},
-						"completionEvents": ["onCommand:skynovel.dlNode"]
+						"completionEvents": [
+							"onCommand:skynovel.dlNode"
+						]
 					},
 					{
 						"id": "skynovel.start.reference",
@@ -857,7 +861,9 @@
 							"image": "%walkthrough.start.step3.image%",
 							"altText": "%walkthrough.start.reference.alt%"
 						},
-						"completionEvents": ["onCommand:skynovel.openReferencePallet"]
+						"completionEvents": [
+							"onCommand:skynovel.openReferencePallet"
+						]
 					}
 				]
 			}

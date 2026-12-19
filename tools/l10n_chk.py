@@ -24,5 +24,9 @@ for lc in ['ja', 'zh-cn', 'zh-tw', 'es', 'ko', 'fr', 'pt-br', 'hi', 'ar']:
 	extra = sorted(set(d) - keys)
 	print(f'{lc}: 使用 {len(keys)} / bundle {len(d)}  不足 {len(miss)}  余り {len(extra)}')
 	for k in miss: print('  不足:', k[:100]); ng = 1
+	# プレースホルダ（`$`・`{n}`）の個数が原文と違う訳は、値がずれる・欠けるので落とす
+	for k, v in d.items():
+		if k.count('$') != v.count('$') or sorted(re.findall(r'\{\d+\}', k)) != sorted(re.findall(r'\{\d+\}', v)):
+			print('  プレースホルダ不一致:', k[:80]); ng = 1
 	for k in extra: print('  余り:', k[:100])
 sys.exit(ng)

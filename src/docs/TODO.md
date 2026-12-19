@@ -27,10 +27,9 @@
 
 ### いつでも安全に着手できる
 
-**tmpwiz の walkthrough（v5.0.1 に載せる）：実装済み・未コミット。残りの確認**（詳細は [features.md](features.md)）
+**tmpwiz の walkthrough・多言語化（v5.0.1）：リリース後の確認**（詳細は [features.md](features.md)）
 
-- (1) 実機（mac・Win）で、新規インストールの vsix を入れて**初回だけ自動で開く**こと、既存の利用者の更新では**勝手に開かない**ことを確認する
-- (2) 3手順の画面を目で見て確かめる（mac は 2026-12-19 に確認済み。手順1〜3とも実画面の画像 `views/walkthrough/step1〜3.png`）。**画像は日本語 UI の撮影**なので、多言語化（下記）の際は言語ごとに撮り直す。日本語の `package.nls.ja.json` の見え方は、日本語化パックを入れた環境で未確認
+- (1) ウォークスルーの自動表示（2026-12-20、Win=VSCode 1.151.1・mac で実機確認済み）：画面からの「Install from VSIX」の直後に自動で前面に開く／タブを閉じて開き直した2回目は開かず、Welcome の一覧に [New] が出るだけ／CLI（`code --install-extension`）では開かず [New] だけ（Win）。**旧版（v4.36.9）への vsix 上書きでも開く**（Win。「更新では開かない」という当初の想定は VSIX の上書きでは成り立たない。Marketplace 経由の更新は、Marketplace が使えず未検証）。⚠️ 閉じずに終了すると、VSCode が前回のタブを復元するので、2回目も前面に出て見える。**残り**：次の版（5.0.2 以降）の vsix 上書きで開かないこと（版が出たときに確認）
 - (4) **多言語化（10言語。en・ja・zh-cn・zh-tw・es・ko・fr・pt-br・hi・ar。範囲は「UI＋診断メッセージ」。タグ辞書 `src/md/*.md` は対象外）の残り**。実装済みの仕組みは `src/WvL10n.ts`・`views/l10n.ts`・`server/src/L10n.ts`・`tools/l10n_*.py`
 	- ⚠️ **test:int / test:ui は英語 UI の VSCode で動く**ので、期待文字列は英語（`test/ui/runUI.ts`）
 	- 💡 言語パックを入れた直後の初回起動は英語のまま（VSCode の仕様。案内は不要）
@@ -40,7 +39,6 @@
 	- **画像**：ウォークスルーの手順3（タグ一覧）と手順1（「桜の樹の下には」）は日本語のまま。`envinfo` の画像は英語表示の Node.js インストーラ
 	- **翻訳の品質**：AI の下書き。母語話者レビューは、公開して issue/PR で修正を受ける方針。直したら `bun run review:csv`
 	- 実機の見え方は ja・zh-cn・zh-tw・es・ko・fr・pt-br で確認済み（e2e は最小限の方針）。ar は未確認
-- (6) `package.json` の version を 5.0.1 に上げる（リリース時）
 
 ### 前提が揃うまで着手できない
 

@@ -180,15 +180,15 @@ fn:Project.ts drop scheme:file
 import type {T_H_ADIAG} from '../server/src/LspWs';
 export const hDiagL2s	:{[code_name: string]: T_H_ADIAG} = {
 	ファイル重複: {
-		mes	: 'プロジェクト内でファイル【$】が重複しています。フォルダを縦断検索するため許されません',
+		mes	: 'The file [$] is duplicated in the project. This is not allowed because folders are searched across directories',
 		sev	: 'W',
 	},
 	ファイル名合成文字: {
-		mes	: 'ファイル名は濁点(゛)・半濁点(゜)など合成文字を避けて下さい。トラブルの元です',
+		mes	: 'Avoid composed characters such as dakuten (゛) and handakuten (゜) in file names. They cause trouble',
 		sev	: 'W',
 	},
 	文字コード異常: {
-		mes	: '文字コードが異常（$）です。UTF8 か ASCII にして下さい',
+		mes	: 'The character encoding is invalid ($). Use UTF8 or ASCII',
 		sev	: 'E',
 	},
 }

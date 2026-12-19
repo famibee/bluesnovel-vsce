@@ -28,5 +28,5 @@ export function l10nHtml(html: string): string {
 	.replace('<html>', `<html lang="${lang}"${dir}>`)
 	.replaceAll(/\{\{\{(.+?)\}\}\}/g, (_, en: string)=> l10n.t(en))
 	.replaceAll(/\{\{(.+?)\}\}/g, (_, en: string)=> escHtml(l10n.t(en)))
-	.replace('</head>', `<script type="application/json" id="l10n">${dic}</script>\n</head>`);
+	.replace('</head>', ()=> `<script type="application/json" id="l10n">${dic}</script>\n</head>`);	// 関数で渡す（文字列だと訳文中の `$&` `$'` が置換パターンと解釈される）
 }
