@@ -33,6 +33,44 @@ const oBuild: BuildOptions = {
 	}
 }
 
+{	// === フォント最適化の worker（subset-font = HarfBuzz の WASM）===
+	// WASM は同期で動き、拡張機能ホストを固めるので別スレッドにしている（src/batch/subset_font_worker.ts）。
+	//
+	// subset-font は wasm を `readFile(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'))`
+	// で読む。バンドルすると require.resolve が実行時に node_modules を探し、vsix は
+	// --no-dependencies で作るので「Cannot find module」で落ちる。そこでこの1行を
+	// 「同じフォルダの harfbuzz-subset.wasm を読む」に差し替え、wasm を dist/ へ別ファイルで置く。
+	// minify した JS へ base64 で埋め込まないのは、Marketplace の自動スキャン
+	// （wasm 入りの拡張機能が疑われやすい）に、素性の分かる .wasm として見せるため。
+	const WASM = 'harfbuzz-subset.wasm';
+	const HB_READ = "await readFile(require.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm'))";
+	const ctx = await context({
+		...oBuild,
+		entryPoints	: ['./src/batch/subset_font_worker'],
+		platform	: 'node',
+		format		: 'cjs',
+		plugins		: [{name: 'hb-wasm-sidecar', setup(b) {
+			b.onLoad({filter: /subset-font[\\/]index\.js$/}, async a=> {
+				const src = await Bun.file(a.path).text();
+				// subset-font が更新されて該当行が変わったら、黙って壊れず、ここで落とす
+				if (! src.includes(HB_READ)) throw new Error(`subset-font の wasm 読み込み行が変わりました。tools/build.ts の HB_READ を直して下さい（${a.path}）`);
+				return {
+					contents: src.replace(HB_READ, `await readFile(require('node:path').join(__dirname, '${WASM}'))`),
+					loader: 'js',
+					resolveDir: a.path.replace(/[\\/]index\.js$/, ''),
+				};
+			});
+		}}],
+	});
+	if (watch) await ctx.watch(); else {
+		await ctx.rebuild();
+		await ctx.dispose();
+	}
+	// subset-font が読むのと同じ wasm を、subset-font の位置から探す（hoist の仕方に依らない）。
+	// 見つからなければここで落ちる
+	await Bun.write(`dist/${WASM}`, Bun.file(Bun.resolveSync(`harfbuzzjs/dist/${WASM}`, `${process.cwd()}/node_modules/subset-font`)));
+}
+
 {	// === snsys_pre ===
 	const ctx = await context({
 		...oBuild,

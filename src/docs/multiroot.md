@@ -130,7 +130,7 @@ Win側セッションで `test:int`・`test:ui`・`chk:types` 全通過を確認
 
 **全体で1つでよい**もの（マシンや拡張機能に属し、プロジェクトに属さない）：
 
-`ActivityBar.#hEnv`（node/npm/bun/pip の有無）、`#pathPyScripts`、
+`ActivityBar.#hEnv`（node/npm/bun の有無）、
 `statBreak`（シェルの区切り。OS で決まる）、`useBun`、
 `aTagSum`（md.json の中身。エンジン差は `mkTagPickItems()` が引数で吸収）、
 `Project.#doneBoot`（起動一度きりの印）。

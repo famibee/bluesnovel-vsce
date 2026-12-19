@@ -136,4 +136,12 @@ export function RangeField({id, label, value, max, min, step, disabled, onInput,
 
 
 export const fmtByte = (n: number)=> `${n.toLocaleString('ja-JP')} byte`;
-export const fmtRatio = (a: number, b: number)=> (a / b).toLocaleString('ja-JP');
+/** 削減率（%）。a=出力サイズ、b=元サイズ。元が 0 なら割れないので「-」。
+ * 小さくなれば正（99.6%）、変わらなければ 0%、大きくなれば負 */
+export const fmtReduce = (a: number, b: number)=> {
+	if (! (b > 0)) return '-';
+
+	// 丸めてから符号を決める（わずかに増えただけで「-0.0%」と出さない。+0 は -0 を 0 にする）
+	const r = Math.round((1 - a / b) *1000) /10 +0;
+	return `${r.toLocaleString('ja-JP', {minimumFractionDigits: 1, maximumFractionDigits: 1})}%`;
+};

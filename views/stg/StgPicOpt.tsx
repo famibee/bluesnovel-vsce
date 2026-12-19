@@ -7,7 +7,7 @@
 
 import {useState} from 'preact/hooks';
 import {sendPicQ, sendPicQDef, useStg} from './store';
-import {CheckField, fmtByte, fmtRatio, getLeftRangeBadge, RangeField, Row} from './parts';
+import {CheckField, fmtByte, fmtReduce, getLeftRangeBadge, RangeField, Row} from './parts';
 import type {T_OPTPIC_FILE} from '../../src/types';
 
 export function StgPicOpt() {
@@ -44,7 +44,7 @@ export function StgPicOpt() {
 			<tr>
 				<td class="num">{fmtByte(oOptPic.sum.baseSize)}</td>
 				<td class="num">{fmtByte(oOptPic.sum.webpSize)}</td>
-				<td>{fmtRatio(oOptPic.sum.webpSize, oOptPic.sum.baseSize)}</td>
+				<td>{fmtReduce(oOptPic.sum.webpSize, oOptPic.sum.baseSize)}</td>
 			</tr>
 			</tbody></table>
 		</div>}
@@ -65,7 +65,7 @@ export function StgPicOpt() {
 					<td>{e.webp_q ?? `${String(oWss['cnv.mat.webp_quality'])} (基本の値)`}</td>
 					<td class="num">{fmtByte(e.baseSize)}</td>
 					<td class="num">{fmtByte(e.webpSize)}</td>
-					<td>{fmtRatio(e.webpSize, e.baseSize)}</td>
+					<td>{fmtReduce(e.webpSize, e.baseSize)}</td>
 				</tr>
 				{openNm === e.nm && <tr class="stg-table-detail">
 					<td colSpan={5}><PicDetail e={e} nm={e.nm}

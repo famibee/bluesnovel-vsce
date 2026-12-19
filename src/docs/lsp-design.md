@@ -19,7 +19,7 @@
 そして **LSP を fs フリーにしても本体側は vscode.dev に乗らない**（2026/07 実測）：
 - `workspace.fs` は**非同期のみ**（`readFile(uri): Thenable<Uint8Array>`、同期版なし）。
 本体側の同期ファイル I/O は **114 箇所**あり、全て async 化＝呼び出し連鎖の書き換え
-- **child_process 依存が 8 ファイル。** npm/bun タスク・Electron 梱包・pyftsubset は
+- **child_process 依存が 8 ファイル。** npm/bun タスク・Electron 梱包・フォント最適化（worker_threads）は
 ブラウザでは原理的に不可能。機能を削った別物（`browser` エントリで
 構文強調＋LSP のみ）を作る話になる＝製品判断であってリファクタリングではない
 

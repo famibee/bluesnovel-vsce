@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import {useStg} from './store';
-import {CheckField, fmtByte, fmtRatio, Row} from './parts';
+import {CheckField, fmtByte, fmtReduce, Row} from './parts';
 
 export function StgSndOpt() {
 	const oWss = useStg(s=> s.oWss);
@@ -45,7 +45,7 @@ export function StgSndOpt() {
 			<tr>
 				<td class="num">{fmtByte(oOptSnd.sum.baseSize)}</td>
 				<td class="num">{fmtByte(oOptSnd.sum.optSize)}</td>
-				<td>{fmtRatio(oOptSnd.sum.optSize, oOptSnd.sum.baseSize)}</td>
+				<td>{fmtReduce(oOptSnd.sum.optSize, oOptSnd.sum.baseSize)}</td>
 			</tr>
 			</tbody></table>
 		</div>}
@@ -61,7 +61,7 @@ export function StgSndOpt() {
 				<td>{e.nm}</td>
 				<td class="num">{fmtByte(e.baseSize)}</td>
 				<td class="num">{fmtByte(e.optSize)}</td>
-				<td>{fmtRatio(e.optSize, e.baseSize)}</td>
+				<td>{fmtReduce(e.optSize, e.baseSize)}</td>
 			</tr>)}
 			</tbody></table>
 		</div>}

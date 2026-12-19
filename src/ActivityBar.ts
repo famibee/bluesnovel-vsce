@@ -7,7 +7,7 @@
 
 import type {T_TMPWIZ} from './types';
 import {escRep, isPrjFldName, isRefSpec, isVerNum, parseJson, strPkgJson} from './CmnShare';
-import {chkBun, is_win, isNewTmp, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
+import {chkBun, isNewTmp, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
 import type {T_LocalSNVer} from './Project';
@@ -38,10 +38,6 @@ const CFG_CHK_EXT_VER = 'skynovel.chkExtUpdate';
 // Marketplace 削除により、再公開は新しい extension name になった（TODO §3.5）。
 // 旧 ID は復活しないので、この2つは**別の拡張機能として共存できてしまう**
 const ID_OLD_EXT = 'famibee2.skynovel2';
-
-// Windows では pip.exe と python.exe が別の Python を指すことがある。
-// 有無の判定・導入・Scripts の場所の特定を、同じ python に揃える
-const CMD_PIP = is_win ?'python -m pip' :'pip';
 
 /**
  * 「4.31.1」を比較可能な数値に。`v` 接頭辞にも対応。
@@ -96,7 +92,6 @@ type T_H_ENV = {
 	TEMP_ESM_VER	: T_ENV;
 	TEMP_CJS_VER	: T_ENV;
 	TEMP_BLUES_VER	: T_ENV;
-	PY_FONTTOOLS	: T_ENV;
 }
 
 
@@ -127,8 +122,6 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 					icon: 'skynovel',		label: '(web) BlueSNovel'},
 				{nm: 'TEMP_BLUES_VER',
 					icon: 'skynovel',		label: '(web) テンプレ blues'},
-				{nm: 'PY_FONTTOOLS',
-					icon: 'python-brands',	label: 'fonttools'},
 			])
 			.map(({nm, icon, label})=> {
 				const ti = new TreeItem(label);
@@ -164,7 +157,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			this.#canTempWizard = true;
 
 			// ツリーとコマンドの登録は、環境確認（#chkEnv）や LSP 起動
-			// （#workSps.start）を待たずに済ませる。待つと pip / npm の
+			// （#workSps.start）を待たずに済ませる。待つと npm の
 			// 呼び出しが終わるまでアクティビティバーが空になり、コマンドも
 			// 「見つかりません」になってしまう。各項目の表示は #chkEnv が
 			// 項目ごとに onDidChangeTreeData を fire して埋めていく
@@ -251,9 +244,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		const tiNode = ActivityBar.#hEnv.NODE.ti;
 		const tiNpm = ActivityBar.#hEnv.NPM.ti;
 		const tiBun = ActivityBar.#hEnv.BUN.ti;
-		const tiPFT = ActivityBar.#hEnv.PY_FONTTOOLS.ti;
 		// 再確認（refresh ボタン）で前回の error / warn アイコンが残らないよう戻す
-		for (const nm of <const>['NODE', 'NPM', 'BUN', 'PY_FONTTOOLS']) {
+		for (const nm of <const>['NODE', 'NPM', 'BUN']) {
 			const e = ActivityBar.#hEnv[nm];
 			e.ready = false;
 			e.ti.description = '-- 確認中…';
@@ -292,30 +284,6 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		}));
 
 		await Promise.allSettled([
-			new Promise<void>(re=> exec(`${CMD_PIP} list`, (e, stdout)=> {
-				if (isOld()) {re(); return}
-
-				if (e) {
-					tiPFT.description = '-- pip error';
-					tiPFT.iconPath = oIcon('error');
-					this.#onDidChangeTreeData.fire(tiPFT);
-					re();
-					return;
-				}
-
-				// pip list は「Brotli」と大文字始まりで出るので i フラグ必須
-				if (! /^fonttools\s/gim.test(stdout)
-				|| ! /^brotli\s/gim.test(stdout)) {
-					tiPFT.description = '-- 未導入（フォント最適化を使う時に確認します）';
-					tiPFT.iconPath = oIcon('warn');
-					this.#onDidChangeTreeData.fire(tiPFT);
-					re();
-					return;
-				}
-
-				this.#onReadyPyFontTools();
-				re();
-			})),
 			pNode,
 			new Promise<void>(re=> exec('npm -v', (e, stdout)=> void pNode.then(()=> {
 				if (isOld()) {re(); return}
@@ -362,76 +330,6 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			}),
 		]);
 		return isOld() ?undefined :ActivityBar.#hEnv.NPM.ready;
-	}
-
-	// fonttools / brotli が揃っている場合の処理
-	#onReadyPyFontTools() {
-		const tiPFT = ActivityBar.#hEnv.PY_FONTTOOLS.ti;
-		ActivityBar.#hEnv.PY_FONTTOOLS.ready = true;
-		tiPFT.description = '-- ready';
-		tiPFT.iconPath = oIcon('python-brands');
-		this.#onDidChangeTreeData.fire(tiPFT);
-
-		// fonttools用、環境変数PATHに pyftsubset.exe があるパスを追加
-		if (! is_win) return;
-		// pyftsubset.exe の置き場は、--user 導入なら %APPDATA%\Python\PythonXX\Scripts、
-		// 本体側（システム Python・venv）への導入なら prefix\Scripts と別れる。
-		// pip list は両方を見つけるので、どちらに在るかを実在で確かめる（無ければ PATH 任せ）
-		exec('python -c "import sysconfig;print(sysconfig.get_path(\'scripts\',\'nt_user\'));print(sysconfig.get_path(\'scripts\'))"', (e, stdout)=> {
-			if (e) return;	// ありえないが
-			const path = stdout.split(/\r?\n/).map(s=> s.trim()).find(
-				p=> p !== '' && existsSync(`${p}\\pyftsubset.exe`)
-			);
-			if (! path) return;
-
-			ActivityBar.#pathPyScripts = path;
-			this.ctx.environmentVariableCollection.prepend('PATH', path +';');
-		});
-	}
-	static #pathPyScripts = '';
-	/**
-	 * pyftsubset の実行コマンド。
-	 * pip install --user のスクリプトは %APPDATA%\Python\PythonXX\Scripts に入るが、
-	 * ここは PATH に無いことが多い。environmentVariableCollection での PATH 追加は
-	 * VSCode のターミナルにしか効かず、拡張機能からの execFile() には効かないので、
-	 * 場所が分かっている場合はフルパスで実行する
-	 */
-	static get cmdPyftsubset() {return this.#pathPyScripts
-		? `${this.#pathPyScripts}\\pyftsubset`
-		: 'pyftsubset'}
-
-	//MARK: フォント最適化に必要な Python パッケージの導入
-	// 未導入なら、同意を得てから pip install する。断られたら false
-	static prepPyFontTools() {return this.#actBar.#prepPyFontTools()}
-	async #prepPyFontTools(): Promise<boolean> {
-		if (ActivityBar.getReady('PY_FONTTOOLS')) return true;
-
-		const CMD = `${CMD_PIP} install ${is_win ?'--user ' :''}fonttools brotli`;
-		const a = await window.showInformationMessage(
-			'フォント最適化には Python パッケージ fonttools と brotli が必要です',
-			{modal: true, detail: `この拡張機能から次のコマンドを実行してもよろしいですか？
-
-    ${CMD}
-${is_win ?'\n実行後、pyftsubset を見つけられるよう VSCode ターミナルの PATH に Python の Scripts フォルダを追加します。\n' :''}
-【手動で入れる】を選んだ場合、コマンドは実行しません。ご自分で導入したあと、アクティビティバー【開発環境】の更新ボタンを押して下さい。`},
-			'実行する', '手動で入れる',
-		);
-		if (a !== '実行する') return false;
-
-		return window.withProgress({
-			location	: ProgressLocation.Notification,
-			title		: CMD,
-			cancellable	: false,
-		}, ()=> new Promise<boolean>(re=> exec(CMD, e=> {
-			if (! e) {this.#onReadyPyFontTools(); re(true); return}
-
-			const tiPFT = ActivityBar.#hEnv.PY_FONTTOOLS.ti;
-			tiPFT.description = '-- install失敗';
-			tiPFT.iconPath = oIcon('error');
-			this.#onDidChangeTreeData.fire(tiPFT);
-			void window.showErrorMessage(`${CMD} に失敗しました`, {modal: true, detail: e.message});
-			re(false);
-		})));
 	}
 
 

@@ -114,7 +114,7 @@ mac 側から依頼し、結果を受け取って `file-watch.md`/`testing.md` �
 Windows 側でそのまま動く見込み。**未検証**
 
 ⚠️ **CI（GitHub Actions の `windows-latest` ランナー）は保留（2026-09-13 検討）。**
-Windows PC の電源問題は解消できるが、実機固有の挙動（アイコン生成の Python 依存など）
+Windows PC の電源問題は解消できるが、実機固有の挙動（パス・exe 起動など）
 は CI では検証できず、GUI を伴う `test:ui`（Playwright/Electron）が Windows CI
 ランナーで安定して動くかも未検証のまま。1ケースだけ試すところから。
 

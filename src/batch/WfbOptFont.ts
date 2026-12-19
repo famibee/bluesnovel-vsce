@@ -10,13 +10,12 @@ import {type T_H_FONTJSON, type T_H_BJ_subset_font, type T_E2V_CNVFONT, type T_E
 import type {FULL_PATH} from '../CmnLib';
 import {foldProc, getFn, is_win, normFp} from '../CmnLib';
 import type {PrjCmn} from '../PrjCmn';
-import {ActivityBar} from '../ActivityBar';
+import {SubsetWorker} from './SubsetWorker';
 import {WatchFile} from './WatchFile';
 
-import {basename, extname} from 'node:path';
+import {basename, extname, join} from 'node:path';
 import {userInfo} from 'node:os';
 import {stat} from 'node:fs/promises';
-import {execFile} from 'node:child_process';
 import {copy, existsSync, outputFile, outputFileSync, outputJson, readFileSync, readJson, removeSync} from 'fs-extra';
 import {window, ProgressLocation, type Progress, CancellationToken} from 'vscode';
 
@@ -109,9 +108,6 @@ export class WfbOptFont extends WatchFile {
 
 	// 成否を返す。false ならフォント変換は行っていないので、呼び出し元は設定を戻すこと
 	async	#procOnOff(minify: boolean): Promise<boolean> {
-		// pyftsubset を使うのは minify 時のみ。未導入なら同意を得て導入する。
-		// 旧フォントを削除する前に確認する（断られてもフォントは消えない）
-		if (minify && ! await ActivityBar.prepPyFontTools()) return false;
 		// 走査待ちの編集があると、古い使用文字でサブセット化してしまう
 		if (minify) await this.#flushScan();
 
@@ -272,6 +268,10 @@ export class WfbOptFont extends WatchFile {
 	async #proc(minify: boolean, hFont?: T_H_FONTJSON, hGrp: {[nms: string]: string} = {}) {
 		const oFont = hFont ?? <T_H_FONTJSON>await readJson(this.#PATH_FONT_JSON, {encoding: 'utf8'});
 
+		// 実処理（subset-font = WASM）は同期で拡張機能ホストを固めるので、別スレッドで行う。
+		// 呼び出しごとに専用の worker を持つ（共有すると、片方の終了がもう片方を止める）
+		const sw = new SubsetWorker(join(this.pc.ctx.extensionPath, 'dist', 'subset_font_worker.js'));
+
 		const aP: Promise<void>[] = [];
 		let start_cnt = 0;
 		const hMissChr: {[nm: string]: Set<string>} = {};	// フォントに無い文字
@@ -284,47 +284,31 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		try {
 			if (tknCancel.isCancellationRequested) return;
 
+			// 処理中のログ（[Open]ボタンから開く）。変換後に欠落文字の一覧で上書きする
 			const fnTmp = this.#PATH_BATOUT_JSON.slice(0, -5) +`_${nm}.txt`;
 			await outputFile(fnTmp, str, {encoding: 'utf8'});
 				// views/vue/StgPkg.vue のボタンから開けるログ
 
-			// シェルを介さない（フォント名などの記号を、シェルに解釈させない）
-			await new Promise<void>((re, rj)=> execFile(ActivityBar.cmdPyftsubset, [
-				ssf.inp, `--text-file=${fnTmp}`, '--layout-features=*', '--flavor=woff2', `--output-file=${ssf.out}`, '--verbose',
-			], {maxBuffer: 64 *1024 *1024}, (e, _stdout, stderr)=> {
-				if (e) {
-					const m = `${nm} 出力エラー：`+ e.message.replace(/--text-file=[^\n]+/, '...')
-					+ (e.code === 'ENOENT'
-						? '\npyftsubset が見つかりません。Python の Scripts フォルダに PATH が通っているか確認して下さい'
-						: '');
-					console.error(m);
-					rj(new Error(m));	// 必須。ないとログエラーが出ない
-						// ssf.err への追加は catch 側で行う（二重に出さない）
-					return;
-				}
+			// 実処理は worker スレッドで行う（WASM は同期で、拡張機能ホストを固めるため）
+			const sub = await sw.run({inp: ssf.inp, out: ssf.out, txt: str}, tknCancel);
+			if (sub.err) throw new Error(sub.err);
 
-				const err = stderr.replaceAll(this.pc.PATH_WS, '::PATH_WS::');
-				outputFileSync(fnTmp, err, {encoding: 'utf8'});
+			prg.report({
+				increment: 100 /aP.length,
+				message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
+			});
 
-				prg.report({
-					increment: 100 /aP.length,
-					message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
-				});
-
-				const a = /Missing glyphs for requested Unicodes: (\[[^\]]+])/.exec(err);	// 1 match (45 steps, 100us) PCRE2 https://regex101.com/r/q0SRoe/1
-				if (a) {	// 出力はできているので失敗扱いにせず、警告は後でまとめる
-					const aCode = <string[]>JSON.parse(a[1]?.replaceAll('\'', '"') ?? '[]');
-					hMissChr[nm] = new Set(aCode.map(c=> String.fromCodePoint(
-						parseInt(c.slice(2), 16)
-					)));
-				}
-
-				re();
-			}));
+			// 出力はできているので失敗扱いにせず、警告は後でまとめる
+			const aMiss = sub.aMiss.map(cp=> `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
+			outputFileSync(fnTmp, sub.warn
+				? sub.warn +'\n'
+				: aMiss.length === 0
+				? '欠落文字はありません（Missing glyphs なし）\n'
+				: `Missing glyphs for requested Unicodes: [${aMiss.map(c=> `'${c}'`).join(', ')}]\n`, {encoding: 'utf8'});
+			if (sub.aMiss.length > 0) hMissChr[nm] = new Set(sub.aMiss.map(cp=> String.fromCodePoint(cp)));
 		} catch (e) {
-			if (e instanceof Error) ssf.err += e.message.replace(/--text-file=[^\n]+/, '...') +'\n';
-			else ssf.err += `err pyftsubset "${ssf.inp}"`;
-			ssf.err = this.#maskAll(ssf.err);	// コマンドラインに生パスが含まれる
+			ssf.err += (e instanceof Error ?e.message :`err subset "${ssf.inp}"`) +'\n';
+			ssf.err = this.#maskAll(ssf.err);	// 例外メッセージに生パスが含まれうる
 		}
 	}
 	: ssf=> copy(ssf.inp, ssf.out);
@@ -345,7 +329,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 				const ssf = oBJ[nm] = {
 					inp: inp2,
 					out: `${this.pc.PATH_WS}/doc/prj/script/${nm}${minify ?'.woff2' :extname(inp)}`,
-					iSize: 1, oSize: 1, err: '',
+					iSize: 0, oSize: 0, err: '',
 				};
 				if (! inp2 || ! existsSync(inp2)) {
 					ssf.err = `変換失敗です。フォント【${nm}】の入力ファイル ${
@@ -356,7 +340,8 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 
 				aP.push(cnv(ssf, nm, txt, prg, tknCancel));
 			}
-			await Promise.allSettled(aP);
+			try {await Promise.allSettled(aP)}
+			finally {sw.term()}
 		});
 
 		for (const [nm, ssf] of Object.entries(oBJ)) {
@@ -405,7 +390,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		}
 	}
 		// 異体字セレクタ。フォントは通常の文字対応表でなく異体字の表に持つので、
-		// 対応していても pyftsubset は「Missing glyphs」に挙げる
+		// 対応していても、cmap（format 4/12）だけを見る cmapSet() では「無い」と出る
 		readonly	#REG_VARIATION_SEL	= /[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
 
 	updDiag(InfFont: T_INF_INTFONT): T_H_ADIAG_L2S {

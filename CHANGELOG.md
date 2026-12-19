@@ -1,3 +1,24 @@
+## v5.0.0
+
+**Python が不要になりました。** フォント最適化を、Python の `pyftsubset`（fonttools）から、拡張機能の中で動く処理に作り替えました。Windows でも、`pip install` やインストール確認ダイアログなしで、フォント最適化が使えます。
+
+**フォント最適化**
+- feat(font)!: フォント最適化を、拡張機能に同梱した HarfBuzz（WebAssembly）で行うようにした。Python・pip・fonttools・brotli は不要
+	- 処理は別スレッド（worker）で行うので、変換中も VSCode は固まりません
+	- 出力は従来の `pyftsubset` と同等（縦書きなどの OpenType 機能・hinting・文字の形を保ち、サイズ差は 1% 未満）。mac・Windows、TrueType・CFF・可変フォントで、元のフォントと全文字を比較して確認しました
+	- すでに導入済みの fonttools / brotli は、そのまま残ります。不要なら `pip uninstall fonttools brotli` で消せます
+- feat(env): アクティビティバー【開発環境】の「fonttools」の行と、PATH への Python の `Scripts` 追加を廃止
+- fix(font): フォントに無い文字の警告を、フォントの文字対応表から求めるように変更（従来は `pyftsubset` の出力を読んでいた）。改行・タブなどの制御文字は警告に出さない
+- docs(readme): 「この拡張機能がユーザー環境で実行するもの」を更新。同梱する WebAssembly（`dist/harfbuzz-subset.wasm`）と、新たに同梱するライブラリのライセンス表記（`THIRD_PARTY_LICENSES.md`）を追加
+
+**設定画面**
+- fix(setting): 画像・音声・フォントの最適化の表の「削減率」が、出力と元の比（0.004 など）で出ていた件を、削減された割合（99.6% など）の表示に修正
+
+**開発**
+- chore(lint): lint を `bun lint` に切り替え。ビルドで生成される `test/**/*.mjs` を lint 対象から除外
+- test: 設定画面でフォント最適化を ON/OFF する UI テストと、worker・削減率の単体テストを追加
+- chore(deps): `subset-font`・`fontverter` を追加
+
 ## v4.36.9
 
 Windows・Linux で、濁点・半濁点を分けた名前（NFD）のファイルが読めない件と、暗号化フォルダのずれを修正。

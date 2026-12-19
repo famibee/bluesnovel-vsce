@@ -31,9 +31,6 @@ const ok = (mes: string)=> console.log(`  ✓ ${mes}`);
 //	（ユーザーに見えるタスク実行 = ShellExecution は対象外。それは別途 README に明記）
 const H_ALLOW_EXEC: {[fp: string]: {cmd: string, why: string}[]} = {
 	'src/ActivityBar.ts': [
-		{cmd: 'pip list',			why: '検出のみ。導入はしない'},
-		{cmd: 'pip install',		why: 'モーダルで同意を得た後だけ実行（#prepPyFontTools）'},
-		{cmd: 'python -c',			why: 'pyftsubset の場所を得る（sysconfig の Scripts パスを表示するだけ。固定の文字列で、利用者の入力を含まない）'},
 		{cmd: 'node -v',			why: 'バージョン検出'},
 		{cmd: 'npm -v',				why: 'バージョン検出'},
 	],
@@ -42,9 +39,6 @@ const H_ALLOW_EXEC: {[fp: string]: {cmd: string, why: string}[]} = {
 	],
 	'src/Project.ts': [
 		{cmd: 'powershell',			why: 'Get-ExecutionPolicy の読み取りのみ。シェルを介さない'},
-	],
-	'src/batch/WfbOptFont.ts': [
-		{cmd: 'pyftsubset',			why: 'フォント最適化の実処理。導入済みの確認後に実行'},
 	],
 };
 const REG_EXEC = /\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync)\s*\(\s*[`'"]([^`'"]*)/g;
@@ -123,8 +117,11 @@ const A_REJECT_OWN = [
 		// 一度これを 140 ファイルまるごと vsix に混入させたので検査に加えた
 ];
 const A_NEED_FILE = [
-	'package.json', 'README.md', 'CHANGELOG.md', 'LICENSE',
+	'package.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_LICENSES.md',
+		// THIRD_PARTY_LICENSES.md は BSD-3-Clause の再配布条件（表示の同梱）のため
 	'dist/extension.js', 'dist/LangSrv.js', 'dist/md.json',
+	'dist/subset_font_worker.js', 'dist/harfbuzz-subset.wasm',
+		// フォント最適化。wasm は JS へ埋め込まず別ファイルで同梱する（tools/build.ts）
 	'views/setting.htm', 'views/setting.js', 'views/setting.css',	// 設定画面
 	// views/*.ts から生成する webview スクリプト（ビルド忘れの検出）。
 	// score.js は CteScore（SKYNovel.score）凍結中のため対象外（2026-10-22）

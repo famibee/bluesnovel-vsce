@@ -59,7 +59,7 @@ it('拡張機能が起動し、テスト用の入口を公開している', asyn
 // ⚠️ **他のケースより先に置くこと。** 後続が api.clearTrace() を呼ぶので、
 // 起動時の記録はそれまでにしか読めない
 it('【調査】起動にかかる時間', async ()=> {
-	await sleep(6000);		// 環境確認（pip/node/npm/bun）と LSP の初回走査を待つ
+	await sleep(6000);		// 環境確認（node/npm/bun）と LSP の初回走査を待つ
 	const h = api.getTraceMs();
 	const one = (k: string)=> {
 		const a = h[k] ?? [];
@@ -68,7 +68,7 @@ it('【調査】起動にかかる時間', async ()=> {
 	console.log('  ── 起動（拡張機能のロード開始からの経過）──');
 	console.log(`    操作可能まで（ツリー・コマンド登録）  ${one('起動.操作可能まで.ms')}`);
 	console.log(`    LSP 準備まで（ホバー・補完が効く）    ${one('起動.LSP準備まで.ms')}`);
-	console.log(`    環境確認まで（pip/node/npm/bun）      ${one('起動.環境確認まで.ms')}`);
+	console.log(`    環境確認まで（node/npm/bun）          ${one('起動.環境確認まで.ms')}`);
 	if ((h['起動.操作可能まで.ms'] ?? []).length === 0) {
 		throw new Error('起動の計測が記録されていない');
 	}

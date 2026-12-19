@@ -7,7 +7,7 @@
 
 import {openURL} from './bridge';
 import {selectIcon, useStg} from './store';
-import {CheckField, fmtByte, fmtRatio, Row, Section} from './parts';
+import {CheckField, fmtByte, fmtReduce, Row, Section} from './parts';
 
 // パスが空のあいだのダミーアイコン（白地に音符っぽい四角）
 const SRC_ICON_DEF = 'data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjY0MCIgcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgbWVldCIgdmlld0JveD0iMCAwIDY0MCA2NDAiIHdpZHRoPSI2NDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPjxkZWZzPjxwYXRoIGlkPSJhIiBkPSJtMCAzMjBjMCAxNzYuNzIgMTQzLjI4IDMyMCAzMjAgMzIwczMyMC0xNDMuMjggMzIwLTMyMC0xNDMuMjgtMzIwLTMyMC0zMjAtMzIwIDE0My4yOC0zMjAgMzIwem0yMDAgMTAwdi0yMDBoODB2MjAwem0xNjAgMHYtMjAwaDgwdjIwMHoiLz48L2RlZnM+PHBhdGggZD0ibTE0Ny40OSAxODAuNDFoMzUyLjR2MjgyLjY5aC0zNTIuNHoiIGZpbGw9IiNmZmYiLz48dXNlIGZpbGw9IiMyZTJlMmUiIHhsaW5rOmhyZWY9IiNhIi8+PHVzZSBmaWxsPSJub25lIiB4bGluazpocmVmPSIjYSIvPjwvc3ZnPg==';
@@ -56,7 +56,7 @@ export function StgPkg() {
 					<td>{e.mes}</td>
 					<td class="num">{fmtByte(e.iSize)}</td>
 					<td class="num">{fmtByte(e.oSize)}</td>
-					<td>{fmtRatio(e.oSize, e.iSize)}</td>
+					<td>{fmtReduce(e.oSize, e.iSize)}</td>
 					<td>
 						<button type="button" class="stg-btn"
 							onClick={()=> {openURL(`ws-file:///${fld_src}/font/subset_font_${e.nm}.txt`)}}>Open</button>

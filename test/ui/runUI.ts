@@ -24,10 +24,10 @@
 
 import {_electron as electron} from 'playwright-core';
 import type {ElectronApplication, Frame, Locator, Page} from 'playwright-core';
-import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
-import {resolve} from 'node:path';
+import {extname, resolve} from 'node:path';
 import {mkFixture} from '../int/mkFixture';
 import {hideSoon} from '../hideWin';
 
@@ -143,7 +143,7 @@ uiCase('アクティビティバーの【開発環境】に環境の行が並ぶ
 	const pane = await openSnView(win);
 	await win.waitForTimeout(1500);
 
-	// 環境確認（pip / node / npm / bun）が埋まるまで待つ
+	// 環境確認（node / npm / bun）が埋まるまで待つ
 	await win.waitForTimeout(6000);
 	const a = await pane.locator('.monaco-list-row').allInnerTexts();
 	console.log(`      行: ${a.map(v=> v.replaceAll('\n', ' ')).join(' | ') || '(なし)'}`);
@@ -220,6 +220,68 @@ uiCase('設定画面：必須項目が空なら検証メッセージが出る', 
 	const n = await fr.locator('text=必須入力項目です').count();
 	console.log(`      「必須入力項目です」の表示数: ${String(n)}`);
 	if (n === 0) throw new Error('フィクスチャは著作者などが空なので、出るはず');
+});
+
+
+// フォント最適化（設定画面の「パッケージ」タブ）。worker スレッドで subset-font（WASM）を動かし、
+// woff2 を出す一連の流れ。OFF で元に戻るところまで見る（font-subset.md）。
+// フォントは環境のものを借りる。リポジトリへ置かないのは、再配布できるライセンスの
+// 日本語フォントが手元に無いのと、大きいため。見つからなければ飛ばす。
+// 文字は ASCII と、どのフォントにも無い 😀 だけ（日本語フォントに依存させない）
+const A_FONT = [
+	'/Library/Fonts/KozGoPro-Regular.otf', '/System/Library/Fonts/Apple Symbols.ttf',
+	'C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/consola.ttf', 'C:/Windows/Fonts/yumin.ttf',
+	'/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+];
+uiCase('設定画面：フォント最適化を ON にすると woff2 ができ、OFF で元に戻る', async ({win, prj})=> {
+	const fpFont = A_FONT.find(fp=> existsSync(fp));
+	if (! fpFont) {console.log('      （検証に使えるフォントが見つからないので飛ばす）'); return}
+
+	const ws = resolve(prj, '../..'), NM = 'uitestfont', ext = extname(fpFont);
+	mkdirSync(`${ws}/src/font`, {recursive: true});
+	copyFileSync(fpFont, `${ws}/src/font/${NM}${ext}`);
+	writeFileSync(`${prj}/script/setting.sn`, `[title text="テスト"]\n&def_fonts = '${NM}'\n`);
+	writeFileSync(`${prj}/script/main.sn`, '*start\nHello World 12345 :) \u{1F600}[l][r]\n[s]\n');
+	await win.waitForTimeout(3000);	// 走査（LSP）に使用文字を拾わせる
+
+	const fr = await openStgFrame(win);
+	await fr.locator('#nav-pkg-tab').click();
+	await win.waitForTimeout(500);
+
+	const toggle = async ()=> {
+		await fr.locator('[id="cnv.font.subset"]').click();
+		const btn = win.getByRole('button', {name: 'はい'});
+		await btn.waitFor({state: 'visible', timeout: 15_000});
+		await btn.click();
+	};
+	const out = `${prj}/script/${NM}.woff2`, tbody = fr.locator('.stg-table tbody');
+	try {
+		await toggle();
+		await tbody.locator('tr').first().waitFor({state: 'visible', timeout: 60_000});
+		await win.waitForTimeout(1500);
+
+		if (! existsSync(out)) throw new Error(`woff2 ができていない（script/: ${readdirSync(`${prj}/script`).join(', ')}）`);
+		if (readFileSync(out).subarray(0, 4).toString('latin1') !== 'wOF2') throw new Error('出力が woff2 の形式でない');
+		const iSize = statSync(fpFont).size, oSize = statSync(out).size;
+		console.log(`      ${fpFont.split('/').pop() ?? ''}: ${String(iSize)} → ${String(oSize)} byte`);
+		if (oSize >= iSize) throw new Error('小さくなっていない');
+		if (existsSync(`${prj}/script/${NM}${ext}`)) throw new Error('元のフォントが script/ に残っている');
+
+		// 欠落文字の警告と、ログ（[Open] ボタンの先）。pyftsubset の stderr ではなく cmap から出している
+		const txt = (await tbody.innerText()).replaceAll(/\s+/g, ' ');
+		if (! txt.includes('含まれない文字') || ! txt.includes('\u{1F600}')) throw new Error(`欠落文字の警告が出ていない: ${txt}`);
+		const log = readFileSync(`${ws}/src/font/subset_font_${NM}.txt`, 'utf8');
+		if (! log.includes('Missing glyphs') || ! log.includes('U+1F600')) throw new Error(`ログが違う: ${log}`);
+	}
+	finally {
+		// OFF（失敗しても、後のケースのために戻す。ON にできていなければ何もしない）
+		if (await fr.locator('[id="cnv.font.subset"]').isChecked()) {
+			await toggle();
+			await win.waitForTimeout(6000);
+		}
+	}
+	if (! existsSync(`${prj}/script/${NM}${ext}`)) throw new Error('OFF にしても元のフォントが戻らない');
+	if (existsSync(out)) throw new Error('OFF にしても woff2 が残っている');
 });
 
 
@@ -916,6 +978,9 @@ async function run(blues: boolean) {
 		'explorer.confirmDragAndDrop': false,
 		'explorer.confirmDelete': false,
 		'skynovel.trace': true,
+		'window.dialogStyle': 'custom',
+			// 確認ダイアログ（modal）を、Playwright で押せる VSCode 内のものにする。
+			// mac の既定（native）は OS のダイアログで、外から押せない
 	}, null, '\t'));
 
 	let app: ElectronApplication | undefined;

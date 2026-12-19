@@ -458,8 +458,8 @@ export class PrjSetting implements Disposable {
 		case 'cnv.font.subset':
 			if (await window.showInformationMessage('フォントサイズ最適化（する / しない）を切り替えますか？', {modal: true}, 'はい') !== 'はい') return false;
 
-			// enable() の中で fonttools / brotli の導入同意を取る。
-			// 断られた場合・失敗した場合は false でスイッチを元に戻す
+			// enable() が false（デフォルトフォントが見つからない場合など）なら、
+			// スイッチを元に戻す
 			if (chkBoolean(val)) {if (! await this.optFont.enable()) return false}
 			else await this.optFont.disable();
 			break;
