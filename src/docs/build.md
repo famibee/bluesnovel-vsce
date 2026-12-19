@@ -223,6 +223,40 @@ bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.m
 なお型検査（`bun check`）は採用済みで、約0.2秒。TypeScript 7.1 相当で検査するため、package.json の
 `typescript`（6.0.3 に固定）とは別物。ビルドの置き換え案は §3.11。
 
+### 本家（skynovel_esm）・分家（bluesnovel）への展開【2026-12-19】
+
+両エンジンも同じ構成（Vite 8 のライブラリビルド＋`tsc -p tsconfig.dts.json` で `.d.ts`、テストは `bun test`）。
+`chk:types`（`bun check --incremental false`）と `lint`（`bun lint --no-script --type-aware --allow-unsupported`）を追加し、
+従来の ESLint は `lint:eslint` に残した。
+
+- **型検査**：`bun check` は tsc と同じ結果（本家 97 ファイル・分家 140 ファイル＋ e2e 121 ファイルでエラーなし）で、約0.2秒（tsc は約1〜1.4秒）。
+  **`--incremental false` が要る**。tsconfig が `incremental: true` なので、付けないと `dist/tsconfig.bun-check.tsbuildinfo` ができる
+  （`dist/` は npm に載る）。`@typescript/native` は `.d.ts` の出力（tsc）で使うので残る。
+- **lint**：ESLint（本家19秒・分家27秒）が約1.2秒。本家は ESLint 10 件のうち 9 件を出す（`no-unsafe-class-instance-assignment` は
+  型情報が要る JavaScript 実行のルールで動かず、`--allow-unsupported` が無いとエラー終了になる）。分家は ESLint の
+  `prefer-optional-chain`（`TxtLayer.tsx:537`）の 1 件を出さない（0 件）。本家には既存の指摘が 9 件（`bun lint`）＋ 1 件（ESLint）あったが、
+  型を明示する小さな修正で全部解消した（lint スクリプトが無く、これまで走らせていなかったもの）。
+- **本家は `@types/jest` を `@types/bun` に替えた**（2026-12-19）。本家のテストは jest のグローバル（`it` `expect`）を
+  import なしで使っていたので、そのままでは型エラーになる。**各テストの先頭に `import {…} from 'bun:test'` を足せば動く**
+  （分家はもともとその形）。副作用として次の 3 点が出た。
+  - `process.env` のスプレッドが、`@types/bun` の `ProcessEnv`（`NODE_ENV` と `TZ` を宣言）との間で「弱い型」の検査に当たる
+    （`src/appMain_cmn.ts` の `env: {...process.env}` に型アサーションを足して回避）。
+  - **`eslint-plugin-jest` が何も検出しなくなる**。`bun:test` から import した `it` / `expect` はプラグインが jest のものと
+    見なさず、`it.only` や `expect` の無いテストを置いても元の設定で 1 件も出なかった。**本家は設定ごと外した**
+    （`bun lint --doctor` も「削除可能」と示した）。テストの `eslint-disable jest/…` 4 行は不要になって消した。
+    分家も同じ状況（`bun:test` を import する 64 ファイル）なので、同じく設定ごと外した（2026-12-19）。
+    あわせて、`@types/bun` の更新で `.rejects` の戻り値が Promise になったため、6 ファイルの
+    `eslint-disable @typescript-eslint/await-thenable`（「bun の型では await が要らない」旨のコメント付き）は不要になって消し、
+    ESLint 8.76 が新たに出す `prefer-optional-chain`（`TxtLayer.tsx`）は `wait?.nm === nm` に直した。
+  - 型の面では、ESLint の `no-unsafe-class-instance-assignment`・`no-useless-default-assignment` が拾う既存の指摘
+    （`Main.errScript` の型・`TxtLayer` の背景スプライト・`smoke.e2e.ts` の `__sn`）を、型を明示して解消した。
+- **`@happy-dom/global-registrator` は `bunfig.toml` の `[test] environment = "happy-dom"` に置き換えた**（本家 837 件が通る）。
+  `happy-dom` 自体を devDependencies に入れる必要があるので、入れ替えるだけで依存は減らない。7 つのテストの
+  登録 2 行（と、その行を指していた `eslint-disable` コメント）が消えた。
+- **`Bun.build` の `__dirname` 埋め込み（§3.11）は、両エンジンには当たらない**。ブラウザ用（`--splitting`）とアプリ用（node 向け）を
+  `--minify` で出して調べたが、絶対パスも `__dirname` / `__filename` の宣言も 0 件。ただし出力はチャンク分割の形が Vite と違い、
+  npm 公開物の構成が変わるので、置き換えは見送り。
+
 ---
 
 ## 5. やってはいけないこと
