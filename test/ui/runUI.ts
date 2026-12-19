@@ -65,7 +65,7 @@ const uiCase = (nm: string, fnc: (o: T_ARG)=> Promise<void>)=> {aCase.push({nm, 
  * ケース間でウィンドウを共有しているため、状態を見てから押すこと
  */
 async function openSnView(win: Page) {
-	const pane = win.locator('.pane', {has: win.locator('text=開発環境')}).first();
+	const pane = win.locator('.pane', {has: win.locator('text=Development Environment')}).first();
 	if (await pane.isVisible().catch(()=> false)) return pane;
 
 	// ⚠️ ビューコンテナの `title`（package.json）が aria-label になる。
@@ -99,15 +99,15 @@ async function openStgFrame(win: Page): Promise<Frame> {
 	// skynovel.devPrjSet はツリー項目から引数付きで呼ばれるコマンドなので、
 	// コマンドパレットから引数なしで実行しても開かない。人と同じくツリーを押す
 	await openSnView(win);
-	const paneWs = win.locator('.pane', {has: win.locator('text=ワークスペース')}).first();
+	const paneWs = win.locator('.pane', {has: win.locator('text=Workspace')}).first();
 	await paneWs.waitFor({state: 'visible', timeout: 20_000});
 	// 行のクリックは選択だけ。動作は右端のインラインボタン（hover で出る）
-	const row = paneWs.locator('.monaco-list-row').filter({hasText: /^設定$/}).first();
+	const row = paneWs.locator('.monaco-list-row').filter({hasText: /^Settings$/}).first();
 	await row.waitFor({state: 'visible', timeout: 20_000});
 	await row.hover();
 	await row.locator('.actions .action-label').first().click();
 
-	await win.locator('.tab', {hasText: '設定'}).first()
+	await win.locator('.tab', {hasText: 'Settings'}).first()
 		.waitFor({state: 'visible', timeout: 20_000});
 	await win.waitForTimeout(4000);
 
@@ -151,8 +151,8 @@ uiCase('アクティビティバーの【開発環境】に環境の行が並ぶ
 		if (! a.some(v=> v.includes(nm))) throw new Error(`${nm} の行が無い`);
 	}
 	// v4.31.2 の変更点：確認が終われば「確認中」は消えている
-	if (a.some(v=> v.includes('確認中'))) {
-		throw new Error('環境確認が終わっていない（-- 確認中… が残っている）');
+	if (a.some(v=> v.includes('Checking'))) {
+		throw new Error('環境確認が終わっていない（-- Checking… が残っている）');
 	}
 });
 
@@ -250,7 +250,7 @@ uiCase('設定画面：フォント最適化を ON にすると woff2 ができ�
 
 	const toggle = async ()=> {
 		await fr.locator('[id="cnv.font.subset"]').click();
-		const btn = win.getByRole('button', {name: 'はい'});
+		const btn = win.getByRole('button', {name: 'Yes'});
 		await btn.waitFor({state: 'visible', timeout: 15_000});
 		await btn.click();
 	};

@@ -8,7 +8,7 @@
 import {ActivityBar} from './ActivityBar';
 import {clearTrace, getTraceCnt, getTraceMs, markTrace, updTrace} from './Trace';
 
-import {commands, window, workspace, type ExtensionContext} from 'vscode';
+import {l10n, commands, window, workspace, type ExtensionContext} from 'vscode';
 
 const CFG_TRACE = 'skynovel.trace';
 
@@ -25,7 +25,7 @@ export function activate(ctx: ExtensionContext) {
 	// 自動化できない操作（ドラッグ＆ドロップ等）を1件ずつ確かめる用
 	ctx.subscriptions.push(commands.registerCommand('skynovel.traceMark', async ()=> {
 		const mes = await window.showInputBox({
-			prompt: 'この区切りの名前（例：Finder→VE 移動）', value: '',
+			prompt: l10n.t('Name of this marker (e.g. Finder→VE move)'), value: '',
 		});
 		markTrace(mes ?? '');
 	}));

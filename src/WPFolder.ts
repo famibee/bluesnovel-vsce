@@ -11,7 +11,7 @@ import {SEARCH_PATH_ARG_EXT} from './ConfigBase';
 import type {PrjCmn} from './PrjCmn';
 
 import type {WebviewPanel} from 'vscode';
-import {ViewColumn, Uri, window} from 'vscode';
+import {l10n, ViewColumn, Uri, window} from 'vscode';
 import {readFile} from 'fs-extra';
 
 
@@ -86,7 +86,7 @@ export class WPFolder {
 
 		const fp = normFp(uri.fsPath);
 		const pp = this.pc.diff.fp2pp(fp);
-		wp.title = pp +' フォルダ';
+		wp.title = l10n.t('{0} folder', pp);
 
 		let htm = '';
 		const wv = wp.webview;
@@ -109,7 +109,7 @@ export class WPFolder {
 	<div class="card text-bg-secondary">
 		<video controls controlsList="nodownload" playsinline preload="metadata" class="w-100" src="${pathWp}${pp2Esc}" class="card-img-top"></video>
 		<div class="card-body">
-			<a href="${pathWp}${pp2Esc}" title="エディタにドラッグできます" class="btn btn-primary" title="エディタにドラッグできます">${nmEsc}</a>
+			<a href="${pathWp}${pp2Esc}" title="${l10n.t('Can be dragged to the editor')}" class="btn btn-primary" title="${l10n.t('Can be dragged to the editor')}">${nmEsc}</a>
 		</div>
 	</div>
 </div>`;
@@ -130,7 +130,7 @@ export class WPFolder {
 	<div class="card text-bg-secondary">
 		<audio controls src="${pathWp}${pp2Esc}" class="card-img-top"></audio>
 		<div class="card-body">
-			<a href="${pathWp}${pp2Esc}" title="エディタにドラッグできます" class="btn btn-primary" title="エディタにドラッグできます">${nmEsc}</a>
+			<a href="${pathWp}${pp2Esc}" title="${l10n.t('Can be dragged to the editor')}" class="btn btn-primary" title="${l10n.t('Can be dragged to the editor')}">${nmEsc}</a>
 		</div>
 	</div>
 </div>`;

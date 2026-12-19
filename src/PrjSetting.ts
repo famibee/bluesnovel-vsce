@@ -21,7 +21,7 @@ import {WPFolder} from './WPFolder';
 import {WfbSettingSn} from './batch/WfbSettingSn';
 
 import type {Disposable, WebviewPanel, WorkspaceFolder} from 'vscode';
-import {env, Uri, ViewColumn, window} from 'vscode';
+import {l10n, env, Uri, ViewColumn, window} from 'vscode';
 import {copy, copyFile, ensureFile, existsSync, readFile, readFileSync, readJson, readJsonSync, writeFile} from 'fs-extra';
 import {basename} from 'path';
 import {randomUUID} from 'crypto';
@@ -244,7 +244,7 @@ export class PrjSetting implements Disposable {
 			wv.html = repWvUri(this.#htmSrc, wv, this.#uriRes);
 			return;
 		}
-		const p = this.#wp = window.createWebviewPanel('SKYNovel-setting', '設定', column ?? ViewColumn.One, {
+		const p = this.#wp = window.createWebviewPanel('SKYNovel-setting', l10n.t('Settings'), column ?? ViewColumn.One, {
 			enableScripts		: true,
 		//	retainContextWhenHidden: true,	// 楽だがメモリオーバーヘッド高らしい
 			localResourceRoots	: [
@@ -406,7 +406,7 @@ export class PrjSetting implements Disposable {
 				const go = await this.#onSettingEvt(id, String(val))
 				.catch((e: unknown)=> {	// 失敗しても画面を操作中のままにしない
 					console.error('fn:PrjSetting.ts onSettingEvt %o', e);
-					window.showErrorMessage(`切り替えに失敗しました。${String(e)}`);
+					window.showErrorMessage(l10n.t('Switching failed. {0}', String(e)));
 					return false;
 				});
 				if (go) o.mode = 'comp';
@@ -440,7 +440,7 @@ export class PrjSetting implements Disposable {
 				await env.clipboard.writeText(`~/.config/${this.cfg.oCfg.save_ns}/storage/`);
 				break;
 			}
-			window.showInformationMessage('クリップボードに【アプリ版（通常実行）セーブデータ保存先パス】をコピーしました');
+			window.showInformationMessage(l10n.t('Copied the [save data folder path (app version, normal run)] to the clipboard'));
 		}	break;
 
 		case 'selectFile':
@@ -456,7 +456,7 @@ export class PrjSetting implements Disposable {
 		// 最新は val。this.pc.ctx.workspaceState.get(（など）) は前回値
 		switch (nm) {
 		case 'cnv.font.subset':
-			if (await window.showInformationMessage('フォントサイズ最適化（する / しない）を切り替えますか？', {modal: true}, 'はい') !== 'はい') return false;
+			if (await window.showInformationMessage(l10n.t('Toggle font size optimization (on / off)?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) return false;
 
 			// enable() が false（デフォルトフォントが見つからない場合など）なら、
 			// スイッチを元に戻す
@@ -465,14 +465,14 @@ export class PrjSetting implements Disposable {
 			break;
 
 		case 'cnv.mat.pic':
-			if (await window.showInformationMessage('画像ファイル最適化（する / しない）を切り替えますか？', {modal: true}, 'はい') !== 'はい') return false;
+			if (await window.showInformationMessage(l10n.t('Toggle image file optimization (on / off)?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) return false;
 
 			if (chkBoolean(val)) await this.optPic.enable();
 			else await this.optPic.disable();
 			break;
 
 		case 'cnv.mat.snd':
-			if (await window.showInformationMessage('音声ファイル最適化（する / しない）を切り替えますか？', {modal: true}, 'はい') !== 'はい') return false;
+			if (await window.showInformationMessage(l10n.t('Toggle audio file optimization (on / off)?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) return false;
 
 			if (chkBoolean(val)) await this.optSnd.enable();
 			else await this.optSnd.disable();

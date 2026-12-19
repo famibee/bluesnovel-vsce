@@ -15,7 +15,7 @@ import type {T_H_ADIAG, T_H_ADIAG_L2S} from '../server/src/LspWs';
 
 import {imageSizeFromFile} from 'image-size/fromFile';
 
-import {Uri, window} from 'vscode';
+import {l10n, Uri, window} from 'vscode';
 import {parse, resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
@@ -168,7 +168,7 @@ export class Config extends ConfigBase {
 						}
 					}
 					await writeJson(fnJs, oJs);
-					window.showInformationMessage(`[SKYNovel] ${nm} からスプライトシート用 ${basename}.json を自動生成しました`);
+					window.showInformationMessage(l10n.t('[SKYNovel] Generated {1}.json for a sprite sheet from {0}', nm, basename));
 
 					this.#addPath(hFn2Path, dir, `${basename}.json`, aD);
 					if (aD.length > 0) haDiagFn[fp] = aD;

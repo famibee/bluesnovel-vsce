@@ -34,7 +34,9 @@
 - (3) `test:ui` に1ケース足せないか検討（walkthrough 画面は VSCode 内部 DOM 依存）
 - (4) **多言語化（en・ja・zh-cn・zh-tw・es）。範囲は「UI＋診断メッセージ」（2026-12-19 決定。タグ辞書 `src/md/*.md` 122 件は対象外）**。段階：
 	- ✅ 段階1：`package.json` の表示文字列 → `package.nls*.json`（5言語・43キー）。日本語を除く言語の見え方は実機未確認（各言語の VSCode 言語パックを入れた環境が要る）
-	- 段階2：拡張機能本体（`src/*.ts`。`Project.ts` 136・`ActivityBar.ts` 77・`ConfigBase.ts` 44 ほか）を `vscode.l10n.t()` ＋ `l10n/bundle.l10n.*.json` へ
+	- ✅ 段階2：拡張機能本体（`src/*.ts`）を `l10n.t()` ＋ `l10n/bundle.l10n.{ja,zh-cn,zh-tw,es}.json`（145 キー）へ。**英語がキー**（言語パックの無い言語は英語になる）。ja・zh-cn・zh-tw・es を、各言語パックを入れた mac の VSCode で実機確認済み。道具：`tools/l10n_apply.py`（置換と bundle 追記）・`tools/l10n_chk.py`（キーの不足検査）。**残したもの**：デバッグ構成名（`10.ブラウザ版` 等。launch.json の識別子）、`src/ToolBox.ts`・`src/types.ts` の既定ラベル（webview の中身なので段階3）、`CmnLib.ts` の診断文・`CmnShare.ts`・`ConfigBase.ts` のエラー文（LSP と共有なので段階4）、`console.*`・`trace`・開発者向け CLI（`genUpdUrl.ts`・`md2json.ts`）
+	- ⚠️ **test:int / test:ui は英語 UI の VSCode で動く**ので、期待文字列を英語にした（`test/ui/runUI.ts`）。段階3で webview も英語になるので、その時に設定画面の期待文字列（`基本情報` など）も直す
+	- 💡 **言語パックを入れた直後の初回起動は英語のまま**（VSCode がパックを展開するため。2回目から切り替わる）。実機確認で踏んだ。利用者への案内は不要（VSCode の仕様）
 	- 段階3：webview（`views/*.htm`・設定画面 `setting.*`・`tmpwiz`・`toolbox`・`envinfo`）。VSCode の l10n は webview に届かないので、言語を渡す自前の仕組みが要る
 	- 段階4：言語サーバー（`server/src/LspWs.ts` 355・`Grammar.ts` 157）の診断メッセージ。別プロセスなので `initializationOptions` で言語を渡す
 	- 段階5：ウォークスルーの画像を言語ごとに撮り直す（現状は日本語 UI の撮影）。翻訳の品質確認（機械翻訳が元なので、母語話者のレビュー待ち）

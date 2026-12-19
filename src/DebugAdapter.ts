@@ -10,7 +10,7 @@ import {Debugger} from './Debugger';
 
 import {basename} from 'node:path';
 import type {DebugConfiguration, DebugAdapterDescriptorFactory, ProviderResult, ExtensionContext, WorkspaceFolder} from 'vscode';
-import {debug, DebugAdapterInlineImplementation, window} from 'vscode';
+import {l10n, debug, DebugAdapterInlineImplementation, window} from 'vscode';
 import {Breakpoint, BreakpointEvent, Handles, InitializedEvent, logger, Logger, LoggingDebugSession, OutputEvent, Scope, Source, StackFrame, StoppedEvent, TerminatedEvent, Thread} from '@vscode/debugadapter';
 import type {DebugProtocol} from '@vscode/debugprotocol';
 
@@ -138,7 +138,7 @@ export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void
 				? [...new Set([...[uri0 ?? URL_VITE_DEV].flat(), URL_VITE_DEV])]
 				: uri0 ?? URL_WDS_DEV;
 			// 旧テンプレートのエンジン（@famibee/skynovel 2.0.x）は、デバッガに対応していない（2026-12-06 に接続できないことを確認）
-			if (folder && ! isNewTmpFld(folder)) void window.showWarningMessage('このプロジェクトは旧テンプレートのエンジンを使っているため、デバッガに接続できません。デバッガを使うには、新しいテンプレート（Vite 版）へ移行してください。');
+			if (folder && ! isNewTmpFld(folder)) void window.showWarningMessage(l10n.t('This project uses the engine of the old template, so the debugger cannot connect. To use the debugger, migrate to the new template (Vite version).'));
 			return {cwd: '${workspaceFolder}', port: 3776, ...cfg, weburi,};
 		}
 	}));
@@ -522,14 +522,14 @@ class DebugAdapter extends LoggingDebugSession {
 		};
 		res.body = {
 			scopes: [
-				new Scope('雑用変数 tmp:', this.#hdlsVar.create('tmp'), false),
-				new Scope('雑用変数 tmp:（SKYNovel組み込み）', this.#hdlsVar.create('tmp:sn'), false),
-				new Scope('マクロ変数 mp:', this.#hdlsVar.create('mp'), false),
-				new Scope('マクロ変数 mp:（SKYNovel組み込み）', this.#hdlsVar.create('mp:sn'), false),
-				new Scope('システム変数 sys:', this.#hdlsVar.create('sys'), false),
-				new Scope('システム変数 sys:（SKYNovel組み込み）', this.#hdlsVar.create('sys:sn'), false),
-				new Scope('セーブ変数 save:', this.#hdlsVar.create('save'), false),
-				new Scope('セーブ変数 save:（SKYNovel組み込み）', this.#hdlsVar.create('save:sn'), false),
+				new Scope(l10n.t('Temporary variables tmp:'), this.#hdlsVar.create('tmp'), false),
+				new Scope(l10n.t('Temporary variables tmp: (SKYNovel built-in)'), this.#hdlsVar.create('tmp:sn'), false),
+				new Scope(l10n.t('Macro variables mp:'), this.#hdlsVar.create('mp'), false),
+				new Scope(l10n.t('Macro variables mp: (SKYNovel built-in)'), this.#hdlsVar.create('mp:sn'), false),
+				new Scope(l10n.t('System variables sys:'), this.#hdlsVar.create('sys'), false),
+				new Scope(l10n.t('System variables sys: (SKYNovel built-in)'), this.#hdlsVar.create('sys:sn'), false),
+				new Scope(l10n.t('Save variables save:'), this.#hdlsVar.create('save'), false),
+				new Scope(l10n.t('Save variables save: (SKYNovel built-in)'), this.#hdlsVar.create('save:sn'), false),
 			]
 		};
 		this.sendResponse(res);
@@ -669,7 +669,7 @@ class DebugAdapter extends LoggingDebugSession {
 				const v = this.#getVar(args.expression);	// 評価する式
 				if (! v.exist) {
 					res.body = {
-						result: `変数 ${v.fullnm ?? '?'} はありません`,
+						result: l10n.t('Variable {0} does not exist', v.fullnm ?? '?'),
 						variablesReference: 0,
 					};
 					break;
@@ -677,7 +677,7 @@ class DebugAdapter extends LoggingDebugSession {
 
 				const hdlnm = this.#hNm2HdlNm[v.fullnm ?? ''];
 				res.body = {
-					result: `変数（${v.fullnm ?? '?'}）の値${
+					result: l10n.t('Value of variable ({0})', v.fullnm ?? '?') +`${
 						hdlnm ?'' :`【${ String(v.ret) }】`
 					}`,
 					presentationHint: {
@@ -847,7 +847,7 @@ class DebugAdapter extends LoggingDebugSession {
 				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 				dataId: v.fullnm!,
 				// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-				description: `変数値変更：${v.fullnm!}`,
+				description: l10n.t('Change variable value: {0}', v.fullnm!),
 			//	accessTypes: ['readWrite'],	// 'read'|'write'|'readWrite'
 					// readWriteは【値がアクセスされたときに中断】でしか設定できず、
 					// 【参照されたときに】という「read時のみ」なブレークができない。

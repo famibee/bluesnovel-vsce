@@ -14,7 +14,7 @@ import type {T_LocalSNVer} from './Project';
 import type {T_CFG_RAW} from './ConfigBase';
 
 import type {TreeDataProvider, ExtensionContext, WebviewPanel} from 'vscode';
-import {CancellationError, TreeItem, window, commands, Uri, EventEmitter, ViewColumn, ProgressLocation, workspace, env, ConfigurationTarget, extensions} from 'vscode';
+import {CancellationError, l10n, TreeItem, window, commands, Uri, EventEmitter, ViewColumn, ProgressLocation, workspace, env, ConfigurationTarget, extensions} from 'vscode';
 import {exec} from 'child_process';
 import {tmpdir} from 'os';
 import {copyFile, mkdirs, existsSync, move, outputJson, readFile, readJson, remove, writeFile} from 'fs-extra';
@@ -103,7 +103,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		ActivityBar.#hEnv = <T_H_ENV>Object.fromEntries(
 			(<T_ENV_SRC[]>[
 				{nm: 'EXT_VER',
-					icon: 'plugin',			label: '拡張機能本体'},
+					icon: 'plugin',			label: l10n.t('Extension')},
 				{nm: 'NODE',
 					icon: 'node-js-brands',	label: 'Node.js'},
 				{nm: 'NPM',
@@ -113,20 +113,20 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				{nm: 'SN_ESM_VER',
 					icon: 'skynovel',		label: '(web) SKYNovel esm'},
 				{nm: 'TEMP_ESM_VER',
-					icon: 'skynovel',		label: '(web) テンプレ esm'},
+					icon: 'skynovel',		label: `(web) ${l10n.t('Template')} esm`},
 				{nm: 'SN_CJS_VER',
 					icon: 'skynovel',		label: '(web) SKYNovel'},
 				{nm: 'TEMP_CJS_VER',
-					icon: 'skynovel',		label: '(web) テンプレ'},
+					icon: 'skynovel',		label: `(web) ${l10n.t('Template')}`},
 				{nm: 'SN_BLUES_VER',
 					icon: 'skynovel',		label: '(web) BlueSNovel'},
 				{nm: 'TEMP_BLUES_VER',
-					icon: 'skynovel',		label: '(web) テンプレ blues'},
+					icon: 'skynovel',		label: `(web) ${l10n.t('Template')} blues`},
 			])
 			.map(({nm, icon, label})=> {
 				const ti = new TreeItem(label);
 				ti.iconPath = oIcon(icon);
-				ti.contextValue = label;
+				ti.contextValue = nm;
 				return [nm, {ti, ready: false, icon}]
 			})
 		);
@@ -204,7 +204,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	static chkNpm(): boolean {
 		if (this.getReady('NPM')) return true;
 
-		void window.showInformationMessage('Node.js / npm を確認中か、使えません。【開発環境】欄を確認して下さい');
+		void window.showInformationMessage(l10n.t('Node.js / npm is being checked or is unavailable. See the Development Environment section.'));
 		return false;
 	}
 	/** node / npm が使えないと分かっている（再確認中は直前の結果のまま） */
@@ -248,7 +248,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		for (const nm of <const>['NODE', 'NPM', 'BUN']) {
 			const e = ActivityBar.#hEnv[nm];
 			e.ready = false;
-			e.ti.description = '-- 確認中…';
+			e.ti.description = l10n.t('-- Checking…');
 			e.ti.iconPath = oIcon(e.icon);
 			this.#onDidChangeTreeData.fire(e.ti);
 		}
@@ -260,7 +260,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			if (isOld()) {re(); return}
 
 			if (e) {
-				tiNode.description = '-- 見つかりません';
+				tiNode.description = l10n.t('-- Not found');
 				tiNode.iconPath = oIcon('error');
 				this.#onDidChangeTreeData.fire(tiNode);
 				re();
@@ -270,7 +270,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			const vNode = stdout.trim().replace(/^v/, '');
 				// compare-versions だと windows10 で不具合になるので手作りに
 			if (verNum(vNode) < verNum(verNodeReq)) {
-				tiNode.description = `-- ${vNode} (${verNodeReq} 以上必須)`;
+				tiNode.description = l10n.t('-- {0} ({1} or later required)', vNode, verNodeReq);
 				tiNode.iconPath = oIcon('error');
 				this.#onDidChangeTreeData.fire(tiNode);
 				re();
@@ -290,11 +290,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 				// NPM.ready がタスク実行の可否になるので、node が使えなければ立てない
 				if (! ActivityBar.#hEnv.NODE.ready) {
-					tiNpm.description = '-- （割愛）';
+					tiNpm.description = l10n.t('-- (skipped)');
 					tiNpm.iconPath = oIcon('error');
 				}
 				else if (e) {
-					tiNpm.description = '-- 見つかりません';
+					tiNpm.description = l10n.t('-- Not found');
 					tiNpm.iconPath = oIcon('error');
 				}
 				else {
@@ -318,13 +318,13 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				if (isOld()) return;
 
 				if (! ok) {
-					tiBun.description = '-- 見つかりません（npm を使います）';
+					tiBun.description = l10n.t('-- Not found (npm will be used)');
 					tiBun.iconPath = oIcon('warn');
 					this.#onDidChangeTreeData.fire(tiBun);
 					return;
 				}
 				ActivityBar.#hEnv.BUN.ready = true;
-				tiBun.description = `-- ${ver}（優先）`;
+				tiBun.description = l10n.t('-- {0} (preferred)', ver);
 				tiBun.iconPath = oIcon('npm-brands');
 				this.#onDidChangeTreeData.fire(tiBun);
 			}),
@@ -378,11 +378,10 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	async #chkOldExt() {
 		if (! extensions.getExtension(ID_OLD_EXT)) return;
 
-		const OPEN = '拡張機能ビューを開く';
-		const DOC = '移行手順を見る';
+		const OPEN = l10n.t('Open Extensions view');
+		const DOC = l10n.t('View migration steps');
 		const a = await window.showWarningMessage(
-			`旧版の拡張機能（${ID_OLD_EXT}）が入ったままです。`
-			+ 'コマンドとビューが衝突して誤動作するので、旧版をアンインストールしてください。',
+			l10n.t('The old extension ({0}) is still installed. Commands and views conflict and cause malfunctions, so please uninstall the old version.', ID_OLD_EXT),
 			OPEN, DOC,
 		);
 		if (a === OPEN) await commands.executeCommand(
@@ -406,11 +405,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	async #chkLastExtVer() {
 		const tiExt = ActivityBar.#hEnv.EXT_VER.ti;
 		const verNow = (<T_PKG_JSON>this.ctx.extension.packageJSON).version;
-		tiExt.description = `-- v${verNow} 確認中…`;
+		tiExt.description = l10n.t('-- v{0} checking…', verNow);
 		this.#onDidChangeTreeData.fire(tiExt);
 
 		if (! workspace.getConfiguration().get<boolean>(CFG_CHK_EXT_VER, true)) {
-			tiExt.description = `-- v${verNow}（更新確認オフ）`;
+			tiExt.description = l10n.t('-- v{0} (update check off)', verNow);
 			this.#onDidChangeTreeData.fire(tiExt);
 			return;
 		}
@@ -420,21 +419,21 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				headers: {accept: 'application/vnd.github+json'},
 			});
 			if (! res.ok) {	// レート制限（未認証は60回/時）等。黙って諦める
-				tiExt.description = `-- v${verNow}（確認失敗）`;
+				tiExt.description = l10n.t('-- v{0} (check failed)', verNow);
 				this.#onDidChangeTreeData.fire(tiExt);
 				return;
 			}
 
 			const {tag_name, assets} = <{tag_name?: string; assets?: {name: string; browser_download_url: string}[]}>await res.json();
 			if (! tag_name) {
-				tiExt.description = `-- v${verNow}（確認失敗）`;
+				tiExt.description = l10n.t('-- v{0} (check failed)', verNow);
 				this.#onDidChangeTreeData.fire(tiExt);
 				return;
 			}
 
 			const verNew = tag_name.replace(/^v/, '');
 			if (verNum(verNew) <= verNum(verNow)) {
-				tiExt.description = `-- v${verNow}（最新）`;
+				tiExt.description = l10n.t('-- v{0} (latest)', verNow);
 				this.#onDidChangeTreeData.fire(tiExt);
 				return;
 			}
@@ -444,19 +443,18 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			const urlVsix = assets?.find(({name})=> name.endsWith('.vsix'))?.browser_download_url;
 			ActivityBar.#urlExtVsixNew = urlVsix;
 
-			tiExt.description = `-- v${verNow} → v${verNew} あり`;
+			tiExt.description = l10n.t('-- v{0} → v{1} available', verNow, verNew);
 			if (urlVsix) tiExt.contextValue = 'extNewVer';	// view/item/context の inline ボタン表示に使う
 			this.#onDidChangeTreeData.fire(tiExt);
 
 			// 一度応答した版は繰り返し知らせない
 			if (this.ctx.globalState.get<string>(KEY_SKIP_EXT_VER) === verNew) return;
 
-			const DL = 'vsixをダウンロード';
-			const OPEN = 'リリースノートを見る';
-			const STOP = '今後知らせない';
+			const DL = l10n.t('Download vsix');
+			const OPEN = l10n.t('View release notes');
+			const STOP = l10n.t('Don\'t notify again');
 			const a = await window.showInformationMessage(
-				`SKYNovel 拡張機能の新版 v${verNew} があります（お使いのものは v${verNow}）。`
-				+ 'Marketplace が利用できないため、自動では更新されません。',
+				l10n.t('A new version v{0} of the SKYNovel extension is available (you have v{1}). It will not update automatically because the Marketplace is unavailable.', verNew, verNow),
 				...urlVsix ? [DL, OPEN, STOP] : [OPEN, STOP],
 			);
 			// ボタンを押さずに閉じた場合は記録しない。見逃した人に次回も知らせる
@@ -471,7 +469,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		}
 		catch (e: unknown) {
 			console.error('fn:ActivityBar.ts #chkLastExtVer %o', e);
-			tiExt.description = `-- v${verNow}（確認失敗）`;
+			tiExt.description = l10n.t('-- v{0} (check failed)', verNow);
 			this.#onDidChangeTreeData.fire(tiExt);
 		}
 	}
@@ -488,7 +486,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			fetch('https://raw.githubusercontent.com/famibee/skynovel_esm/main/package.json')
 			.then(async res=> {
 				const json = <{version: string}>await res.json();
-				if (! ('version' in json)) throw 'ネット上の package.json が異常です(esm)';
+				if (! ('version' in json)) throw l10n.t('The package.json on the web is invalid (esm)');
 				newVerEsmSN = json.version;
 				const tiSV = ActivityBar.#hEnv.SN_ESM_VER.ti;
 				tiSV.description = '-- ' + newVerEsmSN;
@@ -508,7 +506,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			fetch('https://raw.githubusercontent.com/famibee/SKYNovel/master/package.json')
 			.then(async res=> {
 				const json = <{version: string}>await res.json();
-				if (! ('version' in json)) throw 'ネット上の package.json が異常です(cjs)';
+				if (! ('version' in json)) throw l10n.t('The package.json on the web is invalid (cjs)');
 				newVerCjsSN = json.version;
 				const tiSV = ActivityBar.#hEnv.SN_CJS_VER.ti;
 				tiSV.description = '-- ' + newVerCjsSN;
@@ -528,7 +526,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			fetch('https://raw.githubusercontent.com/famibee/bluesnovel/main/package.json')
 			.then(async res=> {
 				const json = <{version: string}>await res.json();
-				if (! ('version' in json)) throw 'ネット上の package.json が異常です(blues)';
+				if (! ('version' in json)) throw l10n.t('The package.json on the web is invalid (blues)');
 				newVerBluesSN = json.version;
 				const tiSV = ActivityBar.#hEnv.SN_BLUES_VER.ti;
 				tiSV.description = '-- ' + newVerBluesSN;
@@ -556,13 +554,13 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 			// 最新版が空なのは取得失敗。比べない
 			if (o.ver_temp && newVerTemp && newVerTemp !== o.ver_temp) {
-				window.showInformationMessage(`【${o.nm}】更新があります。【ベース更新】ボタンを押してください（テンプレ ${o.ver_temp}->${newVerTemp}）`);
+				window.showInformationMessage(l10n.t('[{0}] An update is available. Press the "Update base" button (template {1}->{2})', o.nm, o.ver_temp, newVerTemp));
 				continue;	// 通知はプロジェクトごとに一つ
 			}
 			// 版番号でない指定（相対パス・link:・latest・範囲など）は比べない
 			if (! isVerNum(o.ver_sn)) continue;
 
-			if (newVerSN && newVerSN !== o.ver_sn) window.showInformationMessage(`【${o.nm}】更新があります。【ベース更新】ボタンを押してください（エンジン ${o.ver_sn}->${newVerSN}）`);
+			if (newVerSN && newVerSN !== o.ver_sn) window.showInformationMessage(l10n.t('[{0}] An update is available. Press the "Update base" button (engine {1}->{2})', o.nm, o.ver_sn, newVerSN));
 		}
 	}
 
@@ -575,7 +573,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 		const path_doc = this.ctx.extensionPath +'/views';
 		const uf_path_doc = Uri.file(path_doc);
-		this.#wpEnv = window.createWebviewPanel('SKYNovel-envinfo', '開発環境準備', column ?? ViewColumn.One, {
+		this.#wpEnv = window.createWebviewPanel('SKYNovel-envinfo', l10n.t('Prepare development environment'), column ?? ViewColumn.One, {
 			enableScripts: false,
 			localResourceRoots: [uf_path_doc],
 		});
@@ -597,7 +595,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 
 		const path_doc = this.ctx.extensionPath +'/views';
 		const uf_path_doc = Uri.file(path_doc);
-		const wp = this.#wpTmp = window.createWebviewPanel('SKYNovel-tmpwiz', 'テンプレートから始める', column ?? ViewColumn.One, {
+		const wp = this.#wpTmp = window.createWebviewPanel('SKYNovel-tmpwiz', l10n.t('Start from a template'), column ?? ViewColumn.One, {
 			enableScripts: true,
 			localResourceRoots: [uf_path_doc],
 		});
@@ -627,15 +625,15 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			case 'tmp_esm_uc':
 				if (! this.#chkSave_ns()) break;
 				if (! this.#canTempWizard) {
-					window.showInformationMessage('拡張機能の起動中です。しばしお待ち下さい');
+					window.showInformationMessage(l10n.t('The extension is starting up. Please wait a moment.'));
 					break;
 				}
 
 				// プロジェクトフォルダを置くパスを選んでもらう
 				window.showOpenDialog({
-					title	: 'プロジェクトフォルダを置く場所を指定して下さい',
+					title	: l10n.t('Choose where to put the project folder'),
 					canSelectMany	: false,
-					openLabel		: 'フォルダを選択',
+					openLabel		: l10n.t('Select folder'),
 					canSelectFiles	: false,
 					canSelectFolders: true,
 				})
@@ -646,7 +644,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 					// 既存のフォルダがある際はエラー中断で検討させる
 					const fnTo = path_dl +'/'+ this.#save_ns;
 					if (existsSync(fnTo)) {
-						window.showErrorMessage(`既存のフォルダ ${this.#save_ns} があります`, {detail: 'フォルダ名を変えるか、既存のフォルダを削除して下さい', modal: true});
+						window.showErrorMessage(l10n.t('The folder {0} already exists', this.#save_ns), {detail: l10n.t('Change the folder name, or delete the existing folder.'), modal: true});
 						return;
 					}
 
@@ -669,7 +667,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	//MARK: テンプレから作成
 	readonly	#crePrjFromTmp = (nm: string, fnTo: string)=> window.withProgress({
 		location	: ProgressLocation.Notification,
-		title		: 'テンプレートからプロジェクト作成',
+		title		: l10n.t('Create project from template'),
 		cancellable	: true,
 	}, async (prg, tknCancel)=> {
 		const td = tmpdir() +`/${nm}/`;
@@ -684,25 +682,25 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		return new Promise<void>(re=> {
 			// == zipダウンロード＆解凍
 			const url = URL_TMP_ZIP(nm);
-			prg.report({increment: 10, message: `ダウンロード中 ${url}`,});	// 取得元を明示
+			prg.report({increment: 10, message: l10n.t('Downloading {0}', url),});	// 取得元を明示
 			const {signal} = ac;
 			fetch(url, {signal})
 			.then(async res=> {
 				fncAbort = ()=> { /* empty */ };
-				prg.report({increment: 40, message: 'ZIP生成中',});
+				prg.report({increment: 40, message: l10n.t('Creating ZIP'),});
 				if (tknCancel.isCancellationRequested) throw new CancellationError;
-				if (! res.ok) throw new Error(`テンプレートを取得できません ${String(res.status)} ${url}`);
+				if (! res.ok) throw new Error(l10n.t('Cannot fetch the template {0} {1}', String(res.status), url));
 
 				const ab = await res.arrayBuffer();
 				await writeFile(pathZip, Buffer.from(ab));
-				prg.report({increment: 10, message: 'ZIP解凍中',});
+				prg.report({increment: 10, message: l10n.t('Extracting ZIP'),});
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 				new AdmZip(pathZip).extractAllTo(td, true);	// overwrite
 				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 				if (tknCancel.isCancellationRequested) throw new CancellationError;
 
 				// == ファイル調整
-				prg.report({increment: 10, message: 'ファイル調整',});
+				prg.report({increment: 10, message: l10n.t('Adjusting files'),});
 
 				// prj.json の置換
 				const pathUnZip = td +`${nm}-main/`;
@@ -732,10 +730,10 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				// フォルダ名変更と移動
 				await move(pathUnZip, fnTo);
 
-				prg.report({increment: 30, message: '完了。フォルダを開きます',});
+				prg.report({increment: 30, message: l10n.t('Done. Opening the folder'),});
 				setTimeout(()=> {
 					if (tknCancel.isCancellationRequested) {
-						void window.showInformationMessage(`キャンセルしました（フォルダは作成済みです：${fnTo}）`);
+						void window.showInformationMessage(l10n.t('Cancelled (the folder has already been created: {0})', fnTo));
 						re();
 						return;
 					}
@@ -751,11 +749,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				// 破損zip扱いで Invalid filename を出す）
 				await remove(td).catch((e2: unknown)=> console.error('remove %o', e2));	// 失敗しても必ず決着させる
 				if (tknCancel.isCancellationRequested) {
-					window.showInformationMessage('キャンセルしました');
+					window.showInformationMessage(l10n.t('Cancelled'));
 					re();	// 進捗表示を終える
 					return;
 				}
-				window.showErrorMessage(`エラーです:${String(e)}`);
+				window.showErrorMessage(l10n.t('Error: {0}', String(e)));
 				re();
 			});
 		});
@@ -767,10 +765,10 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	//MARK: テンプレから更新
 	readonly updPrjFromTmp = (fnTo: string)=> window.withProgress({
 		location	: ProgressLocation.Notification,
-		title		: 'テンプレートからプロジェクト更新',
+		title		: l10n.t('Update project from template'),
 		cancellable	: true,
 	}, async (prg, tknCancel)=> {
-		if (! existsSync(fnTo + '/CHANGELOG.md')) return Promise.reject(new Error('CHANGELOG.md がありません'));
+		if (! existsSync(fnTo + '/CHANGELOG.md')) return Promise.reject(new Error(l10n.t('CHANGELOG.md not found')));
 
 		const sOldPkg = await readFile(fnTo +'/package.json', 'utf8');
 		const oOldPkgJS = <T_PKG_JSON & {repository: {url: string}}>parseJson(sOldPkg, fnTo +'/package.json');
@@ -787,25 +785,25 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		return new Promise<void>((re, rj)=> {
 			// == zipダウンロード＆解凍
 			const url = URL_TMP_ZIP(nm);
-			prg.report({increment: 10, message: `ダウンロード中 ${url}`,});	// 取得元を明示
+			prg.report({increment: 10, message: l10n.t('Downloading {0}', url),});	// 取得元を明示
 			const {signal} = ac;
 			fetch(url, {signal})
 			.then(async res=> {
 				fncAbort = ()=> { /* empty */ };
-				prg.report({increment: 40, message: 'ZIP生成中',});
+				prg.report({increment: 40, message: l10n.t('Creating ZIP'),});
 				if (tknCancel.isCancellationRequested) throw new CancellationError;
-				if (! res.ok) throw new Error(`テンプレートを取得できません ${String(res.status)} ${url}`);
+				if (! res.ok) throw new Error(l10n.t('Cannot fetch the template {0} {1}', String(res.status), url));
 
 				const ab = await res.arrayBuffer();
 				await writeFile(pathZip, Buffer.from(ab));
-				prg.report({increment: 10, message: 'ZIP解凍中',});
+				prg.report({increment: 10, message: l10n.t('Extracting ZIP'),});
 				// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 				new AdmZip(pathZip).extractAllTo(td, true);	// overwrite
 				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 				if (tknCancel.isCancellationRequested) throw new CancellationError;
 
 				// == ファイル調整
-				prg.report({increment: 10, message: 'ファイル調整',});
+				prg.report({increment: 10, message: l10n.t('Adjusting files'),});
 
 				const pathUnZip = td +`${nm}-main/`;
 				const copy = async (fn: string, chkExists = false)=> {
@@ -854,7 +852,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				}, sOldPkg));
 					// TODO: プラグインはまた別個にライブラリを考慮し更新
 
-				prg.report({increment: 30, message: 'ファイル準備完了',});
+				prg.report({increment: 30, message: l10n.t('Files are ready'),});
 				setTimeout(re, 4000);
 			})
 			.catch(async (e: unknown)=> {
@@ -863,7 +861,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				// 破損zip扱いで Invalid filename を出す）
 				await remove(td).catch((e2: unknown)=> console.error('remove %o', e2));	// 失敗しても必ず決着させる
 				if (tknCancel.isCancellationRequested) {
-					window.showInformationMessage('キャンセルしました');
+					window.showInformationMessage(l10n.t('Cancelled'));
 					rj(new CancellationError);
 					return;
 				}

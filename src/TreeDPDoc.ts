@@ -8,7 +8,7 @@
 import {oIcon} from './ActivityBar';
 
 import type {TreeDataProvider, ExtensionContext} from 'vscode';
-import {commands, env, TreeItem, ThemeIcon, TreeItemCollapsibleState, Uri} from 'vscode';
+import {l10n, commands, env, TreeItem, ThemeIcon, TreeItemCollapsibleState, Uri} from 'vscode';
 
 type TTmpTI = {
 	label		: string;
@@ -19,21 +19,21 @@ type TTmpTI = {
 
 export class TreeDPDoc implements TreeDataProvider<TreeItem> {
 	readonly	#aTreeTmp: TTmpTI[]	= [
-		{label: '開発者向け情報', icon: 'document',
+		{label: l10n.t('Developer information'), icon: 'document',
 			url: 'https://famibee.github.io/SKYNovel/dev.html'},
-		{label: 'タグリファレンス', icon: 'document',
+		{label: l10n.t('Tag reference'), icon: 'document',
 			url: 'https://famibee.github.io/SKYNovel/tag.html'},
-		{label: 'マクロ・プラグインリファレンス', icon: 'document',
+		{label: l10n.t('Macro & plugin reference'), icon: 'document',
 			url: 'https://famibee.github.io/SKYNovel/macro_plg.html'},
-		{label: '機能ギャラリー', icon: 'document',
+		{label: l10n.t('Feature gallery'), icon: 'document',
 			url: 'https://famibee.github.io/SKYNovel_gallery/'},
-		{label: 'famibee  連絡先', children: [
+		{label: l10n.t('famibee  Contact'), children: [
 			{label: 'famibee blog', icon: 'document', url: 'https://famibee.blog.fc2.com/'},
 			{label: 'famibee Mail', icon: 'mail', url: 'mailto:famibee@gmail.com'},
 			{label: 'famibee Twitter', icon: 'twitter', url: 'https://twitter.com/famibee'},
 		]},
-		{label: 'オススメVSCode拡張機能', children: [
-			{label: '日本語化', icon: 'gear', url: 'https://marketplace.visualstudio.com/items?itemName=MS-CEINTL.vscode-language-pack-ja'},
+		{label: l10n.t('Recommended VSCode extensions'), children: [
+			{label: l10n.t('Japanese language pack'), icon: 'gear', url: 'https://marketplace.visualstudio.com/items?itemName=MS-CEINTL.vscode-language-pack-ja'},
 			{label: 'Material Icon Theme', icon: 'gear', url: 'https://marketplace.visualstudio.com/items?itemName=PKief.material-icon-theme'},
 			{label: 'Bookmarks', icon: 'gear', url: 'https://marketplace.visualstudio.com/items?itemName=alefragnani.Bookmarks'},
 			{label: 'HTML Preview', icon: 'gear', url: 'https://marketplace.visualstudio.com/items?itemName=tht13.html-preview-vscode'},

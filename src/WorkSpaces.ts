@@ -15,7 +15,7 @@ import type {T_MES_L2S} from '../server/src/LangSrv';
 import type {T_ALL_L2S, T_ALL_S2L, T_ALL_S2L_WS} from '../server/src/LspWs';
 import type {MD_STRUCT} from './md2json';
 
-import {commands, EventEmitter, ExtensionContext, TaskProcessEndEvent, tasks, TreeDataProvider, TreeItem, TreeItemCollapsibleState, window, workspace, WorkspaceFolder, WorkspaceFoldersChangeEvent, languages, LanguageStatusItem, QuickPickItem, Uri, Hover, Position, ProviderResult, TextDocument, HoverProvider, DocumentDropEditProvider, CancellationToken, DataTransfer, DocumentDropEdit, env, window as vsc_win, ThemeIcon, ThemeColor} from 'vscode';
+import {l10n, commands, EventEmitter, ExtensionContext, TaskProcessEndEvent, tasks, TreeDataProvider, TreeItem, TreeItemCollapsibleState, window, workspace, WorkspaceFolder, WorkspaceFoldersChangeEvent, languages, LanguageStatusItem, QuickPickItem, Uri, Hover, Position, ProviderResult, TextDocument, HoverProvider, DocumentDropEditProvider, CancellationToken, DataTransfer, DocumentDropEdit, env, window as vsc_win, ThemeIcon, ThemeColor} from 'vscode';
 import {ensureDirSync, existsSync, readJsonSync} from 'fs-extra';
 import {
 	LanguageClient,
@@ -80,7 +80,7 @@ export	function openURL(url: Uri, pathWs: FULL_PATH) {
 			const fp = pathWs + url.path;
 			try {ensureDirSync(fp)}
 			catch (e) {
-				vsc_win.showErrorMessage(`フォルダを開けません: ${fp}\n${String(e)}`);
+				vsc_win.showErrorMessage(l10n.t('Cannot open the folder: {0}\n{1}', fp, String(e)));
 				break;
 			}
 			env.openExternal(Uri.file(fp));
@@ -108,7 +108,7 @@ export class WorkSpaces implements TreeDataProvider<TreeItem>, HoverProvider, Do
 		}));
 
 		const itmStt = this.#addStatusItem('init');
-		itmStt.text = '初期化中...';	// $(icon-name)使用可能
+		itmStt.text = l10n.t('Initializing...');	// $(icon-name)使用可能
 		itmStt.busy = true;	// ピン留めしてなくてもアイコン回転で表示してくれる
 		itmStt.detail = 'refresh';	// text - detail と表示される
 
@@ -183,13 +183,13 @@ export class WorkSpaces implements TreeDataProvider<TreeItem>, HoverProvider, Do
 					// hLay2TI[o.layer] = t;
 					if (o.class === 'txt') {
 						t.iconPath = oIcon('comment');
-						t.tooltip = `文字レイヤ layer=${o.layer ?? ''}`;
+						t.tooltip = l10n.t('Text layer layer={0}', o.layer ?? '');
 //						t.tooltip = new MarkdownString(`文字レイヤ layer=${o.layer}`);
 						t.collapsibleState = TreeItemCollapsibleState.Expanded;
 					}
 					else {
 						t.iconPath = oIcon(o.layer === 'base' ?'image' :'user');
-						t.tooltip = `画像レイヤ layer=${o.layer ?? ''}`;
+						t.tooltip = l10n.t('Image layer layer={0}', o.layer ?? '');
 //						t.tooltip = new MarkdownString(`画像レイヤ layer=${o.layer}`);
 					}
 					// t.collapsibleState = TreeItemCollapsibleState.Expanded;
@@ -248,7 +248,7 @@ $(info)	$(warning)	$(symbol-event) $(globe)	https://microsoft.github.io/vscode-c
 				|| icon instanceof Uri
 				|| icon.dark.path.endsWith('comment.svg')
 				? [
-					{label: 'ボタン',		icon: 'hand-point-down'},
+					{label: l10n.t('Button'),		icon: 'hand-point-down'},
 //					{label: 'トゥイーン',	icon: 'object-group'},
 				]
 				: [
@@ -431,7 +431,7 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 
 		// 決まらない場合はタグのみ。コマンドパレットの見出しと同じ既定＝SKYNovel
 		window.showQuickPick<QuickPickItemEx>(aPickItems, {
-			placeHolder			: 'どのリファレンスを開きますか?',
+			placeHolder			: l10n.t('Which reference do you want to open?'),
 			matchOnDescription	: true,
 		})
 		.then(q=> {if (q?.uri) openURL(q.uri, <FULL_PATH>'');});
@@ -453,7 +453,7 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 		// itm.name = 'name';	// どこにも表示されない、なにに使う？？
 		itmStt.severity = LanguageStatusSeverity.Error;
 			// Information, Error, Warning
-		itmStt.text = '初期化中...$(loading~spin)';	// $(icon-name)使用可能
+		itmStt.text = l10n.t('Initializing...') +'$(loading~spin)';	// $(icon-name)使用可能
 		itmStt.detail = 'detail';	// text - detail と表示される
 		itmStt.busy = true;	// ピン留めしてなくてもアイコン回転で表示してくれる
 	//	itm.command: Command | undefined
@@ -535,7 +535,7 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 		}
 		catch (e) {	// 一つのプロジェクトが壊れていても、他は開く
 			console.error('fn:WorkSpaces.ts #makePrj %o', e);
-			window.showErrorMessage(`プロジェクト【${wsFld.name}】を読み込めません。${String(e)}`);
+			window.showErrorMessage(l10n.t('Cannot load project [{0}]. {1}', wsFld.name, String(e)));
 			const i = this.#aTiRoot.findIndex(v=> (<PrjTreeItem>v).pathWs === pathWs);
 			if (i !== -1) this.#aTiRoot.splice(i, 1);
 			this.#mHOnEndTask.delete(pathWs);

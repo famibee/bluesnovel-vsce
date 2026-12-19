@@ -13,7 +13,7 @@ import type {PrjSetting} from './PrjSetting';
 import {PrjBtnName, statBreak} from './PrjTreeItem';
 
 import type {Disposable, ExtensionContext, Memento, TaskExecution, WorkspaceFolder} from 'vscode';
-import {ProgressLocation, window, tasks, Task, ShellExecution, Uri} from 'vscode';
+import {l10n, ProgressLocation, window, tasks, Task, ShellExecution, Uri} from 'vscode';
 import {copySync, readJsonSync} from 'fs-extra';
 
 
@@ -23,23 +23,23 @@ export	const	FLD_PRJ_BASE	= 'prj_base';
 //MARK: バッチ処理情報
 const hTask2Inf = {
 	cnv_mat_pic: {
-		title		: '画像ファイル最適化',
+		title		: l10n.t('Optimizing image files'),
 		aNeedLib	: ['fs-extra','sharp'],
 	},
 	cnv_mat_snd: {
-		title		: '音声ファイル最適化',
+		title		: l10n.t('Optimizing audio files'),
 		aNeedLib	: [],	// 非バッチ・内蔵化につき
 	},
 	cnv_psd_face: {
-		title		: 'PSDファイル変換',
+		title		: l10n.t('Converting PSD files'),
 		aNeedLib	: ['fs-extra','sharp'],
 	},
 	cut_round: {
-		title		: 'アイコン生成・加工中',
+		title		: l10n.t('Generating and processing icons'),
 		aNeedLib	: ['fs-extra','sharp', 'png2icons'],
 	},
 	subset_font: {
-		title		: 'フォントサイズ最適化',
+		title		: l10n.t('Optimizing font size'),
 		aNeedLib	: [],	// 非バッチ・内蔵化につき
 	},
 };
@@ -183,7 +183,7 @@ export class PrjCmn {
 
 				finished = true;
 				for (const d of aD) d.dispose();
-				prg.report({message: '完了', increment: 100});
+				prg.report({message: l10n.t('Done'), increment: 100});
 				if (! this.#disposed) fisish(exit_code);
 				setTimeout(donePrg, 4000);
 			};

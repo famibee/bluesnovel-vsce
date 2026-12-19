@@ -11,7 +11,7 @@ import {ActivityBar, oIcon} from './ActivityBar';
 import {readJsonSync} from 'fs-extra';
 
 import type {ExtensionContext, WorkspaceFolder} from 'vscode';
-import {TreeItem, TreeItemCollapsibleState, commands, ThemeIcon, ThemeColor, Uri} from 'vscode';
+import {l10n, TreeItem, TreeItemCollapsibleState, commands, ThemeIcon, ThemeColor, Uri} from 'vscode';
 
 
 export type PrjBtnName =
@@ -107,7 +107,7 @@ export class PrjTreeItem extends TreeItem {
 			label	: '',
 			desc	: wsFld.name,
 			children: [
-				{cmd: 'SnUpd',		icon: 'skynovel',	label: 'ベース更新',
+				{cmd: 'SnUpd',		icon: 'skynovel',	label: l10n.t('Update base'),
 					task_type: 'Sys',
 					npm: `npm update${
 						is_new_tmp
@@ -115,23 +115,23 @@ export class PrjTreeItem extends TreeItem {
 						: ` ${statBreak} npm run webpack:dev`
 					}`,
 				},
-				{cmd: 'ReBuild',	icon: 'refresh',	label: 'リビルド',
+				{cmd: 'ReBuild',	icon: 'refresh',	label: l10n.t('Rebuild'),
 					task_type: 'Sys', npm: 'npm run rebuild'},
-				{cmd: 'PrjSet',		icon: 'gear',	label: '設定',	task_type: 'Sys',},
-				{cmd: 'Crypto',		icon: 'gear',	label: '暗号化',task_type: 'Sys', npm: is_new_tmp
+				{cmd: 'PrjSet',		icon: 'gear',	label: l10n.t('Settings'),	task_type: 'Sys',},
+				{cmd: 'Crypto',		icon: 'gear',	label: l10n.t('Encryption'),task_type: 'Sys', npm: is_new_tmp
 					? 'echo "Crypto"'
 					: 'npm run webpack:dev'},
 				{cmd: 'SwitchEngine',	icon: 'skynovel',
-					label: `${is_blues ?'SKYNovel' :'BlueSNovel'}へ切替`,
+					label: l10n.t('Switch to {0}', is_blues ?'SKYNovel' :'BlueSNovel'),
 					task_type: 'Sys', npm: 'npm i',
 					hide: ! is_new_tmp},	// cjsテンプレには BlueSNovel が無い
-				{cmd: 'TaskWeb',	icon: 'browser',	label: '起動：ブラウザ版',
+				{cmd: 'TaskWeb',	icon: 'browser',	label: l10n.t('Run: browser version'),
 					task_type: 'Web',npm: 'npm run web',	exe: true,},
-				{cmd: 'TaskApp',	icon: 'electron',	label: '起動：アプリ版',
+				{cmd: 'TaskApp',	icon: 'electron',	label: l10n.t('Run: app version'),
 					task_type: 'App',
 					npm: `npm run ${is_new_tmp ?'app' :'start'}`,
 					exe: true,},
-				{cmd: '', icon: '', label: '生成', children: [
+				{cmd: '', icon: '', label: l10n.t('Build'), children: [
 					{cmd: 'PackWin',	icon: 'windows',	label: 'Windows exe x64', npm: `${bld} -w --x64`},
 					//	-w --x64 --ia32`},
 							// 一パッケージに統合型、ファイルサイズ二倍になる
@@ -145,7 +145,7 @@ export class PrjTreeItem extends TreeItem {
 							// → 現在は --universal フラグでマージ可能。サイズは大きくなるが配布を一本化できる。
 					{cmd: 'PackLinux',	icon: 'linux',		label: 'Linux AppImage', npm: `${bld} -l`},
 						// Command Line Interface (CLI) - electron-builder https://www.electron.build/cli
-					{cmd: 'PackFreem',	icon: 'freem',		label: 'ふりーむ！形式 zip', npm: 'npm run webpack:pro'},
+					{cmd: 'PackFreem',	icon: 'freem',		label: l10n.t('Freem! format zip'), npm: 'npm run webpack:pro'},
 				]},
 			],
 		};
@@ -174,7 +174,7 @@ export class PrjTreeItem extends TreeItem {
 		const forMacHidden = is_win && cfg.forMac;
 		super(forMacHidden || cfg.hide ?'' :cfg.label);
 
-		if (forMacHidden) this.description = '（Windowsでは使えません）';
+		if (forMacHidden) this.description = l10n.t('(Not available on Windows)');
 		else if (! cfg.hide) this.description = cfg.desc ?? '';
 
 		if (cfg.cmd) {
@@ -235,12 +235,12 @@ export class PrjTreeItem extends TreeItem {
 		if (! na && ! ActivityBar.isNoNpm) return this;
 
 		const why = na
-			? 'このプロジェクトの Electron（44 以降）では生成できません'
-			: 'Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）';
+			? l10n.t('Cannot be built with this project\'s Electron (v44 or later)')
+			: l10n.t('Node.js needs updating or npm needs installing (see the Development Environment section)');
 		const ti = new TreeItem(this.label);
 		ti.iconPath = new ThemeIcon('circle-slash', new ThemeColor('disabledForeground'));
 		const desc = typeof this.description === 'string' ?this.description :'';
-		ti.description = `使用不可 ${desc}`.trimEnd();	// 長いと切れる。理由は tooltip
+		ti.description = l10n.t('Unavailable {0}', desc).trimEnd();	// 長いと切れる。理由は tooltip
 		ti.tooltip = why;
 		ti.resourceUri = Uri.from({scheme: SCHEME_NA, path: '/'+ cmd});
 		// 末尾 Na は、package.json で常に無効なコマンドを割り当てる

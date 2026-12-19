@@ -19,7 +19,7 @@ import {WebSocketServer, type WebSocket, type RawData} from 'ws';
 import {imageSizeFromFile} from 'image-size/fromFile';
 
 import type {DebugConfiguration, WorkspaceFolder} from 'vscode';
-import {debug, Position, Range, Uri, workspace, window, WorkspaceEdit, RelativePattern} from 'vscode';
+import {l10n, debug, Position, Range, Uri, workspace, window, WorkspaceEdit, RelativePattern} from 'vscode';
 import type {DebugProtocol} from '@vscode/debugprotocol';
 import {basename, dirname} from 'node:path';
 import {readFileSync, writeFileSync} from 'fs-extra';
@@ -78,7 +78,7 @@ export class Debugger extends EventEmitter {
 			verifyClient: (info, cb)=> {cb([args.weburi].flat().includes(info.origin))},
 		});
 		wss.on('error', e=> {
-			window.showErrorMessage(`デバッガの待ち受けに失敗しました。${e.message}`);
+			window.showErrorMessage(l10n.t('Failed to listen for the debugger. {0}', e.message));
 			this.#sendEvent2Adpt('end');
 		})
 		.on('connection', (sk: WebSocket)=> {

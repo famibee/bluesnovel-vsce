@@ -35,7 +35,7 @@ import AsyncReplace from 'str-async-replace';
 import Encoding from 'encoding-japanese';
 
 import type {DebugSession, Disposable, DocumentDropEdit, EventEmitter, ExtensionContext, Position, ProviderResult, TaskProcessEndEvent,  TextDocument, TreeItem, WorkspaceFolder} from 'vscode';
-import {CancellationError, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
+import {CancellationError, l10n, commands, debug, env, EvaluatableExpression, Hover, languages, MarkdownString, ProgressLocation, QuickPickItemKind, Range, RelativePattern, ShellExecution, SnippetString, Task, tasks, ThemeIcon, Uri, window, workspace, WorkspaceEdit} from 'vscode';
 import {basename, extname} from 'node:path';
 import {glob, readFile} from 'node:fs/promises';
 import {pipeline} from 'node:stream/promises';
@@ -60,12 +60,12 @@ export type T_reqPrj2LSP = (o: T_ALL_L2S)=> Promise<void>;
  */
 async function revealInOS(fp: FULL_PATH) {
 	if (! existsSync(fp)) {
-		void window.showErrorMessage('ファイルが見つかりません', {modal: true, detail: fp});
+		void window.showErrorMessage(l10n.t('File not found'), {modal: true, detail: fp});
 		return;
 	}
 	try {await commands.executeCommand('revealFileInOS', Uri.file(fp))}
 	catch (e) {
-		void window.showErrorMessage('フォルダを開けませんでした', {modal: true, detail: `${fp}\n${String(e)}`});
+		void window.showErrorMessage(l10n.t('Could not open the folder'), {modal: true, detail: `${fp}\n${String(e)}`});
 	}
 }
 
@@ -271,22 +271,22 @@ export class Project {
 			const o = this.#ps.getLocalSNVer(this.is_blues);
 			tiSnUpd.description = o.ver_sn
 				? isRefSpec(o.ver_sn)
-				? '（参照先を指定中）'
+				? l10n.t('(reference specified)')
 				: `-- ${o.ver_sn}${o.ver_temp ?` - ${o.ver_temp}` :''}`
-				: '取得できません';
+				: l10n.t('Cannot be retrieved');
 			emPrjTD.fire(tiSnUpd);
 			return o;
 		};
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		const tiCrypto = aTi[eDevTreeView.Crypto]!;
 		this.#dspCryptoMode = ()=> {
-			tiCrypto.description = `-- ${this.#isCryptoMode ?'する' :'しない'}`;
+			tiCrypto.description = `-- ${this.#isCryptoMode ?l10n.t('On') :l10n.t('Off')}`;
 			emPrjTD.fire(tiCrypto);
 		};
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		const tiSwitchEngine = aTi[eDevTreeView.SwitchEngine]!;
 		this.#dspSwitchEngineLabel = ()=> {
-			tiSwitchEngine.label = `${this.is_blues ?'SKYNovel' :'BlueSNovel'}へ切替`;
+			tiSwitchEngine.label = l10n.t('Switch to {0}', this.is_blues ?'SKYNovel' :'BlueSNovel');
 			emPrjTD.fire(tiSwitchEngine);
 		};
 
@@ -790,12 +790,12 @@ const exImg = encodeURIComponent(JSON.stringify([uriImg]));
 	// visual studio code - How to open a file externally using built-in commands? - Stack Overflow https://stackoverflow.com/questions/72194573/how-to-open-a-file-externally-using-built-in-commands
 	// Opening folders in Visual Studio Code from an extension | Elio Struyf https://www.eliostruyf.com/opening-folders-visual-studio-code-extension/
 
-return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを見る](${String(uriImg)} "ファイルを見る") [サイドバーに表示](${
+return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View file')}](${String(uriImg)} "${l10n.t('View file')}") [${l10n.t('Show in sidebar')}](${
 	String(Uri.parse(`command:revealInExplorer?${exImg}`))
-} "サイドバーに表示")
-[フォルダを開く](${
+} "${l10n.t('Show in sidebar')}")
+[${l10n.t('Open folder')}](${
 	String(Uri.parse(`command:revealFileInOS?${exImg}`))
-} "フォルダを開く")  \n`
+} "${l10n.t('Open folder')}")  \n`
 //	+ `<img src="${vfpImg}?t=${timestamp}" title="${val}" width="${this.#whThumbnail}" height="${this.#whThumbnail *height /width}">`;
 	// TODO: 画像ファイルを更新してもサムネイルが更新されない
 //	+ `![${val}](${srcEx}?t=${timestamp} "${val}")`;
@@ -834,7 +834,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 	#aPickItems	: QuickPickItemEx[] = [];
 	openReferencePallet() {
 		window.showQuickPick<QuickPickItemEx>(this.#aPickItems, {
-			placeHolder			: 'どのリファレンスを開きますか?',
+			placeHolder			: l10n.t('Which reference do you want to open?'),
 			matchOnDescription	: true,
 		})
 		.then(q=> {if (q?.uri) openURL(q.uri, this.#pc.PATH_WS);});
@@ -898,7 +898,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					this.emPrjTD.fire(ti);
 				}	// 値を戻してボタン表示
 
-				prg.report({message: '完了', increment: 100});
+				prg.report({message: l10n.t('Done'), increment: 100});
 				setTimeout(()=> done(0), timeout);
 			})
 		}));
@@ -933,7 +933,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 					const mes = 'fn:Project.ts onBtn_sub SnUpd ';
 					console.error(`${mes}e:%o`, e);
-					window.showErrorMessage('ベース更新処理でエラーが発生しました', {detail: mes+ String(e), modal: true});
+					window.showErrorMessage(l10n.t('An error occurred while updating the base'), {detail: mes+ String(e), modal: true});
 
 					done(0);
 				}
@@ -945,8 +945,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 			case 'Crypto':
 				try {
-					const ans = await window.showInformationMessage('暗号化（する / しない）を切り替えますか？', {modal: true}, 'はい');
-					if (ans !== 'はい') {done(0); return}
+					const ans = await window.showInformationMessage(l10n.t('Toggle encryption (on / off)?'), {modal: true}, l10n.t('Yes'));
+					if (ans !== l10n.t('Yes')) {done(0); return}
 
 					await this.#termDbgSS();
 					await this.#tglCryptoMode();
@@ -954,7 +954,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				} catch (e) {
 					const mes = 'fn:Project.ts onBtn_sub Crypto ';
 					console.error(`${mes}e:%o`, e);
-					window.showErrorMessage('暗号化処理でエラーが発生しました', {detail: mes+ String(e), modal: true});
+					window.showErrorMessage(l10n.t('An error occurred during encryption'), {detail: mes+ String(e), modal: true});
 
 					done(0);
 				}
@@ -972,12 +972,12 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 					const nmTo = toBlues ?'BlueSNovel' :'SKYNovel';
 					const ans = await window.showWarningMessage(
-						`プロジェクトを${nmTo}に切り替えますか？`,
-						{modal: true, detail: '依存・import先・ビルド設定を書き換えます。元に戻すには git を使って下さい。'
-							+(dirty.trim() ?'\n\n⚠️ 未コミットの変更があります。先にコミットすることをお勧めします。' :'')},
-						'はい',
+						l10n.t('Switch the project to {0}?', nmTo),
+						{modal: true, detail: l10n.t('Dependencies, import targets and build settings will be rewritten. Use git to revert.')
+							+(dirty.trim() ?'\n\n⚠️ '+ l10n.t('There are uncommitted changes. We recommend committing first.') :'')},
+						l10n.t('Yes'),
 					);
-					if (ans !== 'はい') {done(0); return}
+					if (ans !== l10n.t('Yes')) {done(0); return}
 
 					await this.#termDbgSS();
 					await this.#switchEngine(toBlues);
@@ -988,7 +988,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 					const mes = 'fn:Project.ts onBtn_sub SwitchEngine ';
 					console.error(`${mes}e:%o`, e);
-					window.showErrorMessage(`${toBlues ?'BlueSNovel' :'SKYNovel'}への切替でエラーが発生しました`, {detail: mes+ String(e), modal: true});
+					window.showErrorMessage(l10n.t('An error occurred while switching to {0}', toBlues ?'BlueSNovel' :'SKYNovel'), {detail: mes+ String(e), modal: true});
 
 					done(0);
 				}
@@ -1038,10 +1038,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 					find_ng = true;
 					window.showErrorMessage(
-						'ふりーむ！では svg ファイル使用禁止です。png などに置き換えて下さい', 'フォルダを開く', 'Online Converter',
+						l10n.t('svg files are not allowed on Freem!. Please replace them with png or similar.'), l10n.t('Open folder'), 'Online Converter',
 					)
 					.then(async ans=> {switch (ans) {
-						case 'フォルダを開く':
+						case l10n.t('Open folder'):
 							await revealInOS(fp);	break;
 						case 'Online Converter':
 							await env.openExternal(Uri.parse('https://cancerberosgx.github.io/demos/svg-png-converter/playground/'));
@@ -1068,7 +1068,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				catch (e) {console.error('fn:Project.ts Get-ExecutionPolicy %o', e); break}	// 確認できないだけ
 
 				done();
-				await window.showErrorMessage('管理者として開いたPowerShell で実行ポリシーを RemoteSigned などに変更して下さい。\n例）Set-ExecutionPolicy RemoteSigned', {modal: true}, '参考サイトを開く')
+				await window.showErrorMessage(l10n.t('In PowerShell opened as administrator, change the execution policy to RemoteSigned or similar.\nExample: Set-ExecutionPolicy RemoteSigned'), {modal: true}, l10n.t('Open reference site'))
 				.then(async a=> {if (a) await env.openExternal(Uri.parse('https://qiita.com/Targityen/items/3d2e0b5b0b7b04963750'));});
 				return;
 		}
@@ -1097,8 +1097,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					this.getLocalSNVer();
 					this.#dspCryptoMode();
 					void window.showInformationMessage(
-						'切り替えが完了しました。反映するにはウィンドウの再読み込みが必要です。',
-						'ウィンドウを再読み込み',
+						l10n.t('Switching is complete. Reload the window to apply it.'),
+						l10n.t('Reload window'),
 					).then(a=> {if (a) void commands.executeCommand('workbench.action.reloadWindow');});
 					done();
 				});
@@ -1132,10 +1132,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		const fnYml = pathPkg +`/latest${
 			isMacBld ?'-mac' :isLinBld ?'-linux' :''
 		}.yml`;
-		if (! existsSync(fnYml)) throw '必要なファイルが生成されませんでした';
+		if (! existsSync(fnYml)) throw l10n.t('The required file was not generated');
 		const sYml = await readFile(fnYml, {encoding: 'utf8'});
 		const mv = /version: (.+)/.exec(sYml);
-		if (! mv) throw '[Pack...] .yml に version が見つかりません';
+		if (! mv) throw l10n.t('[Pack...] version not found in .yml');
 		const ver = mv[1];
 //console.log(`fn:Project.ts line:499 ver=${ver}= eq=${oPkg.version == ver}`);
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -1150,22 +1150,22 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		oUc.name = oPkg.name;
 
 		const mp = /path: (.+)/.exec(sYml);
-		if (! mp) throw '[Pack...] .yml に path が見つかりません';
+		if (! mp) throw l10n.t('[Pack...] path not found in .yml');
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		path = mp[1]!;
 
 		const ms = /size: (.+)/.exec(sYml);
-		if (! ms) throw '[Pack...] .yml に size が見つかりません';
+		if (! ms) throw l10n.t('[Pack...] size not found in .yml');
 		const size = Number(ms[1] ?? NaN);
 
 		const mc = /sha512: (.+)/.exec(sYml);
-		if (! mc) throw '[Pack...] .yml に sha512 が見つかりません';
+		if (! mc) throw l10n.t('[Pack...] sha512 not found in .yml');
 		const sha512 = mc[1] ?? '';
 		const cn = encStrBase64(this.#encry.uuidv5(sha512));
 
 		const ma = /-(\w+)\.\D/.exec(path);
 			// https://regex101.com/r/yH7nLk/1	13 steps, 0.0ms
-		if (! ma) throw 'path に arch が見つかりません';
+		if (! ma) throw l10n.t('arch not found in path');
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		const arch = ma[1]!;
 
@@ -1189,7 +1189,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// 既存ファイル削除にも便利
 	} catch (e: unknown) {
 		console.error(e);
-		void window.showErrorMessage(`${cfg.label} パッケージ生成に失敗しました…${String(e)}`);
+		void window.showErrorMessage(l10n.t('Failed to build the package for {0}…{1}', cfg.label, String(e)));
 		done();
 		return;
 	}
@@ -1198,8 +1198,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 	// 通知の応答待ちで done() が遅延しないよう、アイコンを戻した後に非同期で表示する
 	const pathBld = path;
 	void window.showInformationMessage(
-		`${cfg.label} パッケージを生成しました`,
-		'出力フォルダを開く',
+		l10n.t('Built the package for {0}', cfg.label),
+		l10n.t('Open output folder'),
 	).then(async a=> {if (a) await revealInOS(<FULL_PATH>(pathPkg +'/'+ pathBld))});
 				})());
 				break;
@@ -1207,7 +1207,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			case 'PackFreem':	this.hOnEndTask.set(task_type, ()=> {
 				const fail = (e: unknown)=> {
 					console.error('fn:Project.ts PackFreem %o', e);
-					void window.showErrorMessage(`${cfg.label} 出力に失敗しました…${String(e)}`);
+					void window.showErrorMessage(l10n.t('Failed to export {0}…{1}', cfg.label, String(e)));
 					done();
 				};
 				const cwd = `${this.#pc.PATH_WS}/${
@@ -1220,7 +1220,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 					[this.#pc.PATH_WS +'/build/include/readme.txt', 'readme.txt'],
 				];
 				const lost = aSrc.find(([fp])=> ! existsSync(fp));
-				if (lost) {fail(`ファイルがありません ${lost[0]}`); return}
+				if (lost) {fail(l10n.t('File not found {0}', lost[0])); return}
 
 				ensureDirSync(this.#pc.PATH_WS +'/build/package');
 				const arc = new archiver.ZipArchive({zlib: {level: 9}});
@@ -1235,8 +1235,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				.then(()=> {
 					done();
 					void window.showInformationMessage(
-						`ふりーむ！形式で出力（${fn_out}）しました`,
-						'出力フォルダを開く',
+						l10n.t('Exported in Freem! format ({0})', fn_out),
+						l10n.t('Open output folder'),
 					).then(a=> {if (a) void revealInOS(fp_out)});
 				})
 				.catch(fail);
@@ -1474,7 +1474,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const v = oPkg.dependencies[fromKey]!;
 			// 参照先の指定は旧エンジンを指しているので持ち越さない（テンプレの版になる）
-			if (isRefSpec(v)) void window.showWarningMessage(`エンジンの参照先指定（${v}）は引き継がず、テンプレの版にします`);
+			if (isRefSpec(v)) void window.showWarningMessage(l10n.t('The engine reference ({0}) will not be carried over; the template\'s version will be used', v));
 			else oPkg.dependencies[toKey] = v;
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 			delete oPkg.dependencies[fromKey];
@@ -1553,8 +1553,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 		// 4. main.ts（パッケージ版アプリの起動方式）
 		if (! this.#switchMainTs(toBlues)) void window.showWarningMessage(
-			'main.ts の書き換えパターンが一致しませんでした。手作業で確認して下さい',
-			{modal: true, detail: `${this.#pc.FLD_SRC}/main/main.ts（ブラウザ実行には影響しません）`},
+			l10n.t('The main.ts rewrite pattern did not match. Please check it manually.'),
+			{modal: true, detail: l10n.t('{0}/main/main.ts (does not affect browser execution)', this.#pc.FLD_SRC)},
 		);
 
 		// 5. キャッシュ破棄。以降の暗号化判定（snsys_pre_blues・.bin化）がこれを見る
@@ -1569,7 +1569,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 			// ここまでの書き換えは済んでいるので、表示を合わせて知らせる
 			this.#dspSwitchEngineLabel();
 			this.getLocalSNVer();
-			void window.showWarningMessage('エンジンの切替は途中です。package.json などは書き換え済みです。git で元に戻すか、【ベース更新】を実行して仕上げて下さい', {modal: true});
+			void window.showWarningMessage(l10n.t('Switching the engine is incomplete. package.json and other files have been rewritten. Revert with git, or run "Update base" to finish.'), {modal: true});
 			throw e;
 		}
 		finally {
@@ -1776,7 +1776,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		// 何も無ければ何もしない命令（cd . は cmd・PowerShell・sh のどれでも通る）
 		const cmd = aCmd.length ?aCmd.join(` ${statBreak} `) :'cd .';
 		const def = newTaskDef(PRE_TASK_TYPE +'Build');
-		const name = '自動ビルド';
+		const name = l10n.t('Auto build');
 		const t = new Task(
 			def,
 			this.wsFld,
@@ -1789,7 +1789,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 		window.withProgress({
 			location	: ProgressLocation.Notification,
 			// 初回は node_modules の導入に時間がかかる。終われば通知ごと消える（モーダルだと、終わっても OK を押すまで残った）
-			title		: firstInit ?`${name}：初期化中です。終わるまでしばらくお待ち下さい` :name,
+			title		: firstInit ?l10n.t('{0}: initializing. Please wait until it finishes.', name) :name,
 			cancellable	: false
 		}, _prg=> new Promise<void>(done=> {
 			const finish = ()=> {
@@ -1865,10 +1865,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 
 					default:{
 						const ans = await window.showInformationMessage(
-							basename(fp) +' のコピー先を選んでください',
-							...aコピー先候補, 'キャンセル',
+							l10n.t('Choose where to copy {0}', basename(fp)),
+							...aコピー先候補, l10n.t('Cancel'),
 						);
-						if (! ans || ans === 'キャンセル') return null;
+						if (! ans || ans === l10n.t('Cancel')) return null;
 
 						fpNew = <FULL_PATH>(this.#pc.PATH_PRJ + ans + fn_ext);
 					}	break;
@@ -1887,7 +1887,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 //console.log(`fn:Project.ts urlDL=${uriDL}=`);
 				const res = await fetch(uriDL);
 				if (! res.ok) {
-					window.showErrorMessage(`ダウンロードに失敗しました。手動でローカルにコピーして下さい uri=${uriDL}`);
+					window.showErrorMessage(l10n.t('Download failed. Please copy it locally by hand. uri={0}', String(uriDL)));
 					return null;
 				}
 
@@ -1905,7 +1905,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [ファイルを
 				fpNew = <FULL_PATH>(this.#pc.PATH_PRJ + ppNew);
 				await writeFile(fpNew, new Uint8Array(await res.arrayBuffer()));
 
-				window.showInformationMessage(`素材をダウンロードしました。 path=${ppNew}`);
+				window.showInformationMessage(l10n.t('Downloaded the asset. path={0}', ppNew));
 				// サイドバーに表示
 				await commands.executeCommand('revealInExplorer', this.#pc.uri4pp(ppNew));
 

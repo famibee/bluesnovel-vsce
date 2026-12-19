@@ -31,6 +31,7 @@
 		"workspaceContains:doc/prj/prj.json"
 	],
 	"main": "dist/extension.js",
+	"l10n": "./l10n",
 	"contributes": {
 		"languages": [
 			{
@@ -528,7 +529,7 @@
 				{
 					"group": "inline@1",
 					"command": "skynovel.openExtRepo",
-					"when": "view == skynovel-dev && (viewItem == '拡張機能本体' || viewItem == 'extNewVer')"
+					"when": "view == skynovel-dev && (viewItem == 'EXT_VER' || viewItem == 'extNewVer')"
 				},
 				{
 					"group": "inline@2",
