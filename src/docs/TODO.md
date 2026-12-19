@@ -27,7 +27,18 @@
 
 ### いつでも安全に着手できる
 
-いまは無い。
+**tmpwiz の walkthrough（v5.0.1 に載せる）：実装済み・未コミット。残りの確認**（詳細は [features.md](features.md)）
+
+- (1) 実機（mac・Win）で、新規インストールの vsix を入れて**初回だけ自動で開く**こと、既存の利用者の更新では**勝手に開かない**ことを確認する
+- (2) 3手順の画面を目で見て確かめる（mac は 2026-12-19 に確認済み。手順1〜3とも実画面の画像 `views/walkthrough/step1〜3.png`）。**画像は日本語 UI の撮影**なので、多言語化（下記）の際は言語ごとに撮り直す。日本語の `package.nls.ja.json` の見え方は、日本語化パックを入れた環境で未確認
+- (3) `test:ui` に1ケース足せないか検討（walkthrough 画面は VSCode 内部 DOM 依存）
+- (4) **多言語化（en・ja・zh-cn・zh-tw・es）。範囲は「UI＋診断メッセージ」（2026-12-19 決定。タグ辞書 `src/md/*.md` 122 件は対象外）**。段階：
+	- ✅ 段階1：`package.json` の表示文字列 → `package.nls*.json`（5言語・43キー）。日本語を除く言語の見え方は実機未確認（各言語の VSCode 言語パックを入れた環境が要る）
+	- 段階2：拡張機能本体（`src/*.ts`。`Project.ts` 136・`ActivityBar.ts` 77・`ConfigBase.ts` 44 ほか）を `vscode.l10n.t()` ＋ `l10n/bundle.l10n.*.json` へ
+	- 段階3：webview（`views/*.htm`・設定画面 `setting.*`・`tmpwiz`・`toolbox`・`envinfo`）。VSCode の l10n は webview に届かないので、言語を渡す自前の仕組みが要る
+	- 段階4：言語サーバー（`server/src/LspWs.ts` 355・`Grammar.ts` 157）の診断メッセージ。別プロセスなので `initializationOptions` で言語を渡す
+	- 段階5：ウォークスルーの画像を言語ごとに撮り直す（現状は日本語 UI の撮影）。翻訳の品質確認（機械翻訳が元なので、母語話者のレビュー待ち）
+- (6) `package.json` の version を 5.0.1 に上げる（リリース時）
 
 ### 前提が揃うまで着手できない
 
@@ -36,7 +47,6 @@
 | 13 | **保留**：統合テスト「追加してすぐ消す」は、同一判定の回数を 1 以上に緩めた。再び不安定になったら、通知の届き方を直接見る形へ変える | **再び不安定になるまで**（緩めたので、いまは安定している） | - |
 | 14 | **保留**：`eslint.config.mts` を捨てて bunfig.toml の `[lint]` へ移行し、eslint 系の依存を外す（2026-12-19 に試作して、動くが下が足りず保留。`lint` は `bun lint` 化済みで、ESLint は `lint:eslint` に残してある） | bun lint 側の未実装・差分の解消。(1) VS Code の ESLint 拡張は `eslint.config.mts` を読むので、捨てるとエディタの指摘が消える（bun lint に言語サーバーが無い）。(2) 整形系 7 ルール（`quotes` `no-extra-semi` `no-extra-parens` `no-trailing-spaces` `semi-spacing` `space-before-function-paren` `space-unary-ops`）が動かない。`bun fmt` で代替する場合は整形差分の確認が要る。(3) `@typescript-eslint/no-unsafe-class-instance-assignment` が未対応（元は off）。(4) ファイル別の例外（`test/int/*` の `jest/expect-expect` off、`views/*.ts` の `no-loop-func` off）が bunfig に未移植。(5) bun 側のみ `import/no-named-as-default(-member)` が 5 件、未使用 `eslint-disable`（`no-irregular-whitespace`）が 2 件の警告になる（ESLint は出さない） | [build.md](build.md) §3.12 |
 | 15 | `10.ブラウザ版` の初回起動（vite の依存の最適化が同時に走る状況）で、**1 回だけ 90 秒待ってもブラウザが開かなかった**件（2026-12-06、Win 実機。原因は未特定） | **再発待ち**。`node_modules/.vite` を消した 3 回と、2026-12-18 の再測定（mac 3 回・Win 7 回）は再現せず。色コードが原因かは不明 | [features.md](features.md)（デバッガの節） |
-| 1 | tmpwiz を `contributes.walkthroughs` に載せる | **v5.0.0 正式版まで待つ**（移行案内は v4.33.2 で先行公開済み。walkthrough はインストール時に自動で開くので、alpha 中に出すと落ち着いていない画面を全員に見せる） | [features.md](features.md) |
 
 ### ❓ 判断待ち（こちらから確認したいこと）
 

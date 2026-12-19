@@ -3,7 +3,7 @@
 	"version": "5.0.0",
 	"publisher": "famibee2",
 	"displayName": "BlueSNovel / SKYNovel",
-	"description": "Supports BlueSNovel / SKYNovel game development. It runs npm/bun build tasks in the terminal. Font optimization runs inside the extension (no Python needed). VSCodeでBlueSNovel / SKYNovelの開発をサポートする拡張機能。npm/bun のビルドタスクをターミナルで実行します。フォント最適化は拡張機能の中で実行します（Python は不要です）",
+	"description": "%extension.description%",
 	"author": "miyazawa famibee",
 	"icon": "res/img/icon_bluesnovel.png",
 	"homepage": "https://famibee.blog.fc2.com/",
@@ -66,13 +66,13 @@
 					"scope": "window",
 					"type": "boolean",
 					"default": true,
-					"description": "拡張機能の新版が GitHub Releases に出ていたら通知する（通知のみで、ダウンロードやインストールは行いません）"
+					"description": "%config.notifyNewVersion%"
 				},
 				"skynovel.trace": {
 					"scope": "window",
 					"type": "boolean",
 					"default": false,
-					"description": "動作確認用のトレースを【出力】-【ログ（ウインドウ）】に出す（開発者向け）"
+					"description": "%config.trace%"
 				},
 				"SKYNovelLangSrv.trace.server": {
 					"scope": "window",
@@ -83,7 +83,7 @@
 						"verbose"
 					],
 					"default": "off",
-					"description": "VSCode と言語サーバー間の通信をトレースするか"
+					"description": "%config.traceLsp%"
 				}
 			}
 		},
@@ -104,12 +104,12 @@
 						"properties": {
 							"stopOnEntry": {
 								"type": "boolean",
-								"description": "Automatically stop after launch.",
+								"description": "%dbg.autoStop%",
 								"default": true
 							},
 							"port": {
 								"type": "integer",
-								"description": "connect port",
+								"description": "%dbg.port%",
 								"default": 3776
 							}
 						}
@@ -118,17 +118,17 @@
 						"properties": {
 							"port": {
 								"type": "integer",
-								"description": "connect port",
+								"description": "%dbg.port%",
 								"default": 3776
 							},
 							"weburi": {
 								"type": "string",
-								"description": "web app uri",
+								"description": "%dbg.webUri%",
 								"default": "http://localhost:8080"
 							},
 							"stopOnEntry": {
 								"type": "boolean",
-								"description": "最初の行で停止するか",
+								"description": "%dbg.stopOnEntry%",
 								"default": false
 							}
 						}
@@ -139,7 +139,7 @@
 		"commands": [
 			{
 				"command": "skynovel.refreshEnv",
-				"title": "Refresh",
+				"title": "%cmd.refresh%",
 				"icon": {
 					"light": "res/light/refresh.svg",
 					"dark": "res/dark/refresh.svg"
@@ -147,7 +147,7 @@
 			},
 			{
 				"command": "skynovel.dlNode",
-				"title": "Preferences guide",
+				"title": "%cmd.dlNode%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -155,7 +155,7 @@
 			},
 			{
 				"command": "skynovel.openExtRepo",
-				"title": "Open releases page",
+				"title": "%cmd.openExtRepo%",
 				"icon": {
 					"light": "res/light/browser.svg",
 					"dark": "res/dark/browser.svg"
@@ -163,7 +163,7 @@
 			},
 			{
 				"command": "skynovel.dlExtVsix",
-				"title": "Download vsix",
+				"title": "%cmd.dlExtVsix%",
 				"icon": {
 					"light": "res/light/download.svg",
 					"dark": "res/dark/download.svg"
@@ -181,12 +181,12 @@
 			},
 			{
 				"command": "skynovel.traceMark",
-				"title": "トレースの区切りを入れる（開発者向け）",
+				"title": "%cmd.traceMark%",
 				"category": "BlueSNovel"
 			},
 			{
 				"command": "skynovel.devSnUpd",
-				"title": "Update engine and template",
+				"title": "%cmd.devSnUpd%",
 				"icon": {
 					"light": "res/light/download.svg",
 					"dark": "res/dark/download.svg"
@@ -194,7 +194,7 @@
 			},
 			{
 				"command": "skynovel.devReBuild",
-				"title": "ReBuild",
+				"title": "%cmd.devReBuild%",
 				"icon": {
 					"light": "res/light/gear.svg",
 					"dark": "res/dark/gear.svg"
@@ -202,7 +202,7 @@
 			},
 			{
 				"command": "skynovel.devPrjSet",
-				"title": "Project Setting",
+				"title": "%cmd.devPrjSet%",
 				"icon": {
 					"light": "res/light/gear.svg",
 					"dark": "res/dark/gear.svg"
@@ -210,7 +210,7 @@
 			},
 			{
 				"command": "skynovel.devCrypto",
-				"title": "Encryption switching",
+				"title": "%cmd.devCrypto%",
 				"icon": {
 					"light": "res/light/gear.svg",
 					"dark": "res/dark/gear.svg"
@@ -218,7 +218,7 @@
 			},
 			{
 				"command": "skynovel.devSwitchEngine",
-				"title": "Switch engine (SKYNovel ⇔ BlueSNovel)",
+				"title": "%cmd.devSwitch%",
 				"icon": {
 					"light": "res/light/refresh.svg",
 					"dark": "res/dark/refresh.svg"
@@ -330,13 +330,13 @@
 			},
 			{
 				"command": "skynovel.devNoNpm",
-				"title": "Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）",
+				"title": "%cmd.nodeNeeded%",
 				"icon": "$(circle-slash)",
 				"enablement": "false"
 			},
 			{
 				"command": "skynovel.devPackWin32Na",
-				"title": "このプロジェクトの Electron（44 以降）では ia32 版を生成できません",
+				"title": "%cmd.noIa32%",
 				"icon": {
 					"light": "res/light/baggage.svg",
 					"dark": "res/dark/baggage.svg"
@@ -345,7 +345,7 @@
 			},
 			{
 				"command": "skynovel.doc/0",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -353,7 +353,7 @@
 			},
 			{
 				"command": "skynovel.doc/1",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -361,7 +361,7 @@
 			},
 			{
 				"command": "skynovel.doc/2",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -369,7 +369,7 @@
 			},
 			{
 				"command": "skynovel.doc/3",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -377,7 +377,7 @@
 			},
 			{
 				"command": "skynovel.doc/4/0",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -385,7 +385,7 @@
 			},
 			{
 				"command": "skynovel.doc/4/1",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -393,7 +393,7 @@
 			},
 			{
 				"command": "skynovel.doc/5/0",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -401,7 +401,7 @@
 			},
 			{
 				"command": "skynovel.doc/5/1",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -409,7 +409,7 @@
 			},
 			{
 				"command": "skynovel.doc/5/2",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -417,7 +417,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/0",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -425,7 +425,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/1",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -433,7 +433,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/2",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -441,7 +441,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/3",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -449,7 +449,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/4",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -457,7 +457,7 @@
 			},
 			{
 				"command": "skynovel.doc/6/5",
-				"title": "開く",
+				"title": "%cmd.open%",
 				"icon": {
 					"light": "res/light/openpage.svg",
 					"dark": "res/dark/openpage.svg"
@@ -465,11 +465,11 @@
 			},
 			{
 				"command": "skynovel.opView",
-				"title": "GUIで開く"
+				"title": "%cmd.openGui%"
 			},
 			{
 				"command": "skynovel.TempWizard",
-				"title": "テンプレートから始める"
+				"title": "%cmd.tempWizard%"
 			}
 		],
 		"viewsContainers": {
@@ -485,28 +485,28 @@
 			"skynovel": [
 				{
 					"id": "skynovel-dev",
-					"name": "開発環境",
+					"name": "%view.dev%",
 					"icon": "res/img/icon-activity-bar.svg"
 				},
 				{
 					"id": "skynovel-ws",
-					"name": "ワークスペース",
+					"name": "%view.ws%",
 					"icon": "res/img/icon-activity-bar.svg"
 				},
 				{
 					"id": "skynovel-layers",
-					"name": "レイヤ構造（上が奥、下が手前）",
+					"name": "%view.layer%",
 					"icon": "res/img/icon-activity-bar.svg"
 				},
 				{
 					"id": "skynovel-tb",
-					"name": "ツールボックス",
+					"name": "%view.toolbox%",
 					"icon": "res/img/icon-activity-bar.svg",
 					"type": "webview"
 				},
 				{
 					"id": "skynovel-doc",
-					"name": "ドキュメント・連絡先",
+					"name": "%view.doc%",
 					"icon": "res/img/icon-activity-bar.svg"
 				}
 			]
@@ -757,7 +757,7 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
 			},
@@ -769,7 +769,7 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
 			},
@@ -781,7 +781,7 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
 			},
@@ -793,7 +793,7 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
 			},
@@ -805,7 +805,7 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
 			},
@@ -817,19 +817,58 @@
 				"properties": {
 					"task": {
 						"type": "string",
-						"description": "実行ごとの ID"
+						"description": "%dbg.runId%"
 					}
 				}
+			}
+		],
+		"walkthroughs": [
+			{
+				"id": "skynovel.start",
+				"title": "%walkthrough.start.title%",
+				"description": "%walkthrough.start.description%",
+				"steps": [
+					{
+						"id": "skynovel.start.template",
+						"title": "%walkthrough.start.template.title%",
+						"description": "%walkthrough.start.template.description%",
+						"media": {
+							"image": "views/walkthrough/step1.png",
+							"altText": "%walkthrough.start.template.alt%"
+						},
+						"completionEvents": ["onCommand:skynovel.TempWizard"]
+					},
+					{
+						"id": "skynovel.start.env",
+						"title": "%walkthrough.start.env.title%",
+						"description": "%walkthrough.start.env.description%",
+						"media": {
+							"image": "views/walkthrough/step2.png",
+							"altText": "%walkthrough.start.env.alt%"
+						},
+						"completionEvents": ["onCommand:skynovel.dlNode"]
+					},
+					{
+						"id": "skynovel.start.reference",
+						"title": "%walkthrough.start.reference.title%",
+						"description": "%walkthrough.start.reference.description%",
+						"media": {
+							"image": "views/walkthrough/step3.png",
+							"altText": "%walkthrough.start.reference.alt%"
+						},
+						"completionEvents": ["onCommand:skynovel.openReferencePallet"]
+					}
+				]
 			}
 		],
 		"viewsWelcome": [
 			{
 				"view": "skynovel-dev",
-				"contents": "開発環境を調査中です..."
+				"contents": "%welcome.dev%"
 			},
 			{
 				"view": "skynovel-ws",
-				"contents": "フォルダが開かれていません。\n[テンプレートから始める](command:skynovel.TempWizard)"
+				"contents": "%welcome.ws%"
 			}
 		]
 	},
