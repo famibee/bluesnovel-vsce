@@ -17,7 +17,7 @@ import {basename, extname, join} from 'node:path';
 import {userInfo} from 'node:os';
 import {stat} from 'node:fs/promises';
 import {copy, existsSync, outputFile, outputFileSync, outputJson, readFileSync, readJson, removeSync} from 'fs-extra';
-import {window, ProgressLocation, type Progress, CancellationToken} from 'vscode';
+import {l10n, window, ProgressLocation, type Progress, CancellationToken} from 'vscode';
 
 const PROC_ID = 'cnv.font.subset';
 
@@ -64,9 +64,9 @@ export class WfbOptFont extends WatchFile {
 
 		// 匿名フォントディレクトリ名（前端）とその説明
 		const H_HEAD2MES: {[head: string]: string} = {
-			'::PATH_PRJ_'	: `${pc.FLD_SRC}/font/ 下`,
-			'::PATH_USER'	: 'OS（ユーザー別）へのインストール済みフォント',
-			'::PATH_OS_F'	: 'OS（ユーザー共通）へのインストール済みフォント',
+			'::PATH_PRJ_'	: l10n.t('Under {0}/font/', pc.FLD_SRC),
+			'::PATH_USER'	: l10n.t('Fonts installed on the OS (per user)'),
+			'::PATH_OS_F'	: l10n.t('Fonts installed on the OS (all users)'),
 		};
 		this.#getHead2Mes = inp=> H_HEAD2MES[inp.slice(0, 11)] ?? inp;
 	}
@@ -163,12 +163,12 @@ export class WfbOptFont extends WatchFile {
 			// serif など総称フォント名（ファイルが無いもの）は最適化しようがないので除く
 		if (aDefFontNm.length === 0) {	// フォント情報が未取得のまま進むと、名前なしの
 			// 変換（.woff2 という出力）に失敗した上でフォントを失うので、ここで中断
-			void window.showErrorMessage('フォント最適化を有効にできません', {modal: true, detail: `${
+			void window.showErrorMessage(l10n.t('Cannot enable font optimization'), {modal: true, detail: `${
 				aNm.length === 0
-				? 'デフォルトフォントを特定できませんでした。setting.sn の &def_fonts を確認して下さい。'
-				: `デフォルトフォント【${aNm.join(', ')}】のフォントファイルが見つかりませんでした。`
+				? l10n.t('Could not identify the default font. Check &def_fonts in setting.sn.')
+				: l10n.t('The font file for the default font [{0}] was not found.', aNm.join(', '))
 			}
-（フォントファイルは削除していません）`});
+${l10n.t('(The font files were not deleted.)')}`});
 			return false;
 		}
 		addGrp(aDefFontNm, txtDef);
@@ -295,7 +295,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 
 			prg.report({
 				increment: 100 /aP.length,
-				message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
+				message: l10n.t('Processing {0}/{1} tasks', String(++start_cnt), String(aP.length)),
 			});
 
 			// 出力はできているので失敗扱いにせず、警告は後でまとめる
@@ -303,7 +303,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 			outputFileSync(fnTmp, sub.warn
 				? sub.warn +'\n'
 				: aMiss.length === 0
-				? '欠落文字はありません（Missing glyphs なし）\n'
+				? l10n.t('No missing characters (no missing glyphs)\n')
 				: `Missing glyphs for requested Unicodes: [${aMiss.map(c=> `'${c}'`).join(', ')}]\n`, {encoding: 'utf8'});
 			if (sub.aMiss.length > 0) hMissChr[nm] = new Set(sub.aMiss.map(cp=> String.fromCodePoint(cp)));
 		} catch (e) {
@@ -317,7 +317,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		const oBJ: T_H_BJ_subset_font = {};
 		await window.withProgress({
 			location	: ProgressLocation.Notification,
-			title		: 'フォント最適化処理',
+			title		: l10n.t('Font optimization process'),
 			cancellable	: true,
 		}, async (prg: Progress<{
 			message?: string;
@@ -332,9 +332,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 					iSize: 0, oSize: 0, err: '',
 				};
 				if (! inp2 || ! existsSync(inp2)) {
-					ssf.err = `変換失敗です。フォント【${nm}】の入力ファイル ${
-						inp ?getFn(inp) + extname(inp) :'（未検出）'
-					} が存在するか確認してください`;
+					ssf.err = l10n.t('Conversion failed. Check that the input file {1} for font [{0}] exists.', nm, inp ?getFn(inp) + extname(inp) :l10n.t('(not found)'));
 					continue;
 				}
 
@@ -350,7 +348,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 					ssf.iSize = (await stat(ssf.inp)).size;
 					ssf.oSize = (await stat(ssf.out)).size;
 				}
-				else ssf.err += this.#maskAll(`変換失敗です。出力ファイル ${ssf.out} が存在しません`);
+				else ssf.err += this.#maskAll(l10n.t('Conversion failed. The output file {0} does not exist.', ssf.out));
 			}
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			ssf.inp = oFont[nm]!.inp;	// プライベートな環境値を塗りつぶす（失敗時も）
@@ -386,7 +384,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 		}
 		for (const [nm, s] of Object.entries(hWarn)) {	// 上の判定が終わってから書き込む
 			const ssf = oBJ[nm];
-			if (ssf) ssf.err += `${nm} 出力警告：フォントファイルに含まれない文字【${[...s].sort().join()}】がありました。[Open]ボタンからログを確認（Missing glyphs ...）できます。\n`;
+			if (ssf) ssf.err += l10n.t('{0} output warning: the font file does not contain these characters [{1}]. Press the [Open] button to check the log (Missing glyphs ...).\n', nm, [...s].sort().join());
 		}
 	}
 		// 異体字セレクタ。フォントは通常の文字対応表でなく異体字の表に持つので、

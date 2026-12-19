@@ -13,7 +13,7 @@ import {WatchFile} from './WatchFile';
 import {BatOptPic, PROC_ID_PIC} from './BatOptPic';
 import {BatPsdFace} from './BatPsdFace';
 
-import {Uri, window, workspace} from 'vscode';
+import {l10n, Uri, window, workspace} from 'vscode';
 import {existsSync} from 'node:fs';
 import {mkdirs, readJsonSync, remove, writeJson} from 'fs-extra/esm';
 
@@ -168,8 +168,8 @@ export class WfbOptPic extends WatchFile {
 	async cnvIconShape({title, openlabel, path}: T_V2E_selectFile, pathIcon: string) {
 		//if (id !== 'icon') return;
 		const fileUri = await window.showOpenDialog({
-			title	: `${title}を選択して下さい`,
-			openLabel		: openlabel || 'ファイルを選択',
+			title	: l10n.t('Please select {0}', title),
+			openLabel		: openlabel || l10n.t('Select file'),
 			canSelectMany	: false,
 			canSelectFiles	: false,
 			canSelectFolders: false,

@@ -476,11 +476,11 @@ it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無い
 	await doc.save();	// 未保存のまま消さない
 	unlinkSync(fp);
 	eq(got, [
-		'2 ラベル *nai_enter がありません',
-		'3 ラベル *nai_leave がありません',
-		'4 ラベル noaster は * で始めてください',
-		'5 属性 fn (スクリプトファイル) nai_file がありません',
-		'6 ラベル *nai_event がありません',
+		'2 Label *nai_enter does not exist',
+		'3 Label *nai_leave does not exist',
+		'4 Label noaster must start with *',
+		'5 Attribute fn (スクリプトファイル): nai_file not found',
+		'6 Label *nai_event does not exist',
 	], '診断');
 	eq(links, [
 		'2 label=*ok',

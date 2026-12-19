@@ -41,5 +41,8 @@
   "walkthrough.start.env.alt": "アクティビティバーの BlueSNovel。開発環境の一覧",
   "walkthrough.start.reference.title": "タグを調べる",
   "walkthrough.start.reference.description": "書きながら、タグの引数や既定値を検索できます。\n[リファレンス検索を開く](command:skynovel.openReferencePallet)",
-  "walkthrough.start.reference.alt": "タグを一覧するリファレンス検索パレット"
+  "walkthrough.start.reference.alt": "タグを一覧するリファレンス検索パレット",
+  "walkthrough.start.step1.image": "views/walkthrough/step1.ja.png",
+  "walkthrough.start.step2.image": "views/walkthrough/step2.ja.png",
+  "walkthrough.start.step3.image": "views/walkthrough/step3.ja.png"
 }

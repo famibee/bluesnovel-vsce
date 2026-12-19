@@ -15,7 +15,7 @@
 let hDic: {[en: string]: string} | undefined;
 
 /** `{0}` `{1}` を args で埋める（vscode の l10n.t() と同じ書式） */
-export function t(en: string, ...args: unknown[]): string {
+export function t(en: string, ...args: (string | number)[]): string {
 	hDic ??= (()=> {
 		try {return <{[en: string]: string}>JSON.parse(document.getElementById('l10n')?.textContent ?? '{}')}
 		catch {return {}}

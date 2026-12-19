@@ -16,7 +16,7 @@ import {WatchFile} from './WatchFile';
 import type {T_PP2SNSTR} from '../../server/src/LspWs';
 import type {Config} from '../Config';
 
-import {window, workspace} from 'vscode';
+import {l10n, window, workspace} from 'vscode';
 import {existsSync, readFile, readFileSync} from 'fs-extra';
 
 
@@ -113,7 +113,7 @@ export class WfbSettingSn extends WatchFile {
 		const sDup = new Set<string>();
 		for (const {nm} of aTemp) (sSeen.has(nm) ?sDup :sSeen).add(nm);
 		const keyDup = [...sDup].join(', ');
-		if (keyDup !== this.#keyDup && keyDup !== '') void window.showWarningMessage(`setting.sn で同じ変数が複数回定義されています: ${keyDup}（設定画面で編集しても、最初の行だけが書き換わります。どちらかを削除かコメントアウトしてください）`);
+		if (keyDup !== this.#keyDup && keyDup !== '') void window.showWarningMessage(l10n.t('The same variable is defined more than once in setting.sn: {0} (editing it in the settings screen rewrites only the first line. Delete or comment out one of them.)', keyDup));
 		this.#keyDup = keyDup;
 
 		void this.pc.ps.cmd2Vue({
@@ -169,7 +169,7 @@ export class WfbSettingSn extends WatchFile {
 				}
 			}
 			const isChg = replaceRegsFile(this.#fnSetting, a, false);
-			if (aNg.length > 0) void window.showErrorMessage(`設定の値に使えない文字があるため、次の項目は更新しませんでした（改行、または " ' # のすべてを含む値は setting.sn に書けません）: ${aNg.join(', ')}`);
+			if (aNg.length > 0) void window.showErrorMessage(l10n.t('The following items were not updated because the values contain unusable characters (setting.sn cannot hold a value with a line break, or one containing all of " \' #): {0}', aNg.join(', ')));
 			if (isChg) {
 				const fp = this.#fnSetting;
 				const pp = this.pc.diff.fp2pp(fp);

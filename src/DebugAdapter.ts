@@ -677,9 +677,9 @@ class DebugAdapter extends LoggingDebugSession {
 
 				const hdlnm = this.#hNm2HdlNm[v.fullnm ?? ''];
 				res.body = {
-					result: l10n.t('Value of variable ({0})', v.fullnm ?? '?') +`${
+					result: l10n.t('Value of variable ({0})', v.fullnm ?? '?') +(
 						hdlnm ?'' :`【${ String(v.ret) }】`
-					}`,
+					),
 					presentationHint: {
 						kind: 'property', visibility: 'public',
 						attributes: v.const ?['readOnly'] :undefined,

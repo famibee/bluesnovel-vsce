@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from './L10n';
 
 export type HArg = {
 	':タグ名'?	: string;
@@ -336,7 +337,7 @@ export const	REG_TAG	= /(?<name>[^\s;\]]+)/;	// test用にexport
 export function	tagToken2Name_Args(token: string): [name: string, args: string] {
 	const e = REG_TAG.exec(token.slice(1, -1));
 	const g = e?.groups;
-	if (! g) throw `タグ記述【${token}】異常です(タグ解析)`;
+	if (! g) throw t('Invalid tag syntax [{0}] (tag parsing)', token);
 
 	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 	const nm = g.name!;
@@ -345,7 +346,7 @@ export function	tagToken2Name_Args(token: string): [name: string, args: string] 
 export function	tagToken2Name(token: string): string {
 	const e = REG_TAG.exec(token.slice(1));
 	const g = e?.groups;
-	if (! g) throw `タグ記述【${token}】異常です(タグ解析)`;
+	if (! g) throw t('Invalid tag syntax [{0}] (tag parsing)', token);
 
 	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 	return g.name!;
@@ -359,10 +360,10 @@ export function	splitAmpersand(token: string): {
 	const equa = token.replaceAll('==', '＝').replaceAll('!=', '≠').split('=');
 		// != を弾けないので中途半端ではある
 	const cnt_equa = equa.length;
-	if (cnt_equa < 2 || cnt_equa > 3) throw '「&計算」書式では「=」指定が一つか二つ必要です';
+	if (cnt_equa < 2 || cnt_equa > 3) throw t('The "&expression" form requires one or two "="');
 
 	const [e0='', e1='', e2=''] = equa;
-	if (e1.startsWith('&')) throw '「&計算」書式では「&」指定が不要です';
+	if (e1.startsWith('&')) throw t('The "&expression" form does not need "&"');
 	return {
 		name: e0.replaceAll('＝', '==').replaceAll('≠', '!='),
 		text: e1.replaceAll('＝', '==').replaceAll('≠', '!='),
@@ -376,7 +377,7 @@ export class Grammar {
 
 	#REG_TOKEN	: RegExp;
 	setEscape(ce: string) {
-		if (ce in this.#hC2M) throw '[エスケープ文字] char【'+ ce +'】が登録済みの括弧マクロまたは一文字マクロです';
+		if (ce in this.#hC2M) throw t('[escape character] char [{0}] is already registered as a bracket macro or single-character macro', ce);
 
 		// 1078 match 16468 step (3.0ms) PCRE2 https://regex101.com/r/gVCcus/1
 		/*
@@ -428,18 +429,18 @@ export class Grammar {
 	// 括弧マクロの定義
 	bracket2macro(hArg: HArg, hTag: IHTag, _scr: Script, _start_idx: number) {
 		const {name, text} = hArg;
-		if (! name) throw '[bracket2macro] nameは必須です';
-		if (! text) throw '[bracket2macro] textは必須です';
+		if (! name) throw t('[bracket2macro] name is required');
+		if (! text) throw t('[bracket2macro] text is required');
 		const op = text.at(0);
-		if (! op) throw '[bracket2macro] textは必須です';
-		if (text.length !== 2) throw '[bracket2macro] textは括弧の前後を示す二文字を指定してください';
-		if (! (name in hTag)) throw `[bracket2macro] 未定義のタグ又はマクロ[${name}]です`;
+		if (! op) throw t('[bracket2macro] text is required');
+		if (text.length !== 2) throw t('[bracket2macro] text must be two characters: the opening and closing brackets');
+		if (! (name in hTag)) throw t('[bracket2macro] undefined tag or macro [{0}]', name);
 
 		const cl = text.charAt(1);
-		if (op in this.#hC2M) throw '[bracket2macro] text【'+ op +'】が登録済みの括弧マクロまたは一文字マクロです';
-		if (cl in this.#hC2M) throw '[bracket2macro] text【'+ cl +'】が登録済みの括弧マクロまたは一文字マクロです';
-		if (this.#REG_CANTC2M.test(op)) throw '[bracket2macro] text【'+ op +'】は括弧マクロに使用できない文字です';
-		if (this.#REG_CANTC2M.test(cl)) throw '[bracket2macro] text【'+ cl +'】は括弧マクロに使用できない文字です';
+		if (op in this.#hC2M) throw t('[bracket2macro] text [{0}] is already registered as a bracket macro or single-character macro', op);
+		if (cl in this.#hC2M) throw t('[bracket2macro] text [{0}] is already registered as a bracket macro or single-character macro', cl);
+		if (this.#REG_CANTC2M.test(op)) throw t('[bracket2macro] text [{0}] contains a character that cannot be used in a bracket macro', op);
+		if (this.#REG_CANTC2M.test(cl)) throw t('[bracket2macro] text [{0}] contains a character that cannot be used in a bracket macro', cl);
 
 		this.#hC2M[cl] = '0';	// チェック用ダミー
 		this.#hC2M[op] = `[${name} text=`;
@@ -451,12 +452,12 @@ export class Grammar {
 	// 一文字マクロの定義
 	char2macro(hArg: HArg, hTag: IHTag, _scr: Script, _start_idx: number) {
 		const {char, name} = hArg;
-		if (! char) throw '[char2macro] charは必須です';
-		if (char in this.#hC2M) throw '[char2macro] char【'+ char +'】が登録済みの括弧マクロまたは一文字マクロです';
-		if (this.#REG_CANTC2M.test(char)) throw '[char2macro] char【'+ char +'】は一文字マクロに使用できない文字です';
+		if (! char) throw t('[char2macro] char is required');
+		if (char in this.#hC2M) throw t('[char2macro] char [{0}] is already registered as a bracket macro or single-character macro', char);
+		if (this.#REG_CANTC2M.test(char)) throw t('[char2macro] char [{0}] is a character that cannot be used in a single-character macro', char);
 
-		if (! name) throw '[char2macro] nameは必須です';
-		if (! (name in hTag)) throw `[char2macro] 未定義のタグ又はマクロ[${name}]です`;
+		if (! name) throw t('[char2macro] name is required');
+		if (! (name in hTag)) throw t('[char2macro] undefined tag or macro [{0}]', name);
 
 		this.#hC2M[char] = `[${name}]`;
 

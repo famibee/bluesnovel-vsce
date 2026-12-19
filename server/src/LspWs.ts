@@ -20,6 +20,7 @@ import {URI} from 'vscode-uri';
 /** LSP の DocumentUri（文字列）から FULL_PATH を作る、唯一の入口 */
 export const uri2fp = (uri: string): FULL_PATH=> normFp(URI.parse(uri).fsPath);
 import {Grammar, type Script} from './Grammar';
+import {t} from './L10n';
 import type {HPRM, PRM_RANGE} from '../../src/AnalyzeTagArg';
 import {AnalyzeTagArg, GenCache, idx2LnCol} from '../../src/AnalyzeTagArg';
 import type {MD_PARAM_DETAILS, MD_STRUCT} from '../../src/md2json';
@@ -299,6 +300,18 @@ const CHK重複_KEY = <const>[
 ];
 type T_CHK重複_KEY = typeof CHK重複_KEY[number]; // union type
 
+/** 重複警告に出す、定義種別の表示名（キーは識別子なので翻訳しない） */
+const DISP_KW: {[key in T_CHK重複_KEY]: ()=> string} = {
+	マクロ定義		: ()=> t('Macro definition'),
+	差分名称		: ()=> t('Difference name'),
+	レイヤ定義		: ()=> t('Layer definition'),
+	フレーム定義	: ()=> t('Frame definition'),
+	文字出現演出定義: ()=> t('Text-in effect definition'),
+	文字消去演出定義: ()=> t('Text-out effect definition'),
+	一文字マクロ定義: ()=> t('Single-character macro definition'),
+	サウンドバッファ宣言: ()=> t('Sound buffer declaration'),
+};
+
 const hInfKw: {[key in T_CHK重複_KEY]: T_KW_VAR} = {
 	マクロ定義		: 'マクロ名',
 	差分名称		: '差分名称',
@@ -350,71 +363,71 @@ const	DATA_DIAG_CLI	= 'cli';	// 拡張機能本体から届いた警告の目印
 // すると noUncheckedIndexedAccess で全アクセスが undefined 可能になる）
 const H_DIAG_MES = {
 	ラベル重複: {
-		mes	: '同一スクリプトにラベル【$】が重複しています',
+		get mes() {return t('Label [$] is duplicated in the same script')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	タグ記述異常: {
-		mes	: 'タグ記述【$】異常です',
+		get mes() {return t('Invalid tag syntax [$]')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	マクロ定義_名称異常: {
-		mes	: 'マクロ定義の name属性が異常です',
+		get mes() {return t('The name attribute of the macro definition is invalid')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	マクロ定義_同名タグ: {
-		mes	: '定義済みのタグ[$]と同名のマクロは定義できません',
+		get mes() {return t('A macro cannot have the same name as the existing tag [$]')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	マクロ定義_同名プラグイン: {
-		mes	: 'プラグイン定義済みのタグ[$]と同名のマクロは定義できません',
+		get mes() {return t('A macro cannot have the same name as the plugin-defined tag [$]')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	マクロ定義異常: {
-		mes	: 'マクロ定義（[$]）が異常です',
+		get mes() {return t('Invalid macro definition ([$])')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	一文字マクロ定義_属性異常: {
-		mes	: '一文字マクロ定義[$]の属性が異常です',
+		get mes() {return t('Invalid attributes in the single-character macro definition [$]')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	ラベル不明: {
-		mes	: 'ラベル $ がありません',
+		get mes() {return t('Label $ does not exist')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	ラベル先頭: {
-		mes	: 'ラベル $ は * で始めてください',
+		get mes() {return t('Label $ must start with *')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	フォントファイル不明: {
-		mes	: 'フォントファイル $ がありません',
+		get mes() {return t('Font file $ does not exist')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	キーワード不明: {
-		mes	: '属性 $ $ がありません',
+		get mes() {return t('Attribute $: $ not found')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	属性値異常: {
-		mes	: '属性 $ が異常な値 $ です',
+		get mes() {return t('Attribute $ has an invalid value: $')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	未定義マクロ: {
-		mes	: '未定義マクロ[$]を使用、あるいはスペルミスです',
+		get mes() {return t('Undefined macro [$] is used, or it is a typo')},
 		sev	: DiagnosticSeverity.Warning,
 	},
 	未使用マクロ: {
-		mes	: '未使用のマクロ[$]があります',
+		get mes() {return t('Unused macro [$]')},
 		sev	: DiagnosticSeverity.Information,
 	},
 	改行64行超: {
-		mes	: '改行タグが64行を超えています',
+		get mes() {return t('The line-break tags exceed 64 lines')},
 		sev	: DiagnosticSeverity.Information,
 	},
 	snippet_ext属性異常: {
-		mes	: '指定できる値は【SP_GSM, SOUND, FONT, SCRIPT】のいずれかです',
+		get mes() {return t('The value must be one of [SP_GSM, SOUND, FONT, SCRIPT]')},
 		sev	: DiagnosticSeverity.Error,
 	},
 	NFD警告: {
-		mes	: '文字の Unicode正規化形式が NFD（$）です',
+		get mes() {return t('The Unicode normalization form of the text is NFD ($)')},
 		sev	: DiagnosticSeverity.Warning,
 	},
 } satisfies {[code_name: string]: T_DIAG};
@@ -1069,15 +1082,15 @@ ${sum}`,
 			const {param, sum='', loc} = md;
 			const onePrmMd = this.#p_prm2md(p, hRng, param, hVal);
 			return {range: u.rng, value: `~~~skynovel
-(マクロ) [${u.nm}${
+(${t('Macro')}) [${u.nm}${
 	onePrmMd ?? 	// オンマウスの属性のみ
 		param.slice(0, this.#属性表示最大数)	// 属性群を列挙
 		.map(mpd=> this.#genPrm2Md(mpd)).join('')
-		+ (param.length > this.#属性表示最大数 ?' ...以下略': '') +`]
+		+ (param.length > this.#属性表示最大数 ?t(' ...(omitted)'): '') +`]
 ~~~`}
 ---
 ${
-	(sum +' \n').replace('\n', `[定義位置：${ getFn(loc.uri) }](${ this.#uriStr(loc.uri) }#L${ String(loc.range.start.line +1) })${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
+	(sum +' \n').replace('\n', `[${ t('Defined at: {0}', getFn(loc.uri)) }](${ this.#uriStr(loc.uri) }#L${ String(loc.range.start.line +1) })${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
 }`
 			};
 		}
@@ -1088,15 +1101,15 @@ ${
 			const {param, sum} = td;
 			const onePrmMd = this.#p_prm2md(p, hRng, param, hVal);
 			return {range: u.rng, value: `~~~skynovel
-(タグ) [${u.nm}${
+(${t('Tag')}) [${u.nm}${
 	onePrmMd ?? 	// オンマウスの属性のみ
 		param.slice(0, this.#属性表示最大数)	// 属性群を列挙
 		.map(mpd=> this.#genPrm2Md(mpd)).join('')
-		+ (param.length > this.#属性表示最大数 ?' ...以下略': '') +`]
+		+ (param.length > this.#属性表示最大数 ?t(' ...(omitted)'): '') +`]
 ~~~`}
 ---
 ${
-	sum.replace('\n', `[タグリファレンス](${this.#urlTagDoc}${u.nm})${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
+	sum.replace('\n', `[${ t('Tag reference') }](${this.#urlTagDoc}${u.nm})${ onePrmMd ?'' :'\n\n---\n'+ this.#prmMat2md(param, hVal) }  \n`)	// --- の前に空行がないとフォントサイズが大きくなる
 }`
 			};
 		}
@@ -1149,7 +1162,7 @@ ${
 
 		readonly	#genPrm2Md = ({name, required, def, rangetype}: MD_PARAM_DETAILS)=> ` ${name}=${
 			required === 'y'
-			? '【必須】'+ this.#escHighlight(rangetype)
+			? t('[Required]')+ this.#escHighlight(rangetype)
 			: this.#escHighlight(rangetype) +'|'+ this.#escHighlight(def)
 		}`;
 		readonly	#escHighlight = (s = '')=> {
@@ -1317,7 +1330,7 @@ ${
 				label	: nm,
 				kind	: CompletionItemKind.Snippet,
 			//	tags?	: CompletionItemTag[];
-				detail	: '（プラグインにより追加されたタグ）',// 最初に出る一覧の右二つ
+				detail	: t('(Tag added by a plugin)'),// 最初に出る一覧の右二つ
 			})),
 		];
 
@@ -1487,7 +1500,7 @@ ${
 			const sOrg = d.getText(rng);
 			// コードアクションを生成
 			const act = CodeAction.create(
-				'NFC に変換',
+				t('Convert to NFC'),
 				{documentChanges: [TextDocumentEdit.create(
 				//x	d,	// これだと電球が出ない
 					{uri: d.uri, version: d.version},
@@ -1868,10 +1881,10 @@ WorkspaceEdit
 					h = h.trim();
 					if (! h) return [];
 
-					const i = InlayHint.create(Position.create(ln -1, 0), '<継承> '+ h, InlayHintKind.Parameter);
+					const i = InlayHint.create(Position.create(ln -1, 0), t('<inherited> ')+ h, InlayHintKind.Parameter);
 					i.paddingLeft = true;
 					i.paddingRight = true;
-					i.tooltip = '基底スクリプトからの継承';
+					i.tooltip = t('Inherited from the base script');
 					return [i];
 				});
 			});
@@ -1958,7 +1971,7 @@ WorkspaceEdit
 			.map(([nm, {sum, loc: {uri}}])=> ({
 		//	.map(([nm, {sum, loc: {uri, range}}])=> (<T_QuickPickItemEx>{
 				label		: nm,
-				description	: `（マクロ）${sum?.split(' ')[0] ?? ''}`,
+				description	: `${t('(Macro)')}${sum?.split(' ')[0] ?? ''}`,
 				//detail,	// 別の行になる
 			//	uri	: `ws-file://${this.#fp2wp(uri)}#L${range.start.line}`,	// 効かない
 				uri	: String(this.#uri4fp(<FULL_PATH>uri)),
@@ -1967,7 +1980,7 @@ WorkspaceEdit
 			aQuickPickPlg	: Object.entries(this.#hDefPlugin)
 			.map(([nm, {uri}])=> ({
 				label		: nm,
-				description	: '（プラグインによる定義）',
+				description	: t('(Defined by a plugin)'),
 				//detail,	// 別の行になる
 				uri	: String(this.#uri4fp(<FULL_PATH>uri)),
 			})),
@@ -2364,7 +2377,7 @@ WorkspaceEdit
 
 			const to_uri = this.#searchPath(argFn, SEARCH_PATH_ARG_EXT.SCRIPT);
 			const lnOpen = (this.#hFn2label[argFn]?.[argLbl]?.start.line ?? 0) + 1;
-			const lbl = argLbl ? 'ラベル ' + argLbl : '冒頭';
+			const lbl = argLbl ? t('label {0}', argLbl) : t('the top');
 			for (const nmArg of name === 'label' ?['fn', 'label'] :[name]) {
 				const prm = hRng[nmArg];
 				if (! prm) continue;
@@ -2372,7 +2385,7 @@ WorkspaceEdit
 				(this.#Uri2Links[fp] ??= []).push({
 					range: this.#genPrm2Rng(prm),
 					target: `${this.#uriStr(to_uri)}#L${String(lnOpen)}`,
-					tooltip: `${argFn}.sn の${lbl} を開く`,
+					tooltip: t('Open {1} in {0}.sn', argFn, lbl),
 				});
 			}
 		}
@@ -2478,7 +2491,7 @@ WorkspaceEdit
 			}
 			d.relatedInformation.push(DiagnosticRelatedInformation.create(
 				Location.create(this.#uriStr(uri), rng),
-				'その他の箇所'
+				t('Other locations')
 			));
 		}
 		#hChkDup	: {[name: string]: Map<string, Diagnostic>}		= {};
@@ -2606,10 +2619,10 @@ WorkspaceEdit
 			if (fn?.at(-1) !== '*') return;
 
 			const a = this.#cnvFnWildcard2A(fn);
-			const i = InlayHint.create({...p}, a.length === 0 ?'対象なし' :a.join(','), InlayHintKind.Parameter);
+			const i = InlayHint.create({...p}, a.length === 0 ?t('No target') :a.join(','), InlayHintKind.Parameter);
 			i.paddingLeft = true;
 			i.paddingRight = true;
-			i.tooltip = 'ワイルドカード表現で対象となるスクリプト名';
+			i.tooltip = t('Script names matched by the wildcard expression');
 			(this.#hDoc2InlayHint[pp] ??= []).push(i);
 		},
 		// jump:  = s
@@ -2710,7 +2723,7 @@ WorkspaceEdit
 				}
 			}
 
-			const ds = DocumentSymbol.create(nm, 'マクロ定義', SymbolKind.Class, rng2, rng2, sum ?[
+			const ds = DocumentSymbol.create(nm, t('Macro definition'), SymbolKind.Class, rng2, rng2, sum ?[
 				DocumentSymbol.create(sum.split(' ')[0] ?? '', undefined, SymbolKind.String, rng2, rng2),
 			] :undefined);
 			arg.aDsOutline.push(ds);
@@ -2801,7 +2814,7 @@ WorkspaceEdit
 		(this.#hT2Pp2Kw[hInfKw[i]][pp] ??= new Set()).add(kw);
 	}
 	#chkDupDefKw(i: T_CHK重複_KEY) {
-		const diag = i +' $ が重複しています';
+		const diag = t('{0} $ is duplicated', DISP_KW[i]());
 		for (const [kw, aLoc] of this.#hT2DefKw2ALoc[i].entries()) {
 			if (aLoc.length < 2) continue;
 
@@ -2816,7 +2829,7 @@ WorkspaceEdit
 				const {uri, range} = loc;
 				(this.#fp2Diag[<FULL_PATH>uri] ??= []).push(Diagnostic.create(
 					range, mes, undefined, undefined, undefined,
-					aLoc.map(location=> ({location, message: 'その他の箇所'}))
+					aLoc.map(location=> ({location, message: t('Other locations')}))
 				));
 			}
 			else for (const {uri, range} of aLoc) (this.#fp2Diag[<FULL_PATH>uri] ??= []).push(Diagnostic.create(range, mes, DiagnosticSeverity.Error));
@@ -2832,9 +2845,9 @@ WorkspaceEdit
 		const equa = token.replaceAll('==', '＝').replaceAll('!=', '≠').split('=');
 			// != を弾けないので中途半端ではある
 		const cnt_equa = equa.length;
-		if (cnt_equa < 2 || cnt_equa > 3) throw '「&計算」書式では「=」指定が一つか二つ必要です';
+		if (cnt_equa < 2 || cnt_equa > 3) throw t('The "&expression" form requires one or two "="');
 		const [e0='', e1='', e2=''] = equa;
-		if (e1.startsWith('&')) throw '「&計算」書式では「&」指定が不要です';
+		if (e1.startsWith('&')) throw t('The "&expression" form does not need "&"');
 		return {
 			name: e0.replaceAll('＝', '==').replaceAll('≠', '!='),
 			text: e1.replaceAll('＝', '==').replaceAll('≠', '!='),
@@ -2846,7 +2859,7 @@ WorkspaceEdit
 	readonly	#REG_PATH = /([^/\s]+)\.([^\d]\w+)/;
 		// 4 match 498 step(~1ms)  https://regex101.com/r/tpVgmI/1
 	#searchPath(fn: string, extptn: SEARCH_PATH_ARG_EXT = SEARCH_PATH_ARG_EXT.DEFAULT): string {
-		if (! fn) throw '[searchPath] fnが空です';
+		if (! fn) throw t('[searchPath] fn is empty');
 		if (fn.startsWith('http://')) return fn;
 /*
 		if (fn.startsWith('downloads:/')) {
@@ -2877,13 +2890,13 @@ WorkspaceEdit
 			}
 		}
 		const h_exts = this.#hPathFn2Exts[fn0];
-		if (! h_exts) throw `サーチパスに存在しないファイル【${fn}】です`;
+		if (! h_exts) throw t('File [{0}] does not exist in the search path', fn);
 
 		if (! ext) {	// fnに拡張子が含まれていない
 			//	extのどれかでサーチ（ファイル名サーチ→拡張子群にextが含まれるか）
 			const hcnt = int(h_exts[':cnt']);
 			if (extptn === SEARCH_PATH_ARG_EXT.DEFAULT) {
-				if (hcnt > 1) throw `指定ファイル【${fn}】が複数マッチします。サーチ対象拡張子群【${extptn}】で絞り込むか、ファイル名を個別にして下さい。`;
+				if (hcnt > 1) throw t('The specified file [{0}] matches several files. Narrow it down with the search extensions [{1}], or make the file names distinct.', fn, extptn);
 
 				return fn;
 			}
@@ -2893,23 +2906,23 @@ WorkspaceEdit
 				let cnt = 0;
 				for (const e2 of Object.keys(h_exts)) {
 					if (! search_exts.includes(`|${e2}|`)) continue;
-					if (++cnt > 1) throw `指定ファイル【${fn}】が複数マッチします。サーチ対象拡張子群【${extptn}】で絞り込むか、ファイル名を個別にして下さい。`;
+					if (++cnt > 1) throw t('The specified file [{0}] matches several files. Narrow it down with the search extensions [{1}], or make the file names distinct.', fn, extptn);
 				}
 			}
 			for (const [e, v] of Object.entries(h_exts)) {
 				if (search_exts.includes(`|${e}|`)) return String(v);
 			}
-			throw `サーチ対象拡張子群【${extptn}】にマッチするファイルがサーチパスに存在しません。探索ファイル名=【${fn}】`;
+			throw t('No file matching the search extensions [{0}] exists in the search path. File name searched: [{1}]', extptn, fn);
 		}
 
 		// fnに拡張子xが含まれている
 		//	ファイル名サーチ→拡張子群にxが含まれるか
 		if (extptn !== SEARCH_PATH_ARG_EXT.DEFAULT && ! `|${extptn}|`.includes(`|${ext}|`)) {
-			throw `指定ファイルの拡張子【${ext}】は、サーチ対象拡張子群【${extptn}】にマッチしません。探索ファイル名=【${fn}】`;
+			throw t('The extension [{0}] of the specified file does not match the search extensions [{1}]. File name searched: [{2}]', ext, extptn, fn);
 		}
 
 		const ret = h_exts[ext];
-		if (! ret) throw `サーチパスに存在しない拡張子【${ext}】です。探索ファイル名=【${fn}】、サーチ対象拡張子群【${extptn}】`;
+		if (! ret) throw t('The extension [{0}] does not exist in the search path. File name searched: [{1}], search extensions: [{2}]', ext, fn, extptn);
 
 		return ret;
 	}

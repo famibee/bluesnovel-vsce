@@ -269,7 +269,7 @@ uiCase('設定画面：フォント最適化を ON にすると woff2 ができ�
 
 		// 欠落文字の警告と、ログ（[Open] ボタンの先）。pyftsubset の stderr ではなく cmap から出している
 		const txt = (await tbody.innerText()).replaceAll(/\s+/g, ' ');
-		if (! txt.includes('含まれない文字') || ! txt.includes('\u{1F600}')) throw new Error(`欠落文字の警告が出ていない: ${txt}`);
+		if (! txt.includes('does not contain these characters') || ! txt.includes('\u{1F600}')) throw new Error(`欠落文字の警告が出ていない: ${txt}`);
 		const log = readFileSync(`${ws}/src/font/subset_font_${NM}.txt`, 'utf8');
 		if (! log.includes('Missing glyphs') || ! log.includes('U+1F600')) throw new Error(`ログが違う: ${log}`);
 	}

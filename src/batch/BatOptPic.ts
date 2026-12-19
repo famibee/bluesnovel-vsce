@@ -13,7 +13,7 @@ import {FLD_PRJ_BASE} from '../PrjCmn';
 import type {PrjCmn} from '../PrjCmn';
 
 import {resolve, parse} from 'node:path';
-import {window, ProgressLocation, type Progress, type CancellationToken} from 'vscode';
+import {l10n, window, ProgressLocation, type Progress, type CancellationToken} from 'vscode';
 import {existsSync} from 'node:fs';
 import {mkdirsSync, move, readJson, readJsonSync, remove, writeJson} from 'fs-extra/esm';
 
@@ -76,15 +76,15 @@ export class BatOptPic {
 
 		const oWp = {
 			location	: ProgressLocation.Notification,
-			title		: '画像最適化処理',
+			title		: l10n.t('Image optimization process'),
 			cancellable	: true,
 		};
 		switch (modeInp) {
-			case 'enable':		oWp.title = '変換有効化';	break;
-			case 'disable':		oWp.title = '変換無効化';	break;
-			case 'reconv':		oWp.title = '再変換';	break;
-			case 'prj_scan':	oWp.title = 'prjフォルダ走査';	break;
-			case 'base_scan':	oWp.title = 'baseフォルダ走査';	break;
+			case 'enable':		oWp.title = l10n.t('Enable conversion');	break;
+			case 'disable':		oWp.title = l10n.t('Disable conversion');	break;
+			case 'reconv':		oWp.title = l10n.t('Reconvert');	break;
+			case 'prj_scan':	oWp.title = l10n.t('Scan the prj folder');	break;
+			case 'base_scan':	oWp.title = l10n.t('Scan the base folder');	break;
 		}
 		await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel, target));
 
@@ -140,7 +140,7 @@ export class BatOptPic {
 
 
 		// 実処理
-		prg.report({message: '処理ファイル調査中'});
+		prg.report({message: l10n.t('Checking files to process')});
 		const aP: (()=> Promise<void>)[] = [];
 		switch (modeInp) {
 			case 'enable':		// 変換有効化
@@ -310,7 +310,7 @@ export class BatOptPic {
 		let start_cnt = 0;
 		const cnt = ()=> prg.report({
 			increment: 100 /aP.length,
-			message: `処理中 ${String(++start_cnt)}/${String(aP.length)} tasks`,
+			message: l10n.t('Processing {0}/{1} tasks', String(++start_cnt), String(aP.length)),
 		});
 
 		const aRes = await Promise.allSettled(aP.map(v=> (async ()=> {
@@ -321,7 +321,7 @@ export class BatOptPic {
 		const aNG = aRes.filter(r=> r.status === 'rejected');
 		if (aNG.length > 0) {
 			for (const r of aNG) console.error('fn:BatOptPic.ts %o', r.reason);
-			window.showErrorMessage(`${String(aNG.length)} 件の処理に失敗しました。${String(aNG[0]?.reason)}`);
+			window.showErrorMessage(l10n.t('{0} item(s) failed to process. {1}', String(aNG.length), String(aNG[0]?.reason)));
 		}
 
 
@@ -365,7 +365,7 @@ export class BatOptPic {
 			}
 		});
 
-		prg.report({message: '完了'});
+		prg.report({message: l10n.t('Done')});
 	}
 	//MARK: コア変換処理
 	async #cnv(pathPrj: FULL_PATH, pathBase: FULL_PATH, do_move = true) {

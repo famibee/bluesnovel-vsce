@@ -7,8 +7,12 @@ def dec(s):
 R  = re.compile(r"l10n\.t\(\s*'((?:[^'\\]|\\.)*)'")
 RT = re.compile(r"(?<![\w.])t\(\s*'((?:[^'\\]|\\.)*)'")
 RH = re.compile(r"\{\{\{?(.+?)\}?\}\}")
-for fp in glob.glob('src/*.ts'):
+for fp in glob.glob('src/*.ts') + glob.glob('src/batch/*.ts'):
 	for m in R.finditer(open(fp, encoding='utf-8').read()): keys.add(dec(m.group(1)))
+for fp in glob.glob('server/src/*.ts'):
+	for m in RT.finditer(open(fp, encoding='utf-8').read()): keys.add(dec(m.group(1)))
+# 動的キー: src/CmnLib.ts の hDiagL2s の mes（Config.ts・Project.ts が l10n.t(mes) で引く）
+for m in re.finditer(r"mes\t: '((?:[^'\\]|\\.)*)'", open('src/CmnLib.ts', encoding='utf-8').read()): keys.add(dec(m.group(1)))
 for fp in glob.glob('views/*.ts') + glob.glob('views/stg/*.ts*'):
 	for m in RT.finditer(open(fp, encoding='utf-8').read()): keys.add(dec(m.group(1)))
 for fp in ['views/tmpwiz.htm', 'views/envinfo.htm', 'views/folder.htm', 'views/setting.htm']:

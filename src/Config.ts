@@ -92,7 +92,8 @@ export class Config extends ConfigBase {
 		//		パスのみURLエンコード済みの、File.urlと同様の物を。
 		//		あとで実際にロード関数に渡すので。
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-		const {mes, sev} = hDiagL2s.ファイル名合成文字!;
+		const {mes: mes0, sev} = hDiagL2s.ファイル名合成文字!;
+		const mes = l10n.t(mes0);
 		foldProc($cur, ()=> { /* empty */ }, dir=> {
 			const wd = <FULL_PATH>resolve($cur, dir);
 			foldProc(wd, (fp, nm)=> {
@@ -191,7 +192,7 @@ export class Config extends ConfigBase {
 		else if (ext2 in hExts) {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const {mes, sev} = hDiagL2s.ファイル重複!;
-			aD.push({mes: fmtDiagMes(mes, base), sev});
+			aD.push({mes: fmtDiagMes(l10n.t(mes), base), sev});
 			return;
 		}
 

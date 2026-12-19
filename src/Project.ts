@@ -742,7 +742,7 @@ export class Project {
 		// 同じ警告は削除
 		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 		const {mes, sev} = hDiagL2s.文字コード異常!;
-		this.#haDiagChrCd[fp] = [{mes: mes.replace('$', cc), sev}];
+		this.#haDiagChrCd[fp] = [{mes: l10n.t(mes).replace('$', cc), sev}];
 	}
 		get #haDiag() {return {
 			...this.#haDiagFn,
@@ -1887,7 +1887,7 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 //console.log(`fn:Project.ts urlDL=${uriDL}=`);
 				const res = await fetch(uriDL);
 				if (! res.ok) {
-					window.showErrorMessage(l10n.t('Download failed. Please copy it locally by hand. uri={0}', String(uriDL)));
+					window.showErrorMessage(l10n.t('Download failed. Please copy it locally by hand. uri={0}', uriDL));
 					return null;
 				}
 

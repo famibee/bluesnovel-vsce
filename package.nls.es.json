@@ -41,5 +41,8 @@
   "walkthrough.start.env.alt": "La vista BlueSNovel de la barra de actividad, con el entorno de desarrollo",
   "walkthrough.start.reference.title": "Consultar etiquetas",
   "walkthrough.start.reference.description": "Busque los argumentos y valores predeterminados de las etiquetas mientras escribe.\n[Abrir la búsqueda de referencia](command:skynovel.openReferencePallet)",
-  "walkthrough.start.reference.alt": "La paleta de búsqueda de referencia con la lista de etiquetas"
+  "walkthrough.start.reference.alt": "La paleta de búsqueda de referencia con la lista de etiquetas",
+  "walkthrough.start.step1.image": "views/walkthrough/step1.es.png",
+  "walkthrough.start.step2.image": "views/walkthrough/step2.es.png",
+  "walkthrough.start.step3.image": "views/walkthrough/step3.es.png"
 }

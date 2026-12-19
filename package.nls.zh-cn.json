@@ -41,5 +41,8 @@
   "walkthrough.start.env.alt": "活动栏中的 BlueSNovel 视图，显示开发环境",
   "walkthrough.start.reference.title": "查询标签",
   "walkthrough.start.reference.description": "编写时可以检索标签的参数和默认值。\n[打开参考检索](command:skynovel.openReferencePallet)",
-  "walkthrough.start.reference.alt": "列出标签的参考检索面板"
+  "walkthrough.start.reference.alt": "列出标签的参考检索面板",
+  "walkthrough.start.step1.image": "views/walkthrough/step1.zh-cn.png",
+  "walkthrough.start.step2.image": "views/walkthrough/step2.zh-cn.png",
+  "walkthrough.start.step3.image": "views/walkthrough/step3.zh-cn.png"
 }

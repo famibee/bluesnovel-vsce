@@ -38,8 +38,9 @@
 	- ⚠️ **test:int / test:ui は英語 UI の VSCode で動く**ので、期待文字列を英語にした（`test/ui/runUI.ts`）。設定画面の期待文字列（`Basic info` など）も英語に直した
 	- 💡 **言語パックを入れた直後の初回起動は英語のまま**（VSCode がパックを展開するため。2回目から切り替わる）。実機確認で踏んだ。利用者への案内は不要（VSCode の仕様）
 	- ✅ 段階3：webview。仕組み＝拡張機能側 `src/WvL10n.ts` の `l10nHtml()` が、(1) html の `{{English}}`（生 html は `{{{…}}}`）を `l10n.t()` で置換、(2) 現在言語の `l10n.bundle` を `<script type="application/json" id="l10n">` として埋める。webview 側 `views/l10n.ts` の `t()` がそれを引く（**拡張機能本体と同じ bundle・同じ英語キー**）。対象：設定画面（`views/stg/*`）・テンプレート選択（`tmpwiz.htm`）・環境準備の手引き（`envinfo.htm`）・ファイル一覧（`folder.ts`）。bundle は 252 キー。`tools/l10n_chk.py` が `src/`・`views/`・htm の全キーを検査する。zh-tw で設定画面・テンプレート選択を実機確認済み。**対象外（凍結中）**：`ToolBox.ts`（`#aCtgACmd` が空で何も出ない）・`toolbox.htm`・`score.htm`、`types.ts` の `DEF_*4TST`（テスト用データ）。`envinfo` の画像は Node.js インストーラ（英語表示）のスクリーンショット
-	- 段階4：言語サーバー（`server/src/LspWs.ts` 355・`Grammar.ts` 157）の診断メッセージ。別プロセスなので `initializationOptions` で言語を渡す
-	- 段階5：ウォークスルーの画像を言語ごとに撮り直す（現状は日本語 UI の撮影）。翻訳の品質確認（機械翻訳が元なので、母語話者のレビュー待ち）
+	- ✅ 段階4：言語サーバー（`server/src/LspWs.ts`・`Grammar.ts`）の診断・hover・コードアクション・throw 文を `server/src/L10n.ts` の `t()` へ。拡張機能が `initializationOptions.l10n` に翻訳表を渡す。ホスト側の `hDiagL2s`（ファイル重複等3件）は `Config.ts`・`Project.ts` で `l10n.t(mes)`。`test:int` 18件通過（英語 UI）。実機の言語切替は zh-tw 相当を単体で確認したのみ（e2e は最小限の方針）。**未対応**：タグ辞書由来の種別名（`スクリプトファイル` 等）は日本語のまま、`ConfigBase.ts`・`CmnShare.ts` のエンジン共有のエラー文、別プロセスで動く `src/batch/` の `cmap_set.ts`・`subset_font_worker.ts`・`cnv_*.ts`・`cut_round.ts`・`BatPsdFace.ts` のメッセージ（`vscode` の l10n が使えない。必要なら翻訳表を渡す仕組みを足す）。`src/batch` の主要6ファイルは翻訳済み（349キー）
+	- ✅ 段階5：ウォークスルーの画像を言語別に撮り直し（`views/walkthrough/step{1,2,3}.{en,ja,zh-cn,zh-tw,es}.png`）。`package.json` の `media.image` を `%walkthrough.start.stepN.image%` にして、`package.nls*.json` で言語ごとに差し替える。zh-tw で実機表示を確認済み。画像のタグ一覧（手順3）はタグ辞書由来なので日本語のまま、手順1の「桜の樹の下には」の画像も日本語
+	- 保留：翻訳の品質確認（機械翻訳が元なので、母語話者のレビュー待ち）。レビュー後は、見直し結果を `l10n/bundle.l10n.*.json`・`package.nls.*.json` に反映する
 - (6) `package.json` の version を 5.0.1 に上げる（リリース時）
 
 ### 前提が揃うまで着手できない

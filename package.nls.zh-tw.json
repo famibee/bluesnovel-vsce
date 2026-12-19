@@ -41,5 +41,8 @@
   "walkthrough.start.env.alt": "活動列中的 BlueSNovel 檢視，顯示開發環境",
   "walkthrough.start.reference.title": "查詢標籤",
   "walkthrough.start.reference.description": "撰寫時可以檢索標籤的參數與預設值。\n[開啟參考檢索](command:skynovel.openReferencePallet)",
-  "walkthrough.start.reference.alt": "列出標籤的參考檢索面板"
+  "walkthrough.start.reference.alt": "列出標籤的參考檢索面板",
+  "walkthrough.start.step1.image": "views/walkthrough/step1.zh-tw.png",
+  "walkthrough.start.step2.image": "views/walkthrough/step2.zh-tw.png",
+  "walkthrough.start.step3.image": "views/walkthrough/step3.zh-tw.png"
 }

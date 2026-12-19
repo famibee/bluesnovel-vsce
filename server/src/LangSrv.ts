@@ -18,6 +18,7 @@ import {
 	TextDocuments,
 	TextDocumentSyncKind} from 'vscode-languageserver/node';
 import {TextDocument} from 'vscode-languageserver-textdocument';
+import {setL10nBundle} from './L10n';
 
 
 export type T_MES_L2S = T_ALL_L2S & {
@@ -46,6 +47,7 @@ const mLspWs = new Map<FULL_PATH, LspWs>();
 
 
 conn.onInitialize(prm=> {
+	setL10nBundle((<{l10n?: unknown} | undefined>prm.initializationOptions)?.l10n);
 	const cap = prm.capabilities;
 	hasCfgCap = Boolean(cap.workspace?.configuration);
 	const hasWsFldCap = Boolean(cap.workspace?.workspaceFolders);

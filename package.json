@@ -834,7 +834,7 @@
 						"title": "%walkthrough.start.template.title%",
 						"description": "%walkthrough.start.template.description%",
 						"media": {
-							"image": "views/walkthrough/step1.png",
+							"image": "%walkthrough.start.step1.image%",
 							"altText": "%walkthrough.start.template.alt%"
 						},
 						"completionEvents": ["onCommand:skynovel.TempWizard"]
@@ -844,7 +844,7 @@
 						"title": "%walkthrough.start.env.title%",
 						"description": "%walkthrough.start.env.description%",
 						"media": {
-							"image": "views/walkthrough/step2.png",
+							"image": "%walkthrough.start.step2.image%",
 							"altText": "%walkthrough.start.env.alt%"
 						},
 						"completionEvents": ["onCommand:skynovel.dlNode"]
@@ -854,7 +854,7 @@
 						"title": "%walkthrough.start.reference.title%",
 						"description": "%walkthrough.start.reference.description%",
 						"media": {
-							"image": "views/walkthrough/step3.png",
+							"image": "%walkthrough.start.step3.image%",
 							"altText": "%walkthrough.start.reference.alt%"
 						},
 						"completionEvents": ["onCommand:skynovel.openReferencePallet"]

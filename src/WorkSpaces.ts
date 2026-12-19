@@ -125,6 +125,8 @@ export class WorkSpaces implements TreeDataProvider<TreeItem>, HoverProvider, Do
 		};
 		const co: LanguageClientOptions = {
 			documentSelector: [docsel],
+			// 言語サーバーは別プロセスで l10n が使えないので、現在言語の翻訳表を渡す
+			initializationOptions: {l10n: l10n.bundle ?? {}},
 			synchronize: {
 				fileEvents: [
 					// workspace.createFileSystemWatcher('**/.clientrc'),

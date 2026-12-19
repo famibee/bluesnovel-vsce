@@ -14,6 +14,7 @@
 // 作り直す。
 
 import {Worker} from 'node:worker_threads';
+import {l10n} from 'vscode';
 import type {T_SUBSET_REQ, T_SUBSET_RES} from './subset_font_worker';
 
 export type T_CANCEL_TOKEN = {
@@ -35,7 +36,7 @@ export class SubsetWorker {
 	 * （vscode に依存しないよう構造だけ受ける）。登録したキャンセルの監視は、終わったら解く
 	 */
 	async run(rq: Omit<T_SUBSET_REQ, 'id'>, token?: T_CANCEL_TOKEN): Promise<T_SUBSET_RES> {
-		if (token?.isCancellationRequested) throw new Error('キャンセルされました');
+		if (token?.isCancellationRequested) throw new Error(l10n.t('Operation cancelled'));
 
 		let sub: {dispose(): void} | undefined;
 		try {
@@ -48,7 +49,7 @@ export class SubsetWorker {
 
 					this.#hRes.delete(id);
 					this.term();
-					rj(new Error('キャンセルされました'));
+					rj(new Error(l10n.t('Operation cancelled')));
 				});
 				this.#get().postMessage({id, ...rq});
 			});
@@ -63,7 +64,7 @@ export class SubsetWorker {
 		if (! w) return;
 
 		void w.terminate();
-		this.#failAll(new Error('フォント変換の処理を中止しました'));
+		this.#failAll(new Error(l10n.t('The font conversion was aborted')));
 	}
 
 	#get(): Worker {
@@ -81,7 +82,7 @@ export class SubsetWorker {
 			this.#failAll(e);
 		};
 		w.on('error', fail);
-		w.on('exit', code=> fail(new Error(`フォント変換の処理が終了しました（code ${String(code)}）`)));
+		w.on('exit', code=> fail(new Error(l10n.t('The font conversion process exited (code {0})', String(code)))));
 		return w;
 	}
 	#failAll(e: Error) {

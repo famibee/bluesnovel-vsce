@@ -41,5 +41,8 @@
   "walkthrough.start.env.alt": "The BlueSNovel view in the activity bar, showing the development environment",
   "walkthrough.start.reference.title": "Look up tags",
   "walkthrough.start.reference.description": "Search tag arguments and defaults while you write.\n[Open the reference search](command:skynovel.openReferencePallet)",
-  "walkthrough.start.reference.alt": "The reference search palette listing tags"
+  "walkthrough.start.reference.alt": "The reference search palette listing tags",
+  "walkthrough.start.step1.image": "views/walkthrough/step1.en.png",
+  "walkthrough.start.step2.image": "views/walkthrough/step2.en.png",
+  "walkthrough.start.step3.image": "views/walkthrough/step3.en.png"
 }
