@@ -14,6 +14,7 @@
 // 「ストアが変わったら送る」方式だと、本体から届いた値をそのまま送り返してしまう
 // （Vue 時代はこれで prj.json が二度書かれ、本体側にエコー抑止フラグが必要だった）
 
+import {t} from '../l10n';
 import {create} from 'zustand';
 import {DEF_CFG, DEF_CFG4TST, DEF_TEMP, DEF_TEMP4TST, DEF_WSS, creBJ_OPTPIC, creBJ_OPTPIC4TST, creOPTSND, creOPTSND4TST} from '../../src/types';
 import type {T_A_CNVFONT, T_BJ_OPTPIC, T_CFG, T_E2V, T_E2V_NOTICE_COMPONENT, T_OPTSND, T_TEMP, T_WSS, TK_WSS} from '../../src/types';
@@ -147,8 +148,8 @@ export const sendPicQ = (nm: string, no_def: boolean, webp_q: number)=> {
 };
 export const selectIcon = ()=> {cmd2Ex({
 	cmd			: 'selectFile',
-	title		: 'アプリアイコン',
-	openlabel	: '素材画像を選択',
+	title		: t('App icon'),
+	openlabel	: t('Select an image'),
 	path		: 'build/icon.png',
 })};
 

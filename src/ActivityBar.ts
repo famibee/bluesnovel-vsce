@@ -7,6 +7,7 @@
 
 import type {T_TMPWIZ} from './types';
 import {escRep, isPrjFldName, isRefSpec, isVerNum, parseJson, strPkgJson} from './CmnShare';
+import {l10nHtml} from './WvL10n';
 import {chkBun, isNewTmp, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {T_BOOT, traceMs} from './Trace';
 import type {WorkSpaces} from './WorkSpaces';
@@ -584,7 +585,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			if (! this.#wpEnv) return;
 
 			const wv = this.#wpEnv.webview;
-			this.#wpEnv.webview.html = repWvUri(inp, wv, uf_path_doc);
+			this.#wpEnv.webview.html = l10nHtml(repWvUri(inp, wv, uf_path_doc));
 		});
 	}
 
@@ -660,7 +661,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			if (! this.#wpTmp) return;
 
 			const wv = this.#wpTmp.webview;
-			this.#wpTmp.webview.html = repWvUri(inp, wv, uf_path_doc);
+			this.#wpTmp.webview.html = l10nHtml(repWvUri(inp, wv, uf_path_doc));
 		});
 	}
 		#canTempWizard	= false;

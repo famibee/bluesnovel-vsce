@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""l10n.t('…') の英語キーが、全言語の bundle に揃っているかを検査する（足りなければ exit 1）"""
+"""l10n.t('…')（拡張機能）・t('…')（views/ の webview）・{{…}}（htm）の英語キーが、全言語の bundle に揃っているかを検査する（足りなければ exit 1）"""
 import glob, json, re, sys
 keys = set()
-R = re.compile(r"l10n\.t\(\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")")
+def dec(s):
+	return json.loads('"' + s.replace('"', '\\"').replace("\\'", "'") + '"')
+R  = re.compile(r"l10n\.t\(\s*'((?:[^'\\]|\\.)*)'")
+RT = re.compile(r"(?<![\w.])t\(\s*'((?:[^'\\]|\\.)*)'")
+RH = re.compile(r"\{\{\{?(.+?)\}?\}\}")
 for fp in glob.glob('src/*.ts'):
-	for m in R.finditer(open(fp, encoding='utf-8').read()):
-		s = m.group(1) if m.group(1) is not None else m.group(2)
-		keys.add(json.loads('"' + s.replace('"', '\\"').replace("\\'", "'") + '"'))
+	for m in R.finditer(open(fp, encoding='utf-8').read()): keys.add(dec(m.group(1)))
+for fp in glob.glob('views/*.ts') + glob.glob('views/stg/*.ts*'):
+	for m in RT.finditer(open(fp, encoding='utf-8').read()): keys.add(dec(m.group(1)))
+for fp in ['views/tmpwiz.htm', 'views/envinfo.htm', 'views/folder.htm', 'views/setting.htm']:
+	for m in RH.finditer(open(fp, encoding='utf-8').read()): keys.add(m.group(1).replace('{', '').replace('}', ''))
 ng = 0
 for lc in ['ja', 'zh-cn', 'zh-tw', 'es']:
 	d = json.load(open(f'l10n/bundle.l10n.{lc}.json', encoding='utf-8'))

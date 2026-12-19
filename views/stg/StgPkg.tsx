@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from '../l10n';
 import {openURL} from './bridge';
 import {selectIcon, useStg} from './store';
 import {CheckField, fmtByte, fmtReduce, Row, Section} from './parts';
@@ -26,29 +27,29 @@ export function StgPkg() {
 
 	return <Row>
 		<div class="stg-field">
-			<label class="stg-label" for="open.readme.txt">readme.txtを開く</label>
+			<label class="stg-label" for="open.readme.txt">{t('Open readme.txt')}</label>
 			<div class="stg-input-group">
 				<span class="stg-label">【build/include/readme.txt】</span>
 				<button type="button" id="open.readme.txt" class="stg-btn"
-					onClick={()=> {openURL('ws-file:///build/include/readme.txt')}}>Open</button>
+					onClick={()=> {openURL('ws-file:///build/include/readme.txt')}}>{t('Open')}</button>
 			</div>
 		</div>
 		<div class="stg-field">
-			<label class="stg-label">フォントサイズ最適化</label>
-			<CheckField id="cnv.font.subset" label="必要最小限にする"
+			<label class="stg-label">{t('Font size optimization')}</label>
+			<CheckField id="cnv.font.subset" label={t('Minimize to what is needed')}
 				checked={oWss['cnv.font.subset']} disabled={hDisabled['cnv.font.subset']}
 				onChange={v=> {setWss('cnv.font.subset', v)}}/>
 		</div>
 
-		<Section>フォント情報</Section>
+		<Section>{t('Font information')}</Section>
 		<div class="stg-full stg-table-scroll">
 			<table class="stg-table"><thead><tr>
-				<th>Filename</th>
-				<th>元ファイルの場所</th>
-				<th>Size（元ファイル）</th>
-				<th>Size（出力結果）</th>
-				<th>削減率</th>
-				<th>ログ</th>
+				<th>{t('File name')}</th>
+				<th>{t('Original file location')}</th>
+				<th>{t('Size (original)')}</th>
+				<th>{t('Size (output)')}</th>
+				<th>{t('Reduction')}</th>
+				<th>{t('Log')}</th>
 			</tr></thead><tbody>
 			{aCnvFont.map(e=> <>
 				<tr key={e.nm}>
@@ -59,7 +60,7 @@ export function StgPkg() {
 					<td>{fmtReduce(e.oSize, e.iSize)}</td>
 					<td>
 						<button type="button" class="stg-btn"
-							onClick={()=> {openURL(`ws-file:///${fld_src}/font/subset_font_${e.nm}.txt`)}}>Open</button>
+							onClick={()=> {openURL(`ws-file:///${fld_src}/font/subset_font_${e.nm}.txt`)}}>{t('Open')}</button>
 					</td>
 				</tr>
 				{e.err && <tr class="stg-table-row-err">
@@ -70,34 +71,34 @@ export function StgPkg() {
 			</tbody></table>
 		</div>
 
-		<Section>アプリアイコン</Section>
+		<Section>{t('App icon')}</Section>
 		<div class="stg-field">
 			<img loading="lazy" src={srcIcon} onClick={selectIcon} class="stg-icon-pic"/>
 		</div>
 		<div class="stg-field">
-			<label class="stg-label">画像から自動作成</label>
+			<label class="stg-label">{t('Create automatically from an image')}</label>
 			<ul class="stg-radio-list">
 				<li class="stg-radio">
 					<input type="radio" class="stg-radio-input" name="rgCnvIconShape" id="rgCnvIconShape0"
 						checked={oWss['cnv.icon.shape'] === 0}
 						onChange={()=> {setWss('cnv.icon.shape', 0)}}/>
-					<label class="stg-radio-label" for="rgCnvIconShape0">加工しない</label>
+					<label class="stg-radio-label" for="rgCnvIconShape0">{t('No processing')}</label>
 				</li>
 				<li class="stg-radio">
 					<input type="radio" class="stg-radio-input" name="rgCnvIconShape" id="rgCnvIconShape1"
 						checked={oWss['cnv.icon.shape'] === 1}
 						onChange={()=> {setWss('cnv.icon.shape', 1)}}/>
-					<label class="stg-radio-label" for="rgCnvIconShape1">丸に</label>
+					<label class="stg-radio-label" for="rgCnvIconShape1">{t('Round')}</label>
 				</li>
 				<li class="stg-radio">
 					<input type="radio" class="stg-radio-input" name="rgCnvIconShape" id="rgCnvIconShape2"
 						checked={oWss['cnv.icon.shape'] === 2}
 						onChange={()=> {setWss('cnv.icon.shape', 2)}}/>
-					<label class="stg-radio-label" for="rgCnvIconShape2">角丸に</label>
+					<label class="stg-radio-label" for="rgCnvIconShape2">{t('Rounded corners')}</label>
 				</li>
 			</ul>
 			<div class="stg-input-group" style={{marginTop: '.5rem'}}>
-				<button type="button" class="stg-btn" onClick={selectIcon}>ファイルを選択</button>
+				<button type="button" class="stg-btn" onClick={selectIcon}>{t('Select file')}</button>
 				{errIcon && <span class="stg-invalid-feedback">{errIcon}</span>}
 			</div>
 		</div>

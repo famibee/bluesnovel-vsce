@@ -174,9 +174,9 @@ uiCase('設定画面（webview）の中身に到達できる', async ({win})=> {
 uiCase('設定画面：7つのタブが出て、切り替わる', async ({win})=> {
 	const fr = await openStgFrame(win);
 	const A_TAB = [
-		['basic', '基本情報'], ['app', 'アプリ'], ['temp', 'テンプレ'],
-		['debug', 'デバッグ'], ['PicOpt', '画像最適化'],
-		['sndopt', '音声最適化'], ['pkg', 'パッケージ'],
+		['basic', 'Basic info'], ['app', 'App'], ['temp', 'Template'],
+		['debug', 'Debug'], ['PicOpt', 'Image optimization'],
+		['sndopt', 'Audio optimization'], ['pkg', 'Package'],
 	];
 	for (const [id, nm] of A_TAB) {
 		const tab = fr.locator(`#nav-${id ?? ''}-tab`);
@@ -217,8 +217,8 @@ uiCase('設定画面：必須項目が空なら検証メッセージが出る', 
 	// 前のケースがタブを切り替えたままだと「基本情報」の検証文言が DOM に無い
 	await fr.locator('#nav-basic-tab').click();
 	await win.waitForTimeout(300);
-	const n = await fr.locator('text=必須入力項目です').count();
-	console.log(`      「必須入力項目です」の表示数: ${String(n)}`);
+	const n = await fr.locator('text=This field is required').count();
+	console.log(`      「This field is required」の表示数: ${String(n)}`);
 	if (n === 0) throw new Error('フィクスチャは著作者などが空なので、出るはず');
 });
 

@@ -8,6 +8,7 @@
 import type {T_V2E_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
 import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
+import {l10nHtml} from './WvL10n';
 import {chkBoolean, replaceRegsFile, repWvUri, type FULL_PATH, type T_PKG_JSON} from './CmnLib';
 import {ActivityBar, getNonce} from './ActivityBar';
 import type {Config} from './Config';
@@ -241,7 +242,7 @@ export class PrjSetting implements Disposable {
 			this.#wp.reveal(column);
 
 			const wv = this.#wp.webview;
-			wv.html = repWvUri(this.#htmSrc, wv, this.#uriRes);
+			wv.html = l10nHtml(repWvUri(this.#htmSrc, wv, this.#uriRes));
 			return;
 		}
 		const p = this.#wp = window.createWebviewPanel('SKYNovel-setting', l10n.t('Settings'), column ?? ViewColumn.One, {
@@ -261,7 +262,7 @@ export class PrjSetting implements Disposable {
 		this.#pathIcon = `${String(this.#wvuWs)}/build/icon.png`;	// 必ず String() で
 		this.cmd2Vue = async mes=> wv.postMessage(mes);
 		this.#ds.push(wv.onDidReceiveMessage((m: T_V2E)=> this.#onDidReceiveMessage(m)));
-		wv.html = repWvUri(this.#htmSrc, wv, this.#uriRes);
+		wv.html = l10nHtml(repWvUri(this.#htmSrc, wv, this.#uriRes));
 	}
 		cmd2Vue: (mes: T_E2V)=> Promise<boolean> = _=> Promise.resolve(false);
 

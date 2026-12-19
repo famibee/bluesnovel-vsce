@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from '../l10n';
 import {openURL} from './bridge';
 import {useStg} from './store';
 import {Full, Row, TextField} from './parts';
@@ -12,7 +13,7 @@ import {compose, vMatches, vNotOneOf, vRequired, vUrl, vUrlOrMail} from './valid
 
 const vSaveNs = compose(
 	vRequired(),
-	vMatches(/^[\w.]+$/, '英数字か[_.]のみです'),
+	vMatches(/^[\w.]+$/, t('Only alphanumerics, "_" and "." are allowed')),
 	vNotOneOf(['hatsune', 'uc']),
 );
 const vTitle = compose(vRequired(), vNotOneOf(['初音館にて', '桜の樹の下には']));
@@ -38,33 +39,33 @@ export function StgBasic() {
 	const book = oCfg.book ?? {};
 
 	return <Row>
-		<TextField id="save_ns" label="プロジェクト名" value={oCfg.save_ns ?? ''}
-			placeholder="com.fc2.blog.famibee 的な出版者ＵＲＬの逆順ドメイン推奨"
+		<TextField id="save_ns" label={t('Project name')} value={oCfg.save_ns ?? ''}
+			placeholder={t('Reverse domain of the publisher URL recommended, e.g. com.example.mygame')}
 			validate={vSaveNs} onCommit={v=> {patchCfg({save_ns: v})}}/>
-		<TextField id="book.title" label="作品タイトル名" value={book.title ?? ''}
-			placeholder="（日本語名でＯＫ）"
+		<TextField id="book.title" label={t('Title of the work')} value={book.title ?? ''}
+			placeholder={t('(Any language is fine)')}
 			validate={vTitle} onCommit={v=> {patchCfg({book: {...book, title: v}})}}/>
 
-		<TextField id="book.creator" label="著作者" value={book.creator ?? ''}
-			placeholder="ペンネーム、ハンドル名など"
+		<TextField id="book.creator" label={t('Author')} value={book.creator ?? ''}
+			placeholder={t('Pen name, handle, etc.')}
 			validate={vCreator} onCommit={v=> {patchCfg({book: {...book, creator: v}})}}/>
-		<TextField id="book.cre_url" label="連絡先URL・mail" value={book.cre_url ?? ''}
-			placeholder="メアド、SNSなど"
+		<TextField id="book.cre_url" label={t('Contact URL / mail')} value={book.cre_url ?? ''}
+			placeholder={t('Email, social media, etc.')}
 			validate={vCreUrl} onCommit={v=> {patchCfg({book: {...book, cre_url: v}})}}
-			after={{label: 'Open', disabled: Boolean(vCreUrl(book.cre_url ?? '')), onClick: ()=> {openURL(book.cre_url ?? '')}}}/>
+			after={{label: t('Open'), disabled: Boolean(vCreUrl(book.cre_url ?? '')), onClick: ()=> {openURL(book.cre_url ?? '')}}}/>
 
-		<TextField id="book.publisher" label="出版者" value={book.publisher ?? ''}
-			placeholder="サークル名、団体名など"
+		<TextField id="book.publisher" label={t('Publisher')} value={book.publisher ?? ''}
+			placeholder={t('Circle name, organization name, etc.')}
 			validate={vPublisher} onCommit={v=> {patchCfg({book: {...book, publisher: v}})}}/>
-		<TextField id="book.pub_url" label="出版者URL" value={book.pub_url ?? ''}
-			placeholder="ご自身の公式サイトなど" type="url"
+		<TextField id="book.pub_url" label={t('Publisher URL')} value={book.pub_url ?? ''}
+			placeholder={t('Your official website, etc.')} type="url"
 			validate={vPubUrl} onCommit={v=> {patchCfg({book: {...book, pub_url: v}})}}
-			after={{label: 'Open', disabled: Boolean(vPubUrl(book.pub_url ?? '')), onClick: ()=> {openURL(book.pub_url ?? '')}}}/>
+			after={{label: t('Open'), disabled: Boolean(vPubUrl(book.pub_url ?? '')), onClick: ()=> {openURL(book.pub_url ?? '')}}}/>
 
 		<Full>
 			<div class="stg-field">
-				<label class="stg-label" for="book.detail">内容：プロジェクトの説明</label>
-				<textarea id="book.detail" placeholder="インストーラーに表示する内容説明"
+				<label class="stg-label" for="book.detail">{t('Description: about the project')}</label>
+				<textarea id="book.detail" placeholder={t('Description shown in the installer')}
 					class={vDetail(book.detail ?? '') ?'stg-textarea is-invalid' :'stg-textarea'}
 					value={book.detail ?? ''}
 					onInput={e=> {patchCfg({book: {...book, detail: e.currentTarget.value}})}}

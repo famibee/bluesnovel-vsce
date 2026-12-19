@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from '../l10n';
 import {openURL, copyTxt} from './bridge';
 import {useStg} from './store';
 import {CheckField, Row, Section} from './parts';
@@ -24,40 +25,40 @@ export function StgDebug() {
 	const debug = oCfg.debug ?? DEF_DEBUG;
 
 	return <Row>
-		<Section>デバッグスイッチ</Section>
+		<Section>{t('Debug switches')}</Section>
 		{A_DEBUG_KEY.map(nm=> <CheckField
 			key={nm} id={`debug.${nm}`} label={nm}
 			checked={debug[nm]}
 			onChange={v=> {patchCfg({debug: {...debug, [nm]: v}})}}
 		/>)}
 
-		<Section>セーブデータ保存先を開く</Section>
+		<Section>{t('Open save data location')}</Section>
 		<div class="stg-field">
-			<label class="stg-label" for="open.dev.save_path">参考資料：開発者向け情報</label>
+			<label class="stg-label" for="open.dev.save_path">{t('Reference: developer information')}</label>
 			<div class="stg-input-group">
-				<span class="stg-label">【セーブデータの保存場所】</span>
+				<span class="stg-label">{t('[Save data location]')}</span>
 				<button type="button" id="open.dev.save_path" class="stg-btn"
-					onClick={()=> {openURL('https://famibee.github.io/SKYNovel/dev.html#save_path')}}>Open</button>
+					onClick={()=> {openURL('https://famibee.github.io/SKYNovel/dev.html#save_path')}}>{t('Open')}</button>
 			</div>
 		</div>
 		<div class="stg-field">
-			<label class="stg-label">ブラウザ版</label>
-			<span class="stg-label">ブラウザのローカルストレージに保存されます</span>
+			<label class="stg-label">{t('Browser version')}</label>
+			<span class="stg-label">{t('Saved in the browser\'s local storage')}</span>
 		</div>
 		<div class="stg-field">
-			<label class="stg-label" for="copy.folder_save_app">アプリ版（通常実行）</label>
+			<label class="stg-label" for="copy.folder_save_app">{t('App version (normal run)')}</label>
 			<div class="stg-input-group">
-				<span class="stg-label">手動で開いて下さい</span>
+				<span class="stg-label">{t('Please open it manually')}</span>
 				<button type="button" id="copy.folder_save_app" class="stg-btn"
 					onClick={()=> {copyTxt('copy.folder_save_app')}}>Copy Path</button>
 			</div>
 		</div>
 		<div class="stg-field">
-			<label class="stg-label" for="open.folder_save_dbg">アプリ版（デバッグ実行）</label>
+			<label class="stg-label" for="open.folder_save_dbg">{t('App version (debug run)')}</label>
 			<div class="stg-input-group">
 				<span class="stg-label">.vscode/storage/</span>
 				<button type="button" id="open.folder_save_dbg" class="stg-btn"
-					onClick={()=> {openURL('ws-folder:///.vscode/storage/')}}>Open</button>
+					onClick={()=> {openURL('ws-folder:///.vscode/storage/')}}>{t('Open')}</button>
 			</div>
 		</div>
 	</Row>;

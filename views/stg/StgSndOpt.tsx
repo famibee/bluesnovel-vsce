@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from '../l10n';
 import {useStg} from './store';
 import {CheckField, fmtByte, fmtReduce, Row} from './parts';
 
@@ -19,13 +20,13 @@ export function StgSndOpt() {
 
 	return <Row>
 		<div class="stg-field">
-			<CheckField id="cnv.mat.snd" label="mp3・wav をコーデック変換"
+			<CheckField id="cnv.mat.snd" label={t('Convert mp3 and wav with a codec')}
 				checked={oWss['cnv.mat.snd']} disabled={hDisabled['cnv.mat.snd']}
 				onChange={v=> {setWss('cnv.mat.snd', v)}}/>
 		</div>
 
 		<div class="stg-field">
-			<label class="stg-label" for="cnv.mat.snd.codec">音声コーデック</label>
+			<label class="stg-label" for="cnv.mat.snd.codec">{t('Audio codec')}</label>
 			<select id="cnv.mat.snd.codec" class="stg-select"
 				value={oWss['cnv.mat.snd.codec']}
 				onChange={e=> {setWss('cnv.mat.snd.codec', e.currentTarget.value)}}
@@ -38,9 +39,9 @@ export function StgSndOpt() {
 
 		{oOptSnd.sum.baseSize > 0 && <div class="stg-field">
 			<table class="stg-table"><thead><tr>
-				<th>元音声サイズ合計</th>
-				<th>変換後</th>
-				<th>削減率</th>
+				<th>{t('Total original audio size')}</th>
+				<th>{t('After conversion')}</th>
+				<th>{t('Reduction')}</th>
 			</tr></thead><tbody>
 			<tr>
 				<td class="num">{fmtByte(oOptSnd.sum.baseSize)}</td>
@@ -52,10 +53,10 @@ export function StgSndOpt() {
 
 		{oOptSnd.sum.baseSize > 0 && <div class="stg-full stg-table-scroll">
 			<table class="stg-table"><thead><tr>
-				<th>ファイル名</th>
-				<th>元音声サイズ</th>
-				<th>変換後</th>
-				<th>削減率</th>
+				<th>{t('File name')}</th>
+				<th>{t('Original audio size')}</th>
+				<th>{t('After conversion')}</th>
+				<th>{t('Reduction')}</th>
 			</tr></thead><tbody>
 			{aSize.map(e=> <tr key={e.key} id={e.id}>
 				<td>{e.nm}</td>

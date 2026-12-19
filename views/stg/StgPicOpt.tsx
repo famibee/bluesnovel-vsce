@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {t} from '../l10n';
 import {useState} from 'preact/hooks';
 import {sendPicQ, sendPicQDef, useStg} from './store';
 import {CheckField, fmtByte, fmtReduce, getLeftRangeBadge, RangeField, Row} from './parts';
@@ -24,12 +25,12 @@ export function StgPicOpt() {
 
 	return <Row>
 		<div class="stg-field">
-			<CheckField id="cnv.mat.pic" label="jpg・png を WebP に変換"
+			<CheckField id="cnv.mat.pic" label={t('Convert jpg and png to WebP')}
 				checked={oWss['cnv.mat.pic']} disabled={hDisabled['cnv.mat.pic']}
 				onChange={v=> {setWss('cnv.mat.pic', v)}}/>
 		</div>
 
-		<RangeField id="cnv.mat.webp_quality" label="基本の変換画質"
+		<RangeField id="cnv.mat.webp_quality" label={t('Base conversion quality')}
 			value={oWss['cnv.mat.webp_quality']} max={100} min={5} step={5}
 			disabled={hDisabled['cnv.mat.pic']}
 			onInput={v=> {setWss('cnv.mat.webp_quality', v)}}
@@ -37,9 +38,9 @@ export function StgPicOpt() {
 
 		{oOptPic.sum.baseSize > 0 && <div class="stg-field">
 			<table class="stg-table"><thead><tr>
-				<th>元画像サイズ合計</th>
-				<th>webp変換後</th>
-				<th>削減率</th>
+				<th>{t('Total original image size')}</th>
+				<th>{t('After webp conversion')}</th>
+				<th>{t('Reduction')}</th>
 			</tr></thead><tbody>
 			<tr>
 				<td class="num">{fmtByte(oOptPic.sum.baseSize)}</td>
@@ -51,18 +52,18 @@ export function StgPicOpt() {
 
 		{oOptPic.sum.baseSize > 0 && <div class="stg-full stg-table-scroll">
 			<table id="tblMatCnv" class="stg-table"><thead><tr>
-				<th>ファイル名</th>
-				<th>変換画質</th>
-				<th>元画像サイズ</th>
-				<th>webp変換後</th>
-				<th>削減率</th>
+				<th>{t('File name')}</th>
+				<th>{t('Conversion quality')}</th>
+				<th>{t('Original image size')}</th>
+				<th>{t('After webp conversion')}</th>
+				<th>{t('Reduction')}</th>
 			</tr></thead><tbody>
 			{aSize.map(e=> <>
 				<tr key={e.key} id={e.id} class="stg-table-row-clickable"
 					onClick={()=> {setOpenNm(openNm === e.nm ?undefined :e.nm)}}
 				>
 					<td>{e.nm}</td>
-					<td>{e.webp_q ?? `${String(oWss['cnv.mat.webp_quality'])} (基本の値)`}</td>
+					<td>{e.webp_q ?? t('{0} (base value)', String(oWss['cnv.mat.webp_quality']))}</td>
 					<td class="num">{fmtByte(e.baseSize)}</td>
 					<td class="num">{fmtByte(e.webpSize)}</td>
 					<td>{fmtReduce(e.webpSize, e.baseSize)}</td>
@@ -95,7 +96,7 @@ function PicDetail({e, nm, defQ, disabled, sumPicCmpWebP, sumPicCmpBase, picRev,
 	const updPic = (src: string)=> `${src}?${String(picRev)}`;
 
 	return <Row tight>
-		<CheckField id={`cnv.mat.pic.${nm}`} label="画質を個別設定"
+		<CheckField id={`cnv.mat.pic.${nm}`} label={t('Set quality individually')}
 			checked={hasOwn} disabled={disabled}
 			onChange={no_def=> {
 				const webp_q = no_def ?defQ :undefined;

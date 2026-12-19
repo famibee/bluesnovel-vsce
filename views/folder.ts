@@ -8,6 +8,8 @@
 // ファイル一覧（SKYNovel GUI で開く）の webview スクリプト。
 //	build.ts が views/folder.js に出力する（html はそちらを読む）
 
+import {t} from './l10n';
+
 // 拡張機能へ送るメッセージ（受け side は src/WPFolder.ts）
 type T_V2E_FOLDER = {
 	cmd		: 'info' | 'warn';
@@ -52,7 +54,7 @@ window.addEventListener('message', e=> {
 	const th_row = document.getElementById('th_row');
 	if (! th_row) return;
 
-	th_row.innerHTML = o.htm || '<h5>（表示できるファイルはありません）</h5>';
+	th_row.innerHTML = o.htm || `<h5>${t('(No displayable files)')}</h5>`;
 
 	// ドラッグ時にマウスカーソルの左上に
 	for (const v of document.querySelectorAll('.col > img')) {

@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {l10nHtml} from './WvL10n';
 import {escHtml, foldProc, repWvUri, normFp, isUnderPath} from './CmnLib';
 import {getNonce} from './ActivityBar';
 import {SEARCH_PATH_ARG_EXT} from './ConfigBase';
@@ -71,7 +72,7 @@ export class WPFolder {
 				}}),
 			);
 
-			wv.html = repWvUri(this.#htmSrc, wv, this.#uriRes)
+			wv.html = l10nHtml(repWvUri(this.#htmSrc, wv, this.#uriRes))
 			.replace(/<!--SOL-->.+?<!--EOL-->/s, '');
 				// https://regex101.com/r/8RaTsD/1
 		}
