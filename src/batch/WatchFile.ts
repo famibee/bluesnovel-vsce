@@ -184,13 +184,19 @@ export class WatchFile {
 // console.log(`fn:WatchFile.ts watchFld DEL pat【${pat}】 uri:${uri.path}`);
 			this.pc.addSeq(async ()=> {
 // console.log('fn:WatchFile.ts watchFld DEL --- START');
-				await this.#delDest(pathDest, uri);
-				if (await del(uri)) {
-					const {pathCn, pp} = this.pc.diff.path2cn(normFp(uri.fsPath));
-					if (pathCn) await remove(pathCn);
+				// 最適化の元素材は、退避へ移したり、変換に失敗して戻したりする。削除の通知は
+				// 遅れて届くことがあり、後始末すると出力や元素材まで消える
+				const isSrc = this.#isPrjSrc(uri);
+				if (! (isSrc && existsSync(uri.fsPath))) {	// いまもあるなら何もしない
+					const moved = isSrc && existsSync(normFp(uri.fsPath).replace(this.pc.PATH_PRJ, this.pc.PATH_PRJ_BASE));
+					if (! moved) await this.#delDest(pathDest, uri);
+					if (moved || await del(uri)) {
+						const {pathCn, pp} = this.pc.diff.path2cn(normFp(uri.fsPath));
+						if (pathCn) await remove(pathCn);
 
-					this.pc.diff.del(pp);
-					await this.pc.diff.save();
+						this.pc.diff.del(pp);
+						await this.pc.diff.save();
+					}
 				}
 				this.pc.ps.pnlWVFolder.updateDelay(uri);
 				if (updPathJson) this.pc.lasyPathJson();
@@ -198,6 +204,12 @@ export class WatchFile {
 // console.log('fn:WatchFile.ts watchFld DEL --- END');
 			}, `DEL ${pat} ${uri.path}`);
 		}));
+	}
+
+	/** prj にある、最適化の元素材か */
+	#isPrjSrc(uri: Uri): boolean {
+		const fp = normFp(uri.fsPath);
+		return /\.(jpe?g|png|mp3|wav)$/.test(fp) && fp.startsWith(this.pc.PATH_PRJ);
 	}
 
 	//MARK: 暗号化対応ファイル新旧チェック

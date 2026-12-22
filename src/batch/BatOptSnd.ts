@@ -8,7 +8,7 @@
 import type {T_E2V_NOTICE_COMPONENT, T_OPTSND, T_OPTSND_FILE} from '../types';
 import {creOPTSND} from '../types';
 import type {FULL_PATH} from '../CmnLib';
-import {chkUpdate, foldProc, getFn} from '../CmnLib';
+import {chkUpdate, foldProc, getFn, normFp} from '../CmnLib';
 import {type PrjCmn, FLD_PRJ_BASE} from '../PrjCmn';
 
 import ffmpeg from 'fluent-ffmpeg';
@@ -36,6 +36,22 @@ const REG_EXT_ORG	= /\.(mp3|wav)$/;	// (mp3|opus|m4a|ogg|aac|flac|wav)
 
 
 export class BatOptSnd {
+	/**
+	 * 変換の前に呼ぶ。ffmpeg が使えなければ知らせて false。
+	 * 素材を退避してから失敗しないよう、始める前に調べる
+	 */
+	static async chkFfmpeg(byUser = false): Promise<boolean> {
+		const ok = await new Promise<boolean>(re=> ffmpeg.getAvailableFormats(e=> re(! e)));
+		if (ok) {this.#toldNoFfmpeg = false; return true}
+
+		if (byUser || ! this.#toldNoFfmpeg) {
+			this.#toldNoFfmpeg = true;
+			void window.showWarningMessage(l10n.t('ffmpeg is needed to convert audio. The files are left as they are.'));
+		}
+		return false;
+	}
+	static #toldNoFfmpeg = false;
+
 				#oBJ	: T_OPTSND	= creOPTSND();
 	readonly	#PATH_BJ;
 	readonly	#ready;
@@ -54,6 +70,9 @@ export class BatOptSnd {
 	//MARK: バッチ処理
 	async go(modeInp: T_modeInp) {
 		await this.#ready;
+		// 無効化（元素材を戻すだけ）以外は ffmpeg で変換する
+		if (modeInp !== 'disable' && ! await BatOptSnd.chkFfmpeg()) return;
+
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_SND, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
 
@@ -119,6 +138,7 @@ export class BatOptSnd {
 		const aP: (()=> Promise<void>)[] = [];
 		switch (modeInp) {
 			case 'enable':		// 変換有効化
+				this.#mFailed.clear();	// 操作し直した時は、もう一度試す
 				mkdirsSync(this.pc.PATH_PRJ_BASE);
 				foldProc(this.pc.PATH_PRJ, ()=> { /* empty */ }, dir=> {
 					const wdBase = rsv(this.pc.PATH_PRJ_BASE, dir);
@@ -172,6 +192,8 @@ export class BatOptSnd {
 					foldProc(rsv(this.pc.PATH_PRJ, dir), (url, nm)=> {
 						// 退避素材フォルダに元素材を移動
 						if (REG_EXT_ORG.test(nm)) {
+							if (this.#mFailed.get(normFp(url)) === this.#sig(url)) return;
+
 							// ログにあるならいったん合計値から過去サイズを差し引く（log_enter() とセット）
 							const {name} = parse(nm);
 							const size = this.#oBJ.hSize[name];
@@ -219,6 +241,7 @@ export class BatOptSnd {
 		}
 
 
+		this.#aRestored = [];
 		let start_cnt = 0;
 		const cnt = ()=> prg.report({
 			increment: 100 /aP.length,
@@ -233,7 +256,10 @@ export class BatOptSnd {
 		const aNG = aRes.filter(r=> r.status === 'rejected');
 		if (aNG.length > 0) {
 			for (const r of aNG) console.error('fn:BatOptSnd.ts %o', r.reason);
-			window.showErrorMessage(l10n.t('{0} item(s) failed to process. {1}', String(aNG.length), String(aNG[0]?.reason)));
+			const n = this.#aRestored.length;
+			void window.showErrorMessage(n > 0
+				? l10n.t('Could not convert {0} audio file(s). The original files have been put back. {1}', String(n), `${this.#aRestored.join(', ')} ${String(aNG[0]?.reason)}`)
+				: l10n.t('{0} item(s) failed to process. {1}', String(aNG.length), String(aNG[0]?.reason)));
 		}
 
 
@@ -304,11 +330,11 @@ export class BatOptSnd {
 		const pathWk = dirBase +'/'+ name + extCnv;
 		const fi = this.#oBJ.hSize[name] ??= {fld_nm: basename(dir) +'/'+ name, baseSize: 0, optSize: 0, ext: '',};
 
-		await new Promise<void>((re, rj)=> ffmpeg(pathBase)
+		try {await new Promise<void>((re, rj)=> ffmpeg(pathBase)
 	//	.on('start', (cl: any)=> console.log(`@@ ${cl} @@`))
 		.on('error', (e: Error)=> {
 			void remove(pathWk);
-			rj(new Error(l10n.t('Audio conversion failed. The original material is at {0}: {1}', pathBase, e.message)));
+			rj(e);
 		})
 		.on('end', ()=> {try {
 			const baseSize = statSync(pathBase).size;
@@ -321,8 +347,28 @@ export class BatOptSnd {
 			moveSync(pathWk, dir +'/'+ name + extOut, {overwrite: true});
 			re();
 		} catch (e) {rj(e instanceof Error ?e :new Error(String(e)))}})
-		.save(pathWk));	// 一度作業中ファイルは退避先に作る
+		.save(pathWk));}	// 一度作業中ファイルは退避先に作る
+		catch (e) {
+			const msg = e instanceof Error ?e.message :String(e);
+			// 出力が無いままにしないよう、元素材を戻す。退避側の走査では pathInp が出力名
+			const pathBack = dir +'/'+ name + ext;
+			try {await move(pathBase, pathBack, {overwrite: true})}
+			catch {throw new Error(l10n.t('Audio conversion failed. The original material is at {0}: {1}', pathBase, msg), {cause: e})}
+
+			this.#mFailed.set(normFp(pathBack), this.#sig(pathBack));
+			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+			delete this.#oBJ.hSize[name];
+			this.#aRestored.push(basename(pathBack));
+			throw new Error(msg, {cause: e});
+		}
 	}
+		#aRestored	: string[]	= [];
+		// 戻した素材は監視が拾うので、中身が変わるまでは変換しない（繰り返しを防ぐ）
+		readonly	#mFailed	= new Map<string, string>;
+		#sig(path: string) {
+			const {mtimeMs, size} = statSync(path);
+			return `${String(mtimeMs)}:${String(size)}`;
+		}
 
 
 	//MARK: リソース削除

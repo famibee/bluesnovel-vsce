@@ -8,13 +8,13 @@
 import type {T_E2V_NOTICE_COMPONENT, T_BJ_OPTPIC} from '../types';
 import {creBJ_OPTPIC} from '../types';
 import type {FULL_PATH} from '../CmnLib';
-import {chkUpdate, foldProc, getFn, replaceFile} from '../CmnLib';
+import {chkUpdate, foldProc, getFn, normFp, replaceFile} from '../CmnLib';
 import {FLD_PRJ_BASE} from '../PrjCmn';
 import type {PrjCmn} from '../PrjCmn';
 
 import {resolve, parse} from 'node:path';
 import {l10n, window, ProgressLocation, type Progress, type CancellationToken} from 'vscode';
-import {existsSync} from 'node:fs';
+import {existsSync, statSync} from 'node:fs';
 import {mkdirsSync, move, readJson, readJsonSync, remove, writeJson} from 'fs-extra/esm';
 import {ActivityBar} from '../ActivityBar';
 
@@ -148,6 +148,7 @@ export class BatOptPic {
 		const aP: (()=> Promise<void>)[] = [];
 		switch (modeInp) {
 			case 'enable':		// 変換有効化
+				this.#mFailed.clear();	// 操作し直した時は、もう一度試す
 				mkdirsSync(this.pc.PATH_PRJ_BASE);
 				foldProc(this.pc.PATH_PRJ, ()=> { /* empty */ }, dir=> {
 					const wdBase = rsv(this.pc.PATH_PRJ_BASE, dir);
@@ -245,6 +246,8 @@ export class BatOptPic {
 					foldProc(rsv(this.pc.PATH_PRJ, dir), (url, nm)=> {
 						// 退避素材フォルダに元素材を移動
 						if (REG_EXT_ORG.test(nm)) {
+							if (this.#mFailed.get(normFp(url)) === this.#sig(url)) return;
+
 							// ログにあるならいったん合計値から過去サイズを差し引く（log_enter() とセット）
 							const {name} = parse(nm);
 							const size = this.oBJ.hSize[name];
@@ -354,8 +357,10 @@ export class BatOptPic {
 			oBJ.hSize = Object.fromEntries(a);
 		});
 
+		let code: number | undefined;
 		if (this.oBJ.aOrder.length > 0) await this.pc.exeBatch(
 			'cnv_mat_pic', '', exit_code=> {
+			code = exit_code;
 			if (exit_code) return;
 
 			this.oBJ = <T_BJ_OPTPIC>readJsonSync(this.#PATH_BJ, {encoding: 'utf8'});
@@ -368,6 +373,7 @@ export class BatOptPic {
 				void this.pc.updPathJson();	break;
 			}
 		});
+		if (code !== undefined) await this.#restoreFailed(code);
 
 		prg.report({message: l10n.t('Done')});
 	}
@@ -378,8 +384,55 @@ export class BatOptPic {
 		this.oBJ.aOrder.push({
 			pathPrj	: this.pc.fp2pp(pathPrj),
 			pathBase: this.pc.src2pp(pathBase),
+			moved	: do_move,
 		})
 	}
+
+	//MARK: 変換に失敗した元画像を戻す
+	async #restoreFailed(exit_code: number) {
+		const {aOrder, aFail = [], order: {FLD_PRJ_BASE: fld}} = this.oBJ;
+		const full = ({pathPrj, pathBase}: {pathPrj: string; pathBase: string})=> ({
+			prj		: rsv(this.pc.PATH_WS, 'doc/prj', pathPrj),
+			base	: rsv(this.pc.PATH_WS, fld + pathBase),
+		});
+		// スクリプトごと失敗した時は、出力が無いか古いものを失敗とする
+		const aNG = exit_code === 0
+			? aOrder.filter(v=> aFail.some(f=> f.pathPrj === v.pathPrj))
+			: aOrder.filter(v=> {
+				const {prj, base} = full(v);
+				return chkUpdate(base, <FULL_PATH>prj.replace(REG_EXT_ORG, '.webp'));
+			});
+		if (aNG.length === 0) return;
+
+		let cnt = 0;
+		for (const v of aNG) {
+			if (! v.moved) continue;	// 元から退避先にある（再変換など）
+
+			const {prj, base} = full(v);
+			try {
+				await move(base, prj, {overwrite: true});
+				this.#mFailed.set(normFp(prj), this.#sig(prj));
+				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+				delete this.oBJ.hSize[getFn(prj)];
+				++cnt;
+			}
+			catch (e) {console.error('fn:BatOptPic.ts restore %o', e)}
+		}
+
+		const why = `${aNG.map(v=> v.pathPrj).join(', ')} ${aFail[0]?.err ?? ''}`;
+		void window.showErrorMessage(cnt > 0
+			? l10n.t('Could not convert {0} image(s). The original images have been put back. {1}', String(cnt), why)
+			: l10n.t('{0} item(s) failed to process. {1}', String(aNG.length), why));
+
+		await this.chgBJ();
+		void this.pc.updPathJson();
+	}
+		// 戻した画像は監視が拾うので、中身が変わるまでは変換しない（繰り返しを防ぐ）
+		readonly	#mFailed	= new Map<string, string>;
+		#sig(path: string) {
+			const {mtimeMs, size} = statSync(path);
+			return `${String(mtimeMs)}:${String(size)}`;
+		}
 
 
 	//MARK: ログ準備

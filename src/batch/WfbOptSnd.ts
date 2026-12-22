@@ -59,9 +59,9 @@ export class WfbOptSnd extends WatchFile {
 		if (isBase || existsSync(path)) await this.#bat.go(isBase ?'base_scan' :'prj_scan');
 
 		// 最適化ファイルを暗号化
-		await this.pc.encIfNeeded(
-			Uri.file(this.#prjBase2Prj(path))	// isBase 両対応
-		);
+		// 置かれた素材が残っているのは、変換できなかった時。それを暗号化する
+		const pathEncOpt = ! isBase && existsSync(path) ?path :this.#prjBase2Prj(path);	// isBase 両対応
+		await this.pc.encIfNeeded(Uri.file(pathEncOpt));
 	}
 		#prjBase2Prj(path: string) {
 			const pathRet = path

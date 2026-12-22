@@ -42,10 +42,12 @@ readJson(fnBJ, {encoding: 'utf8'})
 	}
 
 	const {quality, FLD_PRJ_BASE} = oBJ.order;
-	const aRes = await Promise.allSettled(oBJ.aOrder.map(async ({
+	const aFail: NonNullable<T_BJ_OPTPIC['aFail']> = [];
+	await Promise.allSettled(oBJ.aOrder.map(async ({
 		pathPrj,
 		pathBase,
-	})=> {
+		moved,
+	})=> {try {
 		const src = PATH_PRJ +'/doc/prj/'+ pathPrj;
 		const dest = PATH_PRJ +'/'+ FLD_PRJ_BASE + pathBase;
 
@@ -53,7 +55,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 		const {dir, name} = parse(src);
 		const {dir: dirBase, ext} = parse(dest);
 		const pathWk = dirBase +'/'+ name +'.webp';
-		const fi = oBJ.hSize[name] ??= {fld_nm: basename(dir) +'/'+ name, baseSize: 0, webpSize: 0, ext: ''};
+		const fi = oBJ.hSize[name] ?? {fld_nm: basename(dir) +'/'+ name, baseSize: 0, webpSize: 0, ext: ''};
 
 		const info = await sharp(dest)
 		//.grayscale()	// TEST
@@ -67,8 +69,15 @@ readJson(fnBJ, {encoding: 'utf8'})
 		oBJ.sum.webpSize += webpSize;
 
 		await move(pathWk, dir +'/'+ name +'.webp', {overwrite: true});
-	}));
-	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
+	}
+	catch (e) {
+		console.error(e);
+		aFail.push({pathPrj, err: String(e)});
+		// 元画像は呼び出し側が戻すので、一覧には残さない
+		// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+		if (moved) delete oBJ.hSize[parse(pathPrj).name];
+	}}));
+	oBJ.aFail = aFail;
 
 	// 合計は一覧から出し直す（失敗した素材があっても、ずれが残らない）
 	const aSize = Object.values(oBJ.hSize);

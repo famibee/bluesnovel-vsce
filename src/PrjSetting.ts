@@ -17,6 +17,7 @@ import type {T_LocalSNVer, T_reqPrj2LSP} from './Project';
 import type {PrjCmn} from './PrjCmn';
 import type {WfbOptPic} from './batch/WfbOptPic';
 import type {WfbOptSnd} from './batch/WfbOptSnd';
+import {BatOptSnd} from './batch/BatOptSnd';
 import type {WfbOptFont} from './batch/WfbOptFont';
 import {WPFolder} from './WPFolder';
 import {WfbSettingSn} from './batch/WfbSettingSn';
@@ -474,6 +475,8 @@ export class PrjSetting implements Disposable {
 			break;
 
 		case 'cnv.mat.snd':
+			if (chkBoolean(val) && ! await BatOptSnd.chkFfmpeg(true)) return false;
+
 			if (await window.showInformationMessage(l10n.t('Toggle audio file optimization (on / off)?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) return false;
 
 			if (chkBoolean(val)) await this.optSnd.enable();

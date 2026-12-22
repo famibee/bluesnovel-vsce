@@ -252,7 +252,9 @@ export type T_BJ_OPTPIC = {
 	aOrder: {
 		pathPrj	: PROJECT_PATH;
 		pathBase: WORKSPACE_PATH;
+		moved?	: boolean;	// 今回の処理で退避へ移した。失敗したら戻す
 	}[];
+	aFail?: {pathPrj: PROJECT_PATH; err: string}[];	// 変換できなかった画像
 
 	sum: {
 		baseSize		: number;
