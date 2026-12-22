@@ -5,7 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
-import {is_win, normFp, type FULL_PATH} from './CmnLib';
+import {is_win, normFp, type FULL_PATH, SET_CMD_NO_NPM} from './CmnLib';
 import {ActivityBar, oIcon} from './ActivityBar';
 
 import {readJsonSync} from 'fs-extra';
@@ -232,7 +232,7 @@ export class PrjTreeItem extends TreeItem {
 
 		// ベース更新で Electron が変わるので、描くたびに読む
 		const na = chkIa32 === true && verElectron(this.pathWs) >= VER_ELECTRON_NO_IA32;
-		if (! na && ! ActivityBar.isNoNpm) return this;
+		if (! na && (! ActivityBar.isNoNpm || SET_CMD_NO_NPM.has(cmd))) return this;
 
 		const why = na
 			? l10n.t('Cannot be built with this project\'s Electron (v44 or later)')

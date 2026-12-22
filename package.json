@@ -549,12 +549,12 @@
 				{
 					"group": "inline",
 					"command": "skynovel.devPrjSet",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devPrjSet' && !skynovel.noNpm"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devPrjSet'"
 				},
 				{
 					"group": "inline",
 					"command": "skynovel.devCrypto",
-					"when": "view == skynovel-ws && viewItem == 'skynovel.devCrypto' && !skynovel.noNpm"
+					"when": "view == skynovel-ws && viewItem == 'skynovel.devCrypto'"
 				},
 				{
 					"group": "inline",
@@ -634,7 +634,7 @@
 				{
 					"group": "inline",
 					"command": "skynovel.devNoNpm",
-					"when": "view == skynovel-ws && viewItem =~ /^skynovel\\.dev(?!\\w*(?:Stop|Na|_off)$)\\w+$/ && skynovel.noNpm"
+					"when": "view == skynovel-ws && viewItem =~ /^skynovel\\.dev(?!(?:PrjSet|Crypto)$)(?!\\w*(?:Stop|Na|_off)$)\\w+$/ && skynovel.noNpm"
 				},
 				{
 					"group": "inline",
@@ -918,7 +918,7 @@
 		"esbuild": "^0.28.2",
 		"eslint": "^10.17.0",
 		"eslint-plugin-import": "^2.32.0",
-		"eslint-plugin-jest": "^29.18.2",
+		"eslint-plugin-jest": "^29.18.3",
 		"eslint-plugin-redos": "4.6.2",
 		"fontverter": "^2.1.0",
 		"globals": "^17.15.1",

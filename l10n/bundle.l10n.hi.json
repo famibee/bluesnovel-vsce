@@ -1,6 +1,7 @@
 {
 	"Extension": "एक्सटेंशन",
 	"Template": "टेम्पलेट",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "इमेज बदलने के लिए Node.js / npm ज़रूरी है। इमेज जैसी हैं वैसी ही रहेंगी। \"विकास परिवेश\" अनुभाग देखें।",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "Node.js / npm की जाँच हो रही है या वह उपलब्ध नहीं है। चलाने और बिल्ड करने के लिए यह ज़रूरी है। “विकास परिवेश” खंड देखें।",
 	"-- Checking…": "-- जाँच हो रही है…",
 	"-- Not found (npm will be used)": "-- नहीं मिला (npm का उपयोग किया जाएगा)",

@@ -1,6 +1,7 @@
 {
 	"Extension": "الإضافة",
 	"Template": "القالب",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "\u2067يلزم Node.js / npm لتحويل الصور. تبقى الصور كما هي. راجع قسم بيئة التطوير.\u2069",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "يجري التحقق من Node.js / npm أو أنه غير متاح. وهو يلزم للتشغيل والبناء. راجع قسم بيئة التطوير.",
 	"-- Checking…": "-- جارٍ الفحص…",
 	"-- Not found (npm will be used)": "-- غير موجود (سيتم استخدام npm)",

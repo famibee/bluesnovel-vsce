@@ -16,6 +16,7 @@ import {resolve, parse} from 'node:path';
 import {l10n, window, ProgressLocation, type Progress, type CancellationToken} from 'vscode';
 import {existsSync} from 'node:fs';
 import {mkdirsSync, move, readJson, readJsonSync, remove, writeJson} from 'fs-extra/esm';
+import {ActivityBar} from '../ActivityBar';
 
 // ⚠️ resolve() は OS ネイティブの区切り文字を使うため、Windows では戻り値に
 // '\' が混ざる。foldProc/treeProc の正規化と食い違うが、このファイルは
@@ -71,6 +72,9 @@ export class BatOptPic {
 	//MARK: バッチ処理
 	async go(modeInp: T_modeInp, target?: string) {
 		await this.#ready;
+		// 無効化（元画像を戻すだけ）以外は node で変換する
+		if (modeInp !== 'disable' && ! await ActivityBar.chkNpmForBatch()) return;
+
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_PIC, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
 

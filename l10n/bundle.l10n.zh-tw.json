@@ -1,6 +1,7 @@
 {
 	"Extension": "擴充功能本體",
 	"Template": "範本",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "轉換圖片需要 Node.js / npm。圖片保持原樣。請查看「開發環境」。",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "正在檢查 Node.js / npm，或無法使用。執行和建置時需要它。請查看「開發環境」欄。",
 	"-- Checking…": "-- 檢查中…",
 	"-- Not found (npm will be used)": "-- 找不到（將使用 npm）",

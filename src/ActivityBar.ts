@@ -211,6 +211,22 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	/** node / npm が使えないと分かっている（再確認中は直前の結果のまま） */
 	static get isNoNpm() {return this.#noNpm}
 	static #noNpm = false;
+	/**
+	 * 変換スクリプト（`node` で実行）の前に呼ぶ。確認中なら結果を待つ。
+	 * 使えなければ知らせて false。素材を退避してから失敗しないよう、始める前に調べる
+	 */
+	static async chkNpmForBatch(byUser = false): Promise<boolean> {
+		await this.#pNpmJudge;
+		if (this.getReady('NPM')) {this.#toldNoNpm = false; return true}
+
+		// ファイルを置くたびに呼ばれるので、自動の時は一度だけ。操作した時は毎回
+		if (byUser || ! this.#toldNoNpm) {
+			this.#toldNoNpm = true;
+			void window.showWarningMessage(l10n.t('Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.'));
+		}
+		return false;
+	}
+	static #toldNoNpm = false;
 	/** npm が使える状態になったら解決する。bun の有無の判定も済ませる */
 	static async whenNpmOk() {
 		do {
@@ -227,9 +243,9 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	#genChkEnv		= 0;
 	// node / npm の判定が出るまで待つための Promise。追い越された確認は解決せず、
 	// 最新の確認が解決する
-	#npmJudged		= true;
-	#pNpmJudge		= Promise.resolve();
-	#reNpmJudge		: ()=> void = ()=> { /* empty */ };
+	static #npmJudged	= false;
+	static #reNpmJudge	: ()=> void = ()=> { /* empty */ };
+	static #pNpmJudge	= new Promise<void>(re=> {this.#reNpmJudge = re});
 
 	//MARK: 環境確認
 	// ここでは「検出」のみ行う。ユーザー環境へのインストールはしない
@@ -238,9 +254,9 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	async #chkEnv(again = false): Promise<boolean | undefined> {
 		const gen = ++this.#genChkEnv;
 		const isOld = ()=> gen !== this.#genChkEnv;
-		if (this.#npmJudged) {
-			this.#npmJudged = false;
-			this.#pNpmJudge = new Promise<void>(re=> {this.#reNpmJudge = re});
+		if (ActivityBar.#npmJudged) {
+			ActivityBar.#npmJudged = false;
+			ActivityBar.#pNpmJudge = new Promise<void>(re=> {ActivityBar.#reNpmJudge = re});
 		}
 		const tiNode = ActivityBar.#hEnv.NODE.ti;
 		const tiNpm = ActivityBar.#hEnv.NPM.ti;
@@ -309,8 +325,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				void commands.executeCommand('setContext', 'skynovel.noNpm', ActivityBar.#noNpm);
 				this.#workSps.redraw();
 				if (! ActivityBar.#noNpm) for (const re of ActivityBar.#aReNpmOk.splice(0)) re();
-				this.#npmJudged = true;
-				this.#reNpmJudge();
+				ActivityBar.#npmJudged = true;
+				ActivityBar.#reNpmJudge();
 				re();
 			}))),
 			// bun の有無は WorkSpaces.start() も待つので、結果を共有して二重に
@@ -546,7 +562,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		]);
 
 		// node / npm が使えない時は【ベース更新】が押せないので、案内しない
-		await this.#pNpmJudge;
+		await ActivityBar.#pNpmJudge;
 		if (ActivityBar.#noNpm) return;
 
 		for (const o of aLocalSNVer) {

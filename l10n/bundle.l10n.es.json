@@ -1,6 +1,7 @@
 {
 	"Extension": "Extensión",
 	"Template": "Plantilla",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "Se necesita Node.js / npm para convertir imágenes. Las imágenes se dejan como están. Consulta la sección Entorno de desarrollo.",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "Se está comprobando Node.js / npm o no está disponible. Es necesario para ejecutar y compilar. Consulte la sección «Entorno de desarrollo».",
 	"-- Checking…": "-- Comprobando…",
 	"-- Not found (npm will be used)": "-- No encontrado (se usará npm)",

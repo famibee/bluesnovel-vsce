@@ -18,6 +18,7 @@ import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {remove, outputFile, ensureFile, writeJson} from 'fs-extra/esm';
+import {ActivityBar} from '../ActivityBar';
 
 
 export class BatPsdFace {
@@ -33,6 +34,9 @@ export class BatPsdFace {
 	#last	: Promise<void>	= Promise.resolve();
 	go(src: string): Promise<void> {
 		const p = this.#last.then(async ()=> {
+			// 画像の書き出しは node で行う。face.sn だけができないよう、先に調べる
+			if (! await ActivityBar.chkNpmForBatch()) return;
+
 			const pathTmp = mkdtempSync(join(tmpdir(), 'SKYNovel_PsdFace-'));
 			try {await this.#go(src, pathTmp)}
 			finally {await remove(pathTmp)}

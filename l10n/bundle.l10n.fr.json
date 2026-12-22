@@ -1,6 +1,7 @@
 {
 	"Extension": "Extension",
 	"Template": "Modèle",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "Node.js / npm est nécessaire pour convertir les images. Les images restent telles quelles. Consultez la section Environnement de développement.",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "Node.js / npm est en cours de vérification ou indisponible. Il est nécessaire pour lancer et compiler. Voir la section « Environnement de développement ».",
 	"-- Checking…": "-- Vérification…",
 	"-- Not found (npm will be used)": "-- Introuvable (npm sera utilisé)",

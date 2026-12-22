@@ -236,7 +236,6 @@ export class PrjSetting implements Disposable {
 	#wp	: WebviewPanel | undefined = undefined;
 	#pathIcon	: string;
 	open() {
-		if (! ActivityBar.getReady('NPM')) return;
 		const column = window.activeTextEditor?.viewColumn;
 		if (this.#wp) {
 			this.#wp.reveal(column);
@@ -466,6 +465,8 @@ export class PrjSetting implements Disposable {
 			break;
 
 		case 'cnv.mat.pic':
+			if (chkBoolean(val) && ! await ActivityBar.chkNpmForBatch(true)) return false;
+
 			if (await window.showInformationMessage(l10n.t('Toggle image file optimization (on / off)?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) return false;
 
 			if (chkBoolean(val)) await this.optPic.enable();

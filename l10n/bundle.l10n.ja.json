@@ -1,6 +1,7 @@
 {
 	"Extension": "拡張機能本体",
 	"Template": "テンプレ",
+	"Node.js / npm is needed to convert images. The images are left as they are. See the Development Environment section.": "画像の変換には Node.js / npm が必要です。画像はそのまま残します。「開発環境」を確認してください。",
 	"Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.": "Node.js / npm を確認中か、使えません。実行とビルドに必要です。【開発環境】欄を確認して下さい",
 	"-- Checking…": "-- 確認中…",
 	"-- Not found (npm will be used)": "-- 見つかりません（npm を使います）",

@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
-import {treeProc, foldProc, realFp, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj} from './CmnLib';
+import {treeProc, foldProc, realFp, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj, SET_CMD_NO_NPM} from './CmnLib';
 import {REG_SYS_FN, addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
 import {PrjSetting} from './PrjSetting';
 import {Encryptor, ab2hexStr, encStrBase64} from './Encryptor';
@@ -862,8 +862,9 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 		['TaskAppDbgStop',	Project.#aNOP],
 	]);
 	async #onBtn(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG) {
-		// 停止は npm を使わないので、環境確認の結果に関わらず受け付ける
-		if (! btn_nm.endsWith('Stop') && ! ActivityBar.chkNpm()) return;
+		// 停止・設定画面・暗号化は npm を使わないので、環境確認の結果に関わらず受け付ける
+		if (! btn_nm.endsWith('Stop') && ! SET_CMD_NO_NPM.has(btn_nm)
+		&& ! ActivityBar.chkNpm()) return;
 
 		// 値を壊してボタン消去など
 		const aBtnEnable = this.#hPush2BtnEnable.get(btn_nm) ?? Project.#aALL_OFF;

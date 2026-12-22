@@ -16,6 +16,7 @@ import {BatPsdFace} from './BatPsdFace';
 import {l10n, Uri, window, workspace} from 'vscode';
 import {existsSync} from 'node:fs';
 import {mkdirs, readJsonSync, remove, writeJson} from 'fs-extra/esm';
+import {ActivityBar} from '../ActivityBar';
 
 
 const ptnSrcBaseInPrj	= 'doc/prj/*/*.{jpg,jpeg,png}';
@@ -80,7 +81,8 @@ export class WfbOptPic extends WatchFile {
 		if (isBase || existsSync(path)) await this.#bat.go(isBase ?'base_scan' :'prj_scan');
 
 		// 最適化ファイルを暗号化
-		const pathEncOpt = this.#prjBase2Prj(path);	// isBase 両対応
+		// 置かれた画像が残っているのは、Node.js が無くて変換しなかった時。それを暗号化する
+		const pathEncOpt = ! isBase && existsSync(path) ?path :this.#prjBase2Prj(path);
 		await this.pc.encIfNeeded(Uri.file(pathEncOpt));
 	}
 		#prjBase2Prj(path: string) {
@@ -167,6 +169,8 @@ export class WfbOptPic extends WatchFile {
 	//MARK: アイコン加工
 	async cnvIconShape({title, openlabel, path}: T_V2E_selectFile, pathIcon: string) {
 		//if (id !== 'icon') return;
+		if (! await ActivityBar.chkNpmForBatch(true)) return;
+
 		const fileUri = await window.showOpenDialog({
 			title	: l10n.t('Please select {0}', title),
 			openLabel		: openlabel || l10n.t('Select file'),

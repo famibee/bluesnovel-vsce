@@ -414,3 +414,6 @@ export type IDecryptInfo = {
  * 拡張機能内の新旧の判定は、必ずこれを使う
  */
 export function isNewTmp(pathWs: string) {return existsSync(`${pathWs}/src/plugin/`)}
+
+/** Node.js / npm が無くても使える、作業フォルダの操作（PrjTreeItem の cmd） */
+export const SET_CMD_NO_NPM: ReadonlySet<string> = new Set(['PrjSet', 'Crypto']);
