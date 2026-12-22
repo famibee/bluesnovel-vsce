@@ -471,8 +471,13 @@ type T_DIAG_KEY = keyof typeof H_DIAG_MES;
  * 保証できなかった（CodeQL js/incomplete-sanitization 対応でここへ集約した）
  */
 function fmtDiagMes(tmpl: string, ...vals: string[]): string {
+	// 右から左の文（RLI で始まる訳）では、値を FSI〜PDI で囲む。`*label` の `*` が後ろへ回るため
+	const rtl = tmpl.startsWith('\u2067');
 	let i = 0;
-	return tmpl.replace(/\$/g, ()=> vals[i++] ?? '$');
+	return tmpl.replace(/\$/g, ()=> {
+		const v = vals[i++] ?? '$';
+		return rtl ?`\u2068${v}\u2069` :v;
+	});
 }
 
 /**

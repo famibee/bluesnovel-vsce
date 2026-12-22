@@ -23,6 +23,9 @@ const ptnSrcBaseInPrj	= 'doc/prj/*/*.{jpg,jpeg,png}';
 const ptnSrcOptInPrj	= 'doc/prj/*/*.webp';
 
 
+// 変換できず、設定だけが変わった時の目印（workspaceState）
+const KEY_PENDING = 'pending.reconv.pic';
+
 export class WfbOptPic extends WatchFile {
 	#bat		: BatOptPic;
 	#batPsdFace	: BatPsdFace;
@@ -67,6 +70,22 @@ export class WfbOptPic extends WatchFile {
 				true,
 			),
 		]);
+
+		// 前回 Node.js が無くて変換し直せなかった分
+		if (this.pc.ctx.workspaceState.get(KEY_PENDING) && await ActivityBar.chkNpmForBatch()) await this.#reconvAll();
+	}
+	async #reconvAll() {
+		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
+
+		// Node.js が無ければ設定だけが変わる。次に開いた時に変換し直せるよう覚えておく
+		const ok = await ActivityBar.chkNpmForBatch(true);
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, ! ok);
+		if (! ok) return;
+
+		await this.pc.muteWatch(async ()=> {
+			await this.#bat.go('reconv');
+			await this.#encAll(ptnSrcOptInPrj);
+		});
 	}
 
 	//MARK: #on追加・更新
@@ -242,12 +261,8 @@ export class WfbOptPic extends WatchFile {
 		// 変化のたびに動作するので 'update.oWss' と統合してはいけない
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
-		await this.pc.muteWatch(async ()=> {
-			await this.pc.wss.update('cnv.mat.webp_quality', this.pc.ps.oWss['cnv.mat.webp_quality'] = e.webp_q);
-
-			await this.#bat.go('reconv');
-			await this.#encAll(ptnSrcOptInPrj);
-		});
+		await this.pc.wss.update('cnv.mat.webp_quality', this.pc.ps.oWss['cnv.mat.webp_quality'] = e.webp_q);
+		await this.#reconvAll();
 	}
 
 	//MARK: ファイル個別変換画質変更
@@ -261,6 +276,12 @@ export class WfbOptPic extends WatchFile {
 			if (o.no_def) fi.webp_q = o.webp_q;
 			else delete fi.webp_q;
 			await this.#bat.chgBJ();
+
+			// 変換できない時は、次に開いた時の再変換（全件）に任せる
+			if (! await ActivityBar.chkNpmForBatch(true)) {
+				await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
+				return;
+			}
 
 			// 素材の日付は変わらないので、走査ではなく指定して再変換する
 			await this.#bat.go('reconv', o.nm);

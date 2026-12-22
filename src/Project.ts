@@ -950,12 +950,18 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 					if (ans !== l10n.t('Yes')) {done(0); return}
 
 					await this.#termDbgSS();
-					await this.#tglCryptoMode();
+					try {await this.#tglCryptoMode()}
+					catch (e) {
+						// 途中で失敗したら元の状態へ戻す。設定や素材が半分だけ切り替わったままにしない
+						await this.#tglCryptoMode().catch((e2: unknown)=> {console.error('fn:Project.ts onBtn_sub Crypto restore %o', e2)});
+						throw e;
+					}
 					await this.#onBtn_sub(ti, 'Crypto_waited', cfg, done);
 				} catch (e) {
 					const mes = 'fn:Project.ts onBtn_sub Crypto ';
 					console.error(`${mes}e:%o`, e);
 					window.showErrorMessage(l10n.t('An error occurred during encryption'), {detail: mes+ String(e), modal: true});
+					this.#dspCryptoMode();	// 途中で失敗しても、表示は実際の状態に合わせる
 
 					done(0);
 				}
@@ -1407,10 +1413,9 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 				/publicDir: 'doc'/,
 				`publicDir: '${FLD_CRYPT_DOC}'`,
 			);
-			await copy(
-				this.#pc.PATH_WS +'/doc/icon.png',
-				this.#pc.PATH_WS +`/${FLD_CRYPT_DOC}/icon.png`
-			);
+			// アイコンは任意。無いプロジェクトで、切り替えを途中で止めない
+			const fnIcon = this.#pc.PATH_WS +'/doc/icon.png';
+			if (existsSync(fnIcon)) await copy(fnIcon, this.#pc.PATH_WS +`/${FLD_CRYPT_DOC}/icon.png`);
 		}
 		else {
 			replaceFile(

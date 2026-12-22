@@ -10,7 +10,7 @@ import {type T_H_FONTJSON, type T_H_BJ_subset_font, type T_E2V_CNVFONT, type T_E
 import type {FULL_PATH} from '../CmnLib';
 import {foldProc, getFn, is_win, normFp} from '../CmnLib';
 import type {PrjCmn} from '../PrjCmn';
-import {SubsetWorker} from './SubsetWorker';
+import {maskPaths, SubsetWorker} from './SubsetWorker';
 import {WatchFile} from './WatchFile';
 
 import {basename, extname, join} from 'node:path';
@@ -58,9 +58,7 @@ export class WfbOptFont extends WatchFile {
 			this.#A_REP_FP2MASKP.push(p=> p.replace(o.fp, o.mask_path));
 		}
 
-		this.#maskAll = mes=> aMat.reduce(
-			(m, o)=> m.replaceAll(o.fp, o.mask_path), mes,
-		);
+		this.#maskAll = mes=> maskPaths(mes, aMat, is_win);
 
 		// 匿名フォントディレクトリ名（前端）とその説明
 		const H_HEAD2MES: {[head: string]: string} = {

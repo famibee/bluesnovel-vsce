@@ -18,6 +18,9 @@ import {existsSync, remove} from 'fs-extra';
 const ptnSrcBaseInPrj	= 'doc/prj/*/*.{mp3,wav}';
 
 
+// 変換できず、設定だけが変わった時の目印（workspaceState）
+const KEY_PENDING = 'pending.reconv.snd';
+
 export class WfbOptSnd extends WatchFile {
 	#bat: BatOptSnd;
 
@@ -45,6 +48,9 @@ export class WfbOptSnd extends WatchFile {
 				true,
 			),
 		]);
+
+		// 前回 ffmpeg が無くて変換し直せなかった分
+		if (this.pc.ctx.workspaceState.get(KEY_PENDING) && await BatOptSnd.chkFfmpeg()) await this.reconv();
 	}
 
 	//MARK: #on追加・更新
@@ -142,6 +148,11 @@ export class WfbOptSnd extends WatchFile {
 	//MARK: 再変換
 	async reconv() {
 		if (! this.pc.ps.oWss[PROC_ID_SND]) return;
+
+		// ffmpeg が無ければ設定だけが変わる。次に開いた時に変換し直せるよう覚えておく
+		const ok = await BatOptSnd.chkFfmpeg(true);
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, ! ok);
+		if (! ok) return;
 
 		await this.pc.muteWatch(async ()=> {
 			// 現状、UI的に「常にエンコーダー変更」なので、旧全生成物削除→全変換

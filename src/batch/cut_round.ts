@@ -85,6 +85,10 @@ readJson(fnBJ, {encoding: 'utf8'})
 	const bIconPng = await readFile(fnIcon);
 	await mkdirs(PATH_WORKSPACE +'build/icon/');
 
+	const fldIcon = order.is_new_tmp ?'' :'app/';
+	// 暗号化 ON の配布物は doc_crypto から作るので、そちらにも置く
+	const aDirDoc = existsSync(PATH_WORKSPACE +'doc_crypto/prj/') ?['doc/', 'doc_crypto/'] :['doc/'];
+
 	const aRes = await Promise.allSettled([
 		(async ()=> {
 			const fn = PATH_WORKSPACE +'build/icon/icon.icns';
@@ -97,7 +101,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 			if (b) await writeFile(fn, b);
 		})(),
 		// 「このアプリについて」用
-		copy(fnIcon, PATH_WORKSPACE +`doc/${ order.is_new_tmp ?'' :'app/' }icon.png`),
+		...aDirDoc.map(d=> copy(fnIcon, PATH_WORKSPACE + d + fldIcon +'icon.png')),
 	]);
 	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
 

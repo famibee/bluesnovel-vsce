@@ -71,7 +71,7 @@ export class BatOptSnd {
 	async go(modeInp: T_modeInp) {
 		await this.#ready;
 		// 無効化（元素材を戻すだけ）以外は ffmpeg で変換する
-		if (modeInp !== 'disable' && ! await BatOptSnd.chkFfmpeg()) return;
+		if (modeInp !== 'disable' && ! await BatOptSnd.chkFfmpeg(modeInp === 'reconv')) return;	// 再変換は操作なので毎回知らせる
 
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_SND, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする

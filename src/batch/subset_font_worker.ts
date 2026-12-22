@@ -18,12 +18,14 @@
 //     落ちる。fontTools 4.69 は残し、4.53 は落とすなど、pyftsubset も版で違った
 
 import {parentPort} from 'node:worker_threads';
-import {readFile, writeFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import subsetFont from 'subset-font';
 import {cmapSet} from './cmap_set';
 
 export type T_SUBSET_REQ = {id: number, inp: string, out: string, txt: string};
-export type T_SUBSET_RES = {id: number, err: string, aMiss: number[], warn: string};
+// data は変換結果。書き込みは呼び出し側がする（書き込み中に worker を止めると、
+// 0 バイトのファイルが残り、Windows では終了まで開けなくなる）
+export type T_SUBSET_RES = {id: number, err: string, aMiss: number[], warn: string, data?: Uint8Array};
 
 const aNameId = [...Array(26).keys()];
 
@@ -35,10 +37,10 @@ port.on('message', (rq: T_SUBSET_REQ)=> {void (async ()=> {
 		const buf = await readFile(rq.inp);
 		// 制御文字（改行・タブなど）と BOM は字形が要らず、欠落文字の警告にも出したくない
 		const aCp = [...new Set(rq.txt)].filter(c=> ! /[\p{Cc}\uFEFF]/u.test(c));
-		await writeFile(rq.out, await subsetFont(buf, aCp.join(''), {
+		res.data = await subsetFont(buf, aCp.join(''), {
 			targetFormat	: 'woff2',
 			preserveNameIds	: aNameId,
-		}));
+		});
 
 		// フォントに無い文字。出力は出来ているので、この検出の失敗は変換の失敗にしない
 		// （cmap を読めない形式でも変換は成功しうる。警告が出せないだけ）

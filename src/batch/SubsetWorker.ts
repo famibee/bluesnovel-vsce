@@ -14,6 +14,7 @@
 // 作り直す。
 
 import {Worker} from 'node:worker_threads';
+import {writeFile} from 'node:fs/promises';
 import {l10n} from 'vscode';
 import type {T_SUBSET_REQ, T_SUBSET_RES} from './subset_font_worker';
 
@@ -21,6 +22,17 @@ export type T_CANCEL_TOKEN = {
 	readonly isCancellationRequested: boolean;
 	onCancellationRequested(listener: ()=> void): {dispose(): void};
 };
+
+/**
+ * 文中の実パスを伏せ字にする。ログや subset_font.json は、ゲーム側でコミットされ得る。
+ * Windows の例外メッセージは `\` 区切りで、ドライブ文字の大小も揃わない
+ */
+export function maskPaths(mes: string, aMat: {mask_path: string, fp: string}[], ignoreCase: boolean): string {
+	return aMat.reduce((m, {mask_path, fp})=> m.replaceAll(
+		new RegExp(fp.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('/', '[\\\\/]'), ignoreCase ?'gi' :'g'),
+		()=> mask_path,
+	), mes);
+}
 
 export class SubsetWorker {
 	#worker		: Worker | null	= null;
@@ -39,8 +51,9 @@ export class SubsetWorker {
 		if (token?.isCancellationRequested) throw new Error(l10n.t('Operation cancelled'));
 
 		let sub: {dispose(): void} | undefined;
+		let res: T_SUBSET_RES;
 		try {
-			return await new Promise<T_SUBSET_RES>((re, rj)=> {
+			res = await new Promise<T_SUBSET_RES>((re, rj)=> {
 				const id = ++this.#seq;
 				this.#hRes.set(id, {re, rj});
 				sub = token?.onCancellationRequested(()=> {
@@ -55,6 +68,11 @@ export class SubsetWorker {
 			});
 		}
 		finally {sub?.dispose()}
+
+		const {data, ...r} = res;
+		if (data) try {await writeFile(rq.out, data)}
+		catch (e) {r.err = e instanceof Error ?e.message :String(e)}
+		return r;
 	}
 
 	/** worker を止める。待っている処理があれば失敗させる */

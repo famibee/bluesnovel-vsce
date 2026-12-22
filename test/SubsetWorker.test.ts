@@ -5,7 +5,7 @@ import {join} from 'node:path';
 
 // SubsetWorker が使う vscode は l10n だけ。拡張機能ホストの外には無いので差し替える
 void mock.module('vscode', ()=> ({l10n: {t: (s: string)=> s}}));
-const {SubsetWorker} = await import('../src/batch/SubsetWorker');
+const {SubsetWorker, maskPaths} = await import('../src/batch/SubsetWorker');
 
 // フォント最適化 worker の呼び出し側のテスト。dist/subset_font_worker.js が要る（bun run build 後）。
 // 実フォントは環境依存なので、無ければ変換の成功系は飛ばす（エラー系・キャンセル系は動く）
@@ -17,6 +17,20 @@ const FP_FONT = [
 ].find(fp=> existsSync(fp) && ! fp.endsWith('.ttc')) ?? '';
 const dir = mkdtempSync(join(tmpdir(), 'subset_'));
 afterAll(()=> rmSync(dir, {recursive: true, force: true}));
+
+describe('maskPaths', ()=> {
+	const aMat = [
+		{mask_path: '::PATH_PRJ_FONTS::', fp: 'c:/Users/a (b)/ws/src/font'},
+		{mask_path: '::PATH_WS::', fp: 'c:/Users/a (b)/ws'},
+	];
+	test('Windows の例外メッセージ（\\ 区切り・ドライブ文字の大小違い）も伏せる', ()=> {
+		expect(maskPaths("EPERM: open 'C:\\Users\\a (b)\\ws\\doc\\x.woff2'", aMat, true))
+		.toBe("EPERM: open '::PATH_WS::\\doc\\x.woff2'");
+	});
+	test('先に並べた、より深いパスを優先する', ()=> {
+		expect(maskPaths('c:/Users/a (b)/ws/src/font/a.ttf', aMat, false)).toBe('::PATH_PRJ_FONTS::/a.ttf');
+	});
+});
 
 describe.skipIf(! existsSync(FP_WORKER))('SubsetWorker', ()=> {
 	test('存在しない入力は err に入り、reject しない', async ()=> {

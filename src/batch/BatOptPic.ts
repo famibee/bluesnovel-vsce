@@ -73,7 +73,7 @@ export class BatOptPic {
 	async go(modeInp: T_modeInp, target?: string) {
 		await this.#ready;
 		// 無効化（元画像を戻すだけ）以外は node で変換する
-		if (modeInp !== 'disable' && ! await ActivityBar.chkNpmForBatch()) return;
+		if (modeInp !== 'disable' && ! await ActivityBar.chkNpmForBatch(modeInp === 'reconv')) return;	// 再変換は操作なので毎回知らせる
 
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_PIC, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
