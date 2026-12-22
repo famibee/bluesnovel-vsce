@@ -301,7 +301,10 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 			// 出力はできているので失敗扱いにせず、警告は後でまとめる
 			const aMiss = sub.aMiss.map(cp=> `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
 			outputFileSync(fnTmp, sub.warn
-				? sub.warn +'\n'
+				? l10n.t('Could not check for missing characters: {0}', {	// worker は英語で返す
+					'Font collections (.ttc) are not supported'	: l10n.t('Font collections (.ttc) are not supported'),
+					'The font has no cmap table'	: l10n.t('The font has no cmap table'),
+				}[sub.warn] ?? sub.warn) +'\n'
 				: aMiss.length === 0
 				? l10n.t('No missing characters (no missing glyphs)\n')
 				: `Missing glyphs for requested Unicodes: [${aMiss.map(c=> `'${c}'`).join(', ')}]\n`, {encoding: 'utf8'});

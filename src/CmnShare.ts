@@ -245,10 +245,10 @@ const css_path = resolve(__dirname, '../../src/main/about-window.css');`,
 	]);
 }
 
-/** 移行後の main.ts に手作業が要る場合の説明。不要なら '' */
-export function chkMainTs(txt: string, isVitePlgElectron: boolean): string {
+/** 移行後の main.ts に手作業が要る場合の種類。不要なら ''（文面は呼び出し側で訳す） */
+export function chkMainTs(txt: string, isVitePlgElectron: boolean): '' | 'update' | 'manual' {
 	if (! isVitePlgElectron) return txt.includes('process.env[\'VITE_DEV_SERVER_URL\']')
-		?'main.ts が新しいビルド構成向けになっています。このままでは開発起動できないので、【ベース更新】を実行して下さい'
+		?'update'
 		:'';
 
 	// コメントは見ない。'app://' などを壊さないよう、文字列は先に拾って残す
@@ -256,6 +256,6 @@ export function chkMainTs(txt: string, isVitePlgElectron: boolean): string {
 	return /^import .+\?url&asset['"]/m.test(code)
 	|| /\b__dirname\b/.test(code) && ! /\b(const|let|var) __dirname\b/.test(code)
 	|| /\brequire(\.resolve)?\(/.test(code) && ! code.includes('createRequire')
-		?'main.ts の一部を自動で書き換えられませんでした。`?url&asset` の import、定義の無い __dirname と require() を手作業で直して下さい'
+		?'manual'
 		:'';
 }

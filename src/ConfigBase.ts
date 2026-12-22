@@ -137,6 +137,10 @@ export type T_HSysBaseArg = {
 }
 
 
+// エラー文の翻訳。既定は英語のまま。拡張機能は Config.ts で l10n.t に差し替える
+let tr = (en: string, ...a: string[])=> en.replaceAll(/\{(\d)\}/g, (_, i: string)=> a[Number(i)] ?? '');
+export function setTr(f: (en: string, ...a: string[])=> string) {tr = f}
+
 export class ConfigBase implements T_Config {
 	oCfg	= creCFG();
 
@@ -192,7 +196,7 @@ export class ConfigBase implements T_Config {
 	readonly	#REG_PATH = /([^/\s]+)\.([^\d]\w+)/;
 		// 4 match 498 step(~1ms)  https://regex101.com/r/tpVgmI/1
 	searchPath(fn: string, extptn: SEARCH_PATH_ARG_EXT = SEARCH_PATH_ARG_EXT.DEFAULT): string {
-		if (! fn) throw '[searchPath] fnが空です';
+		if (! fn) throw tr('[searchPath] fn is empty');
 		if (fn.startsWith('http://')) return fn;
 
 		const a = fn.match(this.#REG_PATH);
@@ -208,13 +212,13 @@ export class ConfigBase implements T_Config {
 			}
 		}
 		const h_exts = this.hPathFn2Exts[fn0];
-		if (! h_exts) throw `サーチパスに存在しないファイル【${fn}】です`;
+		if (! h_exts) throw tr('File [{0}] does not exist in the search path', fn);
 
 		if (! ext) {	// fnに拡張子が含まれていない
 			//	extのどれかでサーチ（ファイル名サーチ→拡張子群にextが含まれるか）
 			const hcnt = int(h_exts[':cnt']);
 			if (extptn === SEARCH_PATH_ARG_EXT.DEFAULT) {
-				if (hcnt > 1) throw `指定ファイル【${fn}】が複数マッチします。サーチ対象拡張子群【${extptn}】で絞り込むか、ファイル名を個別にして下さい。`;
+				if (hcnt > 1) throw tr('The specified file [{0}] matches several files. Narrow it down with the search extensions [{1}], or make the file names distinct.', fn, extptn);
 
 				return fn;
 			}
@@ -224,23 +228,23 @@ export class ConfigBase implements T_Config {
 				let cnt = 0;
 				for (const e2 of Object.keys(h_exts)) {
 					if (! search_exts.includes(`|${e2}|`)) continue;
-					if (++cnt > 1) throw `指定ファイル【${fn}】が複数マッチします。サーチ対象拡張子群【${extptn}】で絞り込むか、ファイル名を個別にして下さい。`;
+					if (++cnt > 1) throw tr('The specified file [{0}] matches several files. Narrow it down with the search extensions [{1}], or make the file names distinct.', fn, extptn);
 				}
 			}
 			for (const [ext, pp] of Object.entries(h_exts)) {
 				if (search_exts.includes(`|${ext}|`)) return <string>pp;
 			}
-			throw `サーチ対象拡張子群【${extptn}】にマッチするファイルがサーチパスに存在しません。探索ファイル名=【${fn}】`;
+			throw tr('No file matching the search extensions [{0}] exists in the search path. File name searched: [{1}]', extptn, fn);
 		}
 
 		// fnに拡張子xが含まれている
 		//	ファイル名サーチ→拡張子群にxが含まれるか
 		if (extptn !== SEARCH_PATH_ARG_EXT.DEFAULT && ! `|${extptn}|`.includes(`|${ext}|`)) {
-			throw `指定ファイルの拡張子【${ext}】は、サーチ対象拡張子群【${extptn}】にマッチしません。探索ファイル名=【${fn}】`;
+			throw tr('The extension [{0}] of the specified file does not match the search extensions [{1}]. File name searched: [{2}]', ext, extptn, fn);
 		}
 
 		const ret = h_exts[ext];
-		if (! ret) throw `サーチパスに存在しない拡張子【${ext}】です。探索ファイル名=【${fn}】、サーチ対象拡張子群【${extptn}】`;
+		if (! ret) throw tr('The extension [{0}] does not exist in the search path. File name searched: [{1}], search extensions: [{2}]', ext, fn, extptn);
 
 		return ret;
 	}

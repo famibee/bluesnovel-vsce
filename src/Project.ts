@@ -1728,7 +1728,10 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 			}
 
 			const mes = chkMainTs(sMain, 'vite-plugin-electron' in devDependencies);
-			if (mes) void window.showWarningMessage(`${basename(this.#pc.PATH_WS)}：${mes}`);
+			if (mes) void window.showWarningMessage(`${basename(this.#pc.PATH_WS)}：${mes === 'update'
+				?l10n.t('main.ts is written for the new build configuration, so development launch fails as it is. Run [Update base]')
+				:l10n.t('Part of main.ts could not be rewritten automatically. Fix the `?url&asset` import, the undefined __dirname and require() by hand')
+			}`);
 
 			// 実パスで参照するファイルは、build.files に無いとパッケージに入らない
 			const ret = addAboutFiles(sPkg, sMain);

@@ -297,3 +297,25 @@ thead {
 	vertical-align	: -.125em;
 	fill			: currentColor;
 }
+
+/* 右から左の言語（ar）。等幅フォントはアラビア文字の字間が空くので、UI のフォントにする */
+html[dir="rtl"] body {
+	font-family: var(--vscode-font-family);
+}
+/* bootstrap のカルーセル矢印は左右の位置が固定なので、入れ替えて向きも反転する */
+html[dir="rtl"] .carousel-control-prev {
+	left: auto;
+	right: 0;
+}
+html[dir="rtl"] .carousel-control-next {
+	right: auto;
+	left: 0;
+}
+html[dir="rtl"] .carousel-control-prev-icon,
+html[dir="rtl"] .carousel-control-next-icon {
+	transform: scaleX(-1);
+}
+/* 古い書き方（ol > li）のインジケーターは、番号が重なって出るので消す */
+.carousel-indicators {
+	list-style: none;
+}

@@ -322,7 +322,7 @@ it('chkMainTs は書き換えが残った main.ts を知らせる', ()=> {
 });
 
 it('chkMainTs は electron-vite なのに移行済みの main.ts を知らせる', ()=> {
-	expect(chkMainTs(migMainTs(OLD_MAIN), false)).toContain('ベース更新');
+	expect(chkMainTs(migMainTs(OLD_MAIN), false)).toBe('update');
 });
 
 it('strPkgJson は元のインデントを保つ', ()=> {

@@ -9,6 +9,8 @@ These sheets list the extension's translations. **They are AI drafts and have no
   Columns: type, key, where it is used, Japanese (original), English (reference), current translation, suggested fix, comment.
 - 直したい行の「修正案」だけを書いてください。`{0}`・`{1}` のような波括弧や、`$` のような記号は、値が入る場所なので、消さずにそのまま残してください。`[Open]` などボタンの名前や、`[…](command:…)` のような記法も、そのままにしてください。
   Fill in "suggested fix" only for rows you want to change. Keep placeholders such as `{0}`, `{1}` and `$` as they are: values are inserted there. Also keep button names such as `[Open]` and notations such as `[…](command:…)`.
+- `ar.csv` の診断の訳は、前後に目に見えない制御文字（U+2067 と U+2069）が入っています。英字が混じっても語順が崩れないようにするためなので、消さないでください。
+  In `ar.csv`, diagnostic messages are wrapped in invisible control characters (U+2067 and U+2069) so that embedded Latin text does not break the word order. Please keep them.
 - 「種別」は 2 種類です。`package.nls` はコマンド名・設定の説明・ビュー名・ウォークスルーなど。`l10n` は実行時のメッセージ・画面・入力中のシナリオに出る診断です（キーは英語の原文）。
   There are two types. `package.nls`: command names, setting descriptions, view names, walkthrough. `l10n`: runtime messages, screens, and diagnostics shown while writing scenarios (the key is the English source text).
 - 「訳なし。英語を表示」の行は、その言語の訳がまだ無く、英語で表示されます。訳があれば、修正案の欄に書いてください。

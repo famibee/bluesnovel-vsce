@@ -479,7 +479,7 @@ it('飛び先の誤り（無いラベル・* の付け忘れ・[event] の無い
 		'2 Label *nai_enter does not exist',
 		'3 Label *nai_leave does not exist',
 		'4 Label noaster must start with *',
-		'5 Attribute fn (スクリプトファイル): nai_file not found',
+		'5 Attribute fn (script file): nai_file not found',
 		'6 Label *nai_event does not exist',
 	], '診断');
 	eq(links, [

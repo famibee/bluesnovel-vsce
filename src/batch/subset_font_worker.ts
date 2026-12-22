@@ -27,7 +27,7 @@ export type T_SUBSET_RES = {id: number, err: string, aMiss: number[], warn: stri
 
 const aNameId = [...Array(26).keys()];
 
-if (! parentPort) throw new Error('worker から起動して下さい');
+if (! parentPort) throw new Error('Run this as a worker');
 const port = parentPort;
 port.on('message', (rq: T_SUBSET_REQ)=> {void (async ()=> {
 	const res: T_SUBSET_RES = {id: rq.id, err: '', aMiss: [], warn: ''};
@@ -47,7 +47,7 @@ port.on('message', (rq: T_SUBSET_REQ)=> {void (async ()=> {
 			res.aMiss = aCp.map(c=> c.codePointAt(0) ?? 0).filter(cp=> ! cm.has(cp));
 		}
 		catch (e) {
-			res.warn = `欠落文字を調べられませんでした：${e instanceof Error ?e.message :String(e)}`;
+			res.warn = e instanceof Error && e.message ?e.message :String(e);	// 呼び出し側で訳す
 		}
 	}
 	catch (e) {

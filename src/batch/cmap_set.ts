@@ -27,7 +27,7 @@ export async function cmapSet(buf: Buffer): Promise<Set<number>> {
 	const sig = buf.toString('latin1', 0, 4);
 	const sf = sig === 'wOF2' || sig === 'wOFF' ?await fontverter.convert(buf, 'sfnt') :buf;
 	const dv = new DataView(sf.buffer, sf.byteOffset, sf.byteLength);
-	if (dv.getUint32(0) === TAG_TTCF) throw new Error('フォントコレクション（.ttc）には対応していません');
+	if (dv.getUint32(0) === TAG_TTCF) throw new Error('Font collections (.ttc) are not supported');
 
 	let off = -1;
 	const nTbl = dv.getUint16(4);
@@ -35,7 +35,7 @@ export async function cmapSet(buf: Buffer): Promise<Set<number>> {
 		const p = 12 + i *16;
 		if (dv.getUint32(p) === TAG_CMAP) {off = dv.getUint32(p +8); break}
 	}
-	if (off < 0) throw new Error('フォントに cmap テーブルがありません');
+	if (off < 0) throw new Error('The font has no cmap table');
 
 	const set = new Set<number>();
 	const nSub = dv.getUint16(off +2);

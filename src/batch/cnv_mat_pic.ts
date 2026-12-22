@@ -20,6 +20,11 @@ const __filename = fileURLToPath(import.meta.url);
 const fnBJ = __filename +'on';
 const PATH_PRJ = process.cwd();
 
+// 別プロセスなので vscode の l10n が使えない。訳の表は環境変数 SN_L10N で受け取る（PrjCmn.exeBatch）
+// eslint-disable-next-line no-process-env, @typescript-eslint/dot-notation
+const hL10n = <{[en: string]: string}>JSON.parse(process.env['SN_L10N'] ?? '{}');
+const t = (en: string, ...a: (string | number)[])=> (hL10n[en] ?? en).replaceAll(/\{(\d)\}/g, (_, i: string)=> String(a[Number(i)] ?? ''));
+
 function exit(mes: string, exit_code = 0) {
 	if (exit_code === 0)
 	   console.log(styleText(['bgGreen', 'black'], '  [OK] %o'), mes);
@@ -70,7 +75,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 	oBJ.sum.baseSize = aSize.reduce((n, v)=> n + v.baseSize, 0);
 	oBJ.sum.webpSize = aSize.reduce((n, v)=> n + v.webpSize, 0);
 
-	log_exit('終了しました');
+	log_exit(t('Done'));
 
 } catch (e) {exit(String(e), 20)}})
 .catch((e: unknown)=> {exit(String(e), 10)});

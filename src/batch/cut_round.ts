@@ -21,6 +21,11 @@ const __filename = fileURLToPath(import.meta.url);
 const fnBJ = __filename +'on';
 const PATH_WORKSPACE = process.cwd() +'/';
 
+// 別プロセスなので vscode の l10n が使えない。訳の表は環境変数 SN_L10N で受け取る（PrjCmn.exeBatch）
+// eslint-disable-next-line no-process-env, @typescript-eslint/dot-notation
+const hL10n = <{[en: string]: string}>JSON.parse(process.env['SN_L10N'] ?? '{}');
+const t = (en: string, ...a: (string | number)[])=> (hL10n[en] ?? en).replaceAll(/\{(\d)\}/g, (_, i: string)=> String(a[Number(i)] ?? ''));
+
 function exit(mes: string, exit_code = 0) {
 	if (exit_code === 0)
 	   console.log(styleText(['bgGreen', 'black'], '  [OK] %o'), mes);
@@ -40,11 +45,11 @@ readJson(fnBJ, {encoding: 'utf8'})
 	const {order} = oBJ;
 	const sh = sharp((order.is_src_pp ?PATH_WORKSPACE :'') + order.wp_src);
 	const {width, height} = await sh.metadata();
-	if (! width || ! height) throw '画像のサイズが不明です';
+	if (! width || ! height) throw t('The image size is unknown');
 
 	const wh = 1024;
 	if (width < wh || height < wh) {
-		throw `元画像のサイズは ${String(wh)} x ${String(wh)} 以上にして下さい。（width:${String(width)} height:${String(height)}）`;
+		throw t('The source image must be at least {0} x {0}. (width:{1} height:{2})', wh, width, height);
 	}
 	const s = sh.png().resize({
 		width	: wh,
@@ -74,7 +79,7 @@ readJson(fnBJ, {encoding: 'utf8'})
 	await s.toFile(PATH_WORKSPACE + order.wp_dest);
 
 	const fnIcon = PATH_WORKSPACE +'build/icon.png';
-	if (! existsSync(fnIcon)) throw '生成に失敗しました';
+	if (! existsSync(fnIcon)) throw t('Generation failed');
 
 	// サムネイル更新
 	const bIconPng = await readFile(fnIcon);
@@ -96,7 +101,11 @@ readJson(fnBJ, {encoding: 'utf8'})
 	]);
 	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
 
-	log_exit('終了しました');
+	log_exit(t('Done'));
 
-} catch (e) {exit(oBJ.err = String(e), 20)}})
+} catch (e) {
+	oBJ.err = String(e);
+	writeJsonSync(fnBJ, oBJ, {encoding: 'utf8'});	// 失敗の理由を設定画面へ返す
+	exit(oBJ.err, 20);
+}})
 .catch((e: unknown)=> {exit(String(e), 10)});

@@ -208,7 +208,16 @@ export class PrjCmn {
 						? `npm i -D ${sNeedInst} ${statBreak} `
 						: ''
 					}node ./${this.FLD_SRC}/batch/${nm}.js ${arg}`
-				), {cwd: this.PATH_WS}),	// cd ではなく cwd で渡す（Windows の PowerShell は、空白入りパスの cd で失敗する）
+				), {
+					cwd	: this.PATH_WS,	// cd ではなく cwd で渡す（Windows の PowerShell は、空白入りパスの cd で失敗する）
+					// 変換スクリプト（src/batch/）が使う訳
+					env	: {SN_L10N: JSON.stringify({
+						'Done'	: l10n.t('Done'),
+						'The image size is unknown'	: l10n.t('The image size is unknown'),
+						'Generation failed'	: l10n.t('Generation failed'),
+						'The source image must be at least {0} x {0}. (width:{1} height:{2})'	: l10n.t('The source image must be at least {0} x {0}. (width:{1} height:{2})'),
+					})},
+				}),
 			))
 			.then(
 				r=> this.hTaskExe.set('Batch', r),

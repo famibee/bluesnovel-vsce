@@ -8,7 +8,7 @@
 
 import type {FULL_PATH} from './CmnLib';
 import {fmtDiagMes, foldProc, hDiagL2s, realFp, uint} from './CmnLib';
-import {ConfigBase, creCFG} from './ConfigBase';
+import {ConfigBase, creCFG, setTr} from './ConfigBase';
 import type {T_HSysBaseArg, T_Fn2Path, T_SysRoots, T_CFG_RAW} from './ConfigBase';
 import type {Encryptor} from './Encryptor';
 import type {T_H_ADIAG, T_H_ADIAG_L2S} from '../server/src/LspWs';
@@ -40,6 +40,8 @@ export class SysExtension implements T_SysRoots {
 	get path_userdata() {return this.$path_userdata}
 }
 
+
+setTr((en, ...a)=> l10n.t(en, ...a));
 
 export class Config extends ConfigBase {
 	constructor(override readonly sys: SysExtension, private encry: Encryptor) {super(sys)}

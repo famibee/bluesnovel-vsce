@@ -10,6 +10,7 @@ import type {FULL_PATH} from '../CmnLib';
 import {getFn} from '../CmnLib';
 import type {PrjCmn} from '../PrjCmn';
 
+import {l10n} from 'vscode';
 import * as T_PSD from 'psd';
 import PSD from 'psd.js';
 
@@ -124,7 +125,7 @@ export class BatPsdFace {
 		const right = cvsW -left -width;
 		const bottom= cvsH -top -height;
 		if (left < 0 || right < 0 || top < 0 || bottom < 0) {
-			const err1 = `PSD が異常です。レイヤ（${fn}）がキャンバスからはみ出ています。レイヤを動かすかトリミングしてください`;
+			const err1 = l10n.t('The PSD is invalid. Layer ({0}) extends beyond the canvas. Move or trim the layer', fn);
 			const err2 = ` extend(left:${String(left)}, right:${String(right)}, top:${String(top)}, bottom:${String(bottom)})`;
 			oLog.err += err1 +'\n';
 			oLog.err += err2 +'\n';
@@ -146,7 +147,7 @@ export class BatPsdFace {
 				})
 			}
 			catch (e) {
-				const err1 = `  [ERR] PSD が異常です ${String(e)}`;
+				const err1 = `  [ERR] ${l10n.t('The PSD is invalid {0}', String(e))}`;
 				oLog.err += err1 +'\n';
 				console.error(err1);
 			}

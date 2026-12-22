@@ -272,3 +272,8 @@ body.vscode-high-contrast-light .stg-radio-input,
 body.vscode-high-contrast-light .stg-range {
 	accent-color: var(--vscode-focusBorder);
 }
+
+/* 右から左の言語（ar）。等幅フォントはアラビア文字の字間が空くので、UI のフォントにする */
+html[dir="rtl"] body {
+	font-family: var(--vscode-font-family, sans-serif);
+}

@@ -196,10 +196,9 @@ export class WfbOptPic extends WatchFile {
 		};
 		await writeJson(this.#PATH_BJ_cut_round, oBJ, {encoding: 'utf8'});
 		await this.pc.exeBatch('cut_round', '', exit_code=> {
-			if (exit_code) {cmd2Vue(''); return}
-
 			const oBJRes = <T_BJ_cut_round>readJsonSync(this.#PATH_BJ_cut_round, {encoding: 'utf8'});
-			cmd2Vue(oBJRes.err);
+			// 起動前の失敗（npm i など）は理由が書かれないので、決まった文を出す
+			cmd2Vue(oBJRes.err || (exit_code ?l10n.t('Generation failed') :''));
 		});
 	}
 

@@ -355,6 +355,26 @@ type T_KW_VAR = typeof KW_VAR[number]; // union type
 
 type T_KW = T_KW_FIX | T_KW_VAR;
 
+/** 診断に出す、値の種類の表示名（キーは識別子なので翻訳しない） */
+const DISP_TYPE: {[key in T_KW]: ()=> string} = {
+	スクリプトファイル名	: ()=> t('script file'),
+	画像ファイル名	: ()=> t('image file'),
+	音声ファイル名	: ()=> t('sound file'),
+	HTMLファイル名	: ()=> t('HTML file'),
+	マクロ名	: ()=> t('macro'),
+	差分名称	: ()=> t('difference name'),
+	レイヤ名	: ()=> t('layer'),
+	文字レイヤ名	: ()=> t('text layer'),
+	画像レイヤ名	: ()=> t('image layer'),
+	フレーム名	: ()=> t('frame'),
+	文字出現演出名	: ()=> t('text-in effect'),
+	文字消去演出名	: ()=> t('text-out effect'),
+	一文字マクロ文字	: ()=> t('single-character macro'),
+	サウンドバッファ	: ()=> t('sound buffer'),
+	代入変数名	: ()=> t('assignment variable'),
+	ジャンプ先	: ()=> t('jump target'),
+};
+
 const	ACT_NFD_CODE	= 'NFD警告';
 const	DATA_DIAG_CLI	= 'cli';	// 拡張機能本体から届いた警告の目印
 
@@ -2539,7 +2559,7 @@ WorkspaceEdit
 			const {mes, sev} = this.#hDiagMes.キーワード不明;
 			aDi.push(Diagnostic.create(
 				this.#genPrm2Rng(prm),
-				fmtDiagMes(mes, `${name} (${rangetype.slice(0, -1)})`, val),
+				fmtDiagMes(mes, `${name} (${DISP_TYPE[rangetype]()})`, val),
 				sev
 			));
 		}
