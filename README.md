@@ -26,6 +26,10 @@ BlueSNovel / SKYNovel（ノベルゲームエンジン）向けの VSCode 拡張
 
 ⚠️ この方法で入れた拡張機能は、VSCode による**自動更新の対象外**になります。この拡張機能は起動時に GitHub Releases を確認し、新版があれば**「vsixをダウンロード」ボタン付きの通知**を出します（ブラウザでダウンロードが開くだけで、**取得もインストールも自動では行いません**）。通知をクリックするか、ご自身でときどき Releases ページを見に行ってください。
 
+**Node.js is needed only to run and build your game.** Without it you can already create a project from a template, write scenarios with diagnostics and completion, and use the project settings and encryption.
+
+**Node.js が必要なのは、ゲームの実行とビルドだけです。** 無くても、テンプレートからのプロジェクト作成、診断や補完を使ったシナリオ書き、設定画面、暗号化は使えます。
+
 ---
 ## What this extension runs on your machine / この拡張機能がユーザー環境で実行するもの
 
