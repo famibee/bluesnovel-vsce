@@ -931,7 +931,7 @@
 		"subset-font": "^2.10.0",
 		"typescript": "6.0.3",
 		"typescript-eslint": "^8.77.0",
-		"zustand": "^5.1.0"
+		"zustand": "^5.1.1"
 	},
 	"scripts": {
 		"build": "bun md2json && bun tools/build.ts",
