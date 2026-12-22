@@ -117,6 +117,8 @@ export class WfbOptFont extends WatchFile {
 				const REG = /\.(woff2?|otf|ttf)$/i;
 				await this.delOldDiff(REG);
 				try {return await this.#switchFont(minify)}
+				// 例外は画面の通知に出るので、実パスを伏せる
+				catch (e) {throw new Error(this.#maskAll(e instanceof Error ?e.message :String(e)), {cause: e})}
 				finally {
 					await this.encByReg(REG);
 					await this.pc.updPathJson();
@@ -191,8 +193,12 @@ ${l10n.t('(The font files were not deleted.)')}`});
 		await outputJson(this.#PATH_FONT_JSON, hFont);
 			// 非バッチ・内蔵化で不要になったが、処理ログとoff時に元通りにするため
 
-		await this.#proc(true, hFont, hGrp);	// 実処理（旧ファイルの削除は変換成功後）
-		return true;
+		// 実処理（旧ファイルの削除は変換成功後）
+		if (! await this.#proc(true, hFont, hGrp)) return true;
+
+		// 途中で止めた時は、元のフォントへ戻して、スイッチも戻す
+		await this.#proc(false, hFont);
+		return false;
 	}
 	/**
 	 * デフォルトフォント名（&def_fonts に並べた全部）。
@@ -238,7 +244,9 @@ ${l10n.t('(The font files were not deleted.)')}`});
 			if (! ssf || ssf.err) return;
 			if (nm === basename(ssf.out)) return;	// 今回作ったファイル
 
-			removeSync(fp);
+			// 一つ消せなくても、残りは消す
+			try {removeSync(fp)}
+			catch (e) {ssf.err += this.#maskAll(e instanceof Error ?e.message :String(e)) +'\n'}
 		},
 		()=> { /* empty */ },
 	)}
@@ -316,6 +324,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 
 
 		const oBJ: T_H_BJ_subset_font = {};
+		let cancelled = false;
 		await window.withProgress({
 			location	: ProgressLocation.Notification,
 			title		: l10n.t('Font optimization process'),
@@ -341,6 +350,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 			}
 			try {await Promise.allSettled(aP)}
 			finally {sw.term()}
+			cancelled = minify && tknCancel.isCancellationRequested;
 		});
 
 		for (const [nm, ssf] of Object.entries(oBJ)) {
@@ -363,6 +373,7 @@ const cnv: (ssf: T_BJ_subset_font, nm: string, str: string, prg: Progress<{
 
 		// フォント情報更新
 		await this.disp(oBJ);
+		return cancelled;
 	}
 
 

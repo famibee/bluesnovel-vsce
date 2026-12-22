@@ -25,6 +25,8 @@ const ptnSrcOptInPrj	= 'doc/prj/*/*.webp';
 
 // 変換できず、設定だけが変わった時の目印（workspaceState）
 const KEY_PENDING = 'pending.reconv.pic';
+// Node.js が無くて、置かれた画像を変換しなかった目印（workspaceState）
+const KEY_LEFT = 'pending.scan.pic';
 
 export class WfbOptPic extends WatchFile {
 	#bat		: BatOptPic;
@@ -71,21 +73,50 @@ export class WfbOptPic extends WatchFile {
 			),
 		]);
 
-		// 前回 Node.js が無くて変換し直せなかった分
-		if (this.pc.ctx.workspaceState.get(KEY_PENDING) && await ActivityBar.chkNpmForBatch()) await this.#reconvAll();
+		// 前回 Node.js が無くてできなかった変換
+		const ws = this.pc.ctx.workspaceState;
+		if (ws.get(KEY_PENDING) || ws.get(KEY_LEFT)) this.#waitNpm();
+	}
+	//MARK: Node.js が使えるようになったら、できなかった変換をする
+	#waitingNpm	= false;
+	readonly	#sLeftPsd	= new Set<string>();
+	#waitNpm() {
+		if (this.#waitingNpm) return;
+		this.#waitingNpm = true;
+		void ActivityBar.whenNpmOk()	// 環境の再確認で見つかった時にも解決する
+		.then(()=> this.#catchUp())
+		.catch((e: unknown)=> {console.error('fn:WfbOptPic.ts catchUp %o', e)})
+		.finally(()=> {this.#waitingNpm = false});
+	}
+	async #catchUp() {
+		for (const fsPath of this.#sLeftPsd) await this.#onCreChgFacePsd(Uri.file(fsPath));
+		this.#sLeftPsd.clear();
+
+		const ws = this.pc.ctx.workspaceState;
+		if (ws.get(KEY_PENDING)) await this.#reconvAll();
+		if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_PIC]) return;
+
+		await this.pc.muteWatch(async ()=> {
+			await this.#bat.go('base_scan');
+			await this.#bat.go('prj_scan');
+			await this.#encAll(ptnSrcOptInPrj);
+			await this.pc.updPathJson();
+		});
+		await ws.update(KEY_LEFT, false);
 	}
 	async #reconvAll() {
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
 		// Node.js が無ければ設定だけが変わる。次に開いた時に変換し直せるよう覚えておく
-		const ok = await ActivityBar.chkNpmForBatch(true);
-		await this.pc.ctx.workspaceState.update(KEY_PENDING, ! ok);
-		if (! ok) return;
+		// 変換し終えるまで目印を残す（途中で閉じても、次に開いた時にやり直せる）
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
+		if (! await ActivityBar.chkNpmForBatch(true)) {this.#waitNpm(); return}
 
 		await this.pc.muteWatch(async ()=> {
 			await this.#bat.go('reconv');
 			await this.#encAll(ptnSrcOptInPrj);
 		});
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
 	}
 
 	//MARK: #on追加・更新
@@ -98,6 +129,10 @@ export class WfbOptPic extends WatchFile {
 		const isBase = this.pc.isBaseUrl(path);
 		// まとめて置かれた時は、先の走査で退避済みになっている
 		if (isBase || existsSync(path)) await this.#bat.go(isBase ?'base_scan' :'prj_scan');
+		if (! await ActivityBar.chkNpmForBatch()) {
+			await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
+			this.#waitNpm();
+		}
 
 		// 最適化ファイルを暗号化
 		// 置かれた画像が残っているのは、Node.js が無くて変換しなかった時。それを暗号化する
@@ -168,7 +203,12 @@ export class WfbOptPic extends WatchFile {
 		await this.delOldDiff(/\.(jpe?g|png|svg|webp)$/);
 
 		// 最適化・バッチ処理
-		try {await this.#bat.go(proc)}
+		try {
+			await this.#bat.go(proc);
+			// 全件を今の設定にしたので、後で変換し直すものは無い
+			await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
+			await this.pc.ctx.workspaceState.update(KEY_LEFT, false);
+		}
 		finally {
 			// 最適化ファイル・復元したファイルを暗号化
 			await this.encByReg(/\.(jpe?g|png|svg|webp)$/);
@@ -237,6 +277,11 @@ export class WfbOptPic extends WatchFile {
 	async #onCreChgFacePsd(uri: Uri, _cre=false) {
 		const {fsPath} = uri;
 // console.log(`fn:WfbOptPic.ts onCreChgFacePsd _cre:${String(_cre)} fsPath:${fsPath}`);
+		if (! await ActivityBar.chkNpmForBatch()) {
+			this.#sLeftPsd.add(fsPath);
+			this.#waitNpm();
+			return;
+		}
 		await this.#batPsdFace.go(fsPath);
 
 
@@ -278,14 +323,14 @@ export class WfbOptPic extends WatchFile {
 			await this.#bat.chgBJ();
 
 			// 変換できない時は、次に開いた時の再変換（全件）に任せる
-			if (! await ActivityBar.chkNpmForBatch(true)) {
-				await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
-				return;
-			}
+			const was = this.pc.ctx.workspaceState.get(KEY_PENDING, false);
+			await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
+			if (! await ActivityBar.chkNpmForBatch(true)) {this.#waitNpm(); return}
 
 			// 素材の日付は変わらないので、走査ではなく指定して再変換する
 			await this.#bat.go('reconv', o.nm);
 			await this.pc.encIfNeeded(Uri.file(`${this.pc.PATH_PRJ}${fi.fld_nm}.webp`));
+			await this.pc.ctx.workspaceState.update(KEY_PENDING, was);
 		});
 	}
 

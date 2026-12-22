@@ -17,7 +17,7 @@ import PSD from 'psd.js';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {remove, outputFile, ensureFile, writeJson} from 'fs-extra/esm';
+import {remove, outputFile, ensureDir, writeJson} from 'fs-extra/esm';
 import {ActivityBar} from '../ActivityBar';
 
 
@@ -50,7 +50,9 @@ export class BatPsdFace {
 			err: '',
 		};
 		const aP: Promise<void>[] = [];
-
+		// レイヤーの書き出しより先に作る。psd.js の saveAsPng は書き込みの失敗を
+		// 拾わないので、フォルダが無いと Promise が解決せず、以降の PSD も止まる
+		await ensureDir(this.pc.PATH_PRJ +'face');
 
 		// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 		const psd = <T_PSD>await PSD.open(src);
@@ -94,14 +96,15 @@ export class BatPsdFace {
 
 [return]\n`;
 
-		const fnOut = this.pc.PATH_PRJ +`face/face${hn}.sn`;
-		await ensureFile(fnOut);	// 作業フォルダ作りも兼ねる
-		aP.push(outputFile(fnOut, out, 'utf8'));
 		await Promise.allSettled(aP);
 
 
 		await writeJson(this.#PATH_BJ, oBJ, {encoding: 'utf8'});
 		await this.pc.exeBatch('cnv_psd_face', '');
+
+		// 次に開いた時は、この日付で変換の要否を決める。途中で閉じても
+		// やり直せるように、画像が出揃ってから書く
+		await outputFile(this.pc.PATH_PRJ +`face/face${hn}.sn`, out, 'utf8');
 	}
 	#genPsd2Layer(fld: string, {name, left, top, width, height, layer}: T_PSD.Node.Layer, is_canvas_size: boolean, cvsW: number, cvsH: number, aP: Promise<void>[], oLog: T_BJ_Psd2Layer, pathTmp: string) {
 		const fn = fld +'_'+ name.replaceAll(this.#REG_NG_PSD_LAYNM, '#');	// ファイル名的にアカン文字を置換

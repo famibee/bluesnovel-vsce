@@ -350,8 +350,15 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	}
 
 
+	// 再確認ボタンを押した時に、調べ直したいもの（ffmpeg など）が登録する
+	static readonly #aOnRefresh	= new Set<()=> void>();
+	static onDidRefresh(fnc: ()=> void): {dispose(): void} {
+		this.#aOnRefresh.add(fnc);
+		return {dispose: ()=> {this.#aOnRefresh.delete(fnc)}};
+	}
 	// refreshEnvボタン
 	async #refreshEnv() {
+		for (const fnc of ActivityBar.#aOnRefresh) fnc();
 		const ok = await this.#chkEnv(true);	// 再確認なので bun も調べ直す
 		if (ok === undefined) return;	// 後から押された確認に任せる
 

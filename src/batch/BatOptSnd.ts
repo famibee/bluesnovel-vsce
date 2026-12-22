@@ -8,12 +8,12 @@
 import type {T_E2V_NOTICE_COMPONENT, T_OPTSND, T_OPTSND_FILE} from '../types';
 import {creOPTSND} from '../types';
 import type {FULL_PATH} from '../CmnLib';
-import {chkUpdate, foldProc, getFn, normFp} from '../CmnLib';
+import {chkUpdate, foldProc, getFn, is_win, normFp} from '../CmnLib';
 import {type PrjCmn, FLD_PRJ_BASE} from '../PrjCmn';
 
 import ffmpeg from 'fluent-ffmpeg';
 
-import {resolve, parse, basename} from 'node:path';
+import {resolve, parse, basename, delimiter, join} from 'node:path';
 import {existsSync, statSync} from 'node:fs';
 import {mkdirsSync, move, moveSync, readJson, remove, writeJson} from 'fs-extra/esm';
 import {l10n, window, ProgressLocation, type Progress, type CancellationToken} from 'vscode';
@@ -41,7 +41,16 @@ export class BatOptSnd {
 	 * 素材を退避してから失敗しないよう、始める前に調べる
 	 */
 	static async chkFfmpeg(byUser = false): Promise<boolean> {
-		const ok = await new Promise<boolean>(re=> ffmpeg.getAvailableFormats(e=> re(! e)));
+		const probe = ()=> new Promise<boolean>(re=> ffmpeg.getAvailableFormats(e=> re(! e)));
+		let ok = await probe();
+		if (! ok) {
+			// fluent-ffmpeg は「見つからない」も覚え込むので、後から入れた分は自分で探して教える
+			// eslint-disable-next-line no-process-env, @typescript-eslint/dot-notation
+			const fp = (process.env['PATH'] ?? '').split(delimiter)
+			.map(d=> join(d, is_win ?'ffmpeg.exe' :'ffmpeg'))
+			.find(f=> existsSync(f));
+			if (fp) {ffmpeg.setFfmpegPath(fp); ok = await probe()}
+		}
 		if (ok) {this.#toldNoFfmpeg = false; return true}
 
 		if (byUser || ! this.#toldNoFfmpeg) {

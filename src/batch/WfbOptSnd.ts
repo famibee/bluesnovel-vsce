@@ -9,6 +9,7 @@ import type {FULL_PATH} from '../CmnLib';
 import {normFp} from '../CmnLib';
 import {FLD_PRJ_BASE} from '../PrjCmn';
 import {WatchFile} from './WatchFile';
+import {ActivityBar} from '../ActivityBar';
 import {BatOptSnd, PROC_ID_SND} from './BatOptSnd';
 
 import {Uri} from 'vscode';
@@ -20,6 +21,8 @@ const ptnSrcBaseInPrj	= 'doc/prj/*/*.{mp3,wav}';
 
 // 変換できず、設定だけが変わった時の目印（workspaceState）
 const KEY_PENDING = 'pending.reconv.snd';
+// ffmpeg が無くて、置かれた音声を変換しなかった目印（workspaceState）
+const KEY_LEFT = 'pending.scan.snd';
 
 export class WfbOptSnd extends WatchFile {
 	#bat: BatOptSnd;
@@ -49,8 +52,33 @@ export class WfbOptSnd extends WatchFile {
 			),
 		]);
 
-		// 前回 ffmpeg が無くて変換し直せなかった分
-		if (this.pc.ctx.workspaceState.get(KEY_PENDING) && await BatOptSnd.chkFfmpeg()) await this.reconv();
+		// ffmpeg は、開き直した時か、開発環境の再確認ボタンで調べ直す
+		this.pc.push(ActivityBar.onDidRefresh(()=> {void this.#catchUp()}));
+		await this.#catchUp();
+	}
+	//MARK: ffmpeg が無くてできなかった変換をする
+	#catching	= false;
+	async #catchUp() {
+		const ws = this.pc.ctx.workspaceState;
+		if (this.#catching || ! (ws.get(KEY_PENDING) || ws.get(KEY_LEFT))) return;
+
+		this.#catching = true;
+		try {
+			if (! await BatOptSnd.chkFfmpeg()) return;
+
+			if (ws.get(KEY_PENDING)) await this.reconv();
+			if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_SND]) return;
+
+			await this.pc.muteWatch(async ()=> {
+				await this.#bat.go('base_scan');
+				await this.#bat.go('prj_scan');
+				await this.encByReg(this.#REG_DiffExtSnd);
+				await this.pc.updPathJson();
+			});
+			await ws.update(KEY_LEFT, false);
+		}
+		catch (e) {console.error('fn:WfbOptSnd.ts catchUp %o', e)}
+		finally {this.#catching = false}
 	}
 
 	//MARK: #on追加・更新
@@ -63,6 +91,7 @@ export class WfbOptSnd extends WatchFile {
 		const isBase = this.pc.isBaseUrl(path);
 		// まとめて置かれた時は、先の走査で退避済みになっている
 		if (isBase || existsSync(path)) await this.#bat.go(isBase ?'base_scan' :'prj_scan');
+		if (! await BatOptSnd.chkFfmpeg()) await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
 
 		// 最適化ファイルを暗号化
 		// 置かれた素材が残っているのは、変換できなかった時。それを暗号化する
@@ -132,7 +161,12 @@ export class WfbOptSnd extends WatchFile {
 		await this.delOldDiff(this.#REG_DiffExtSnd);
 
 		// 最適化・バッチ処理
-		try {await this.#bat.go(proc)}
+		try {
+			await this.#bat.go(proc);
+			// 全件を今の設定にしたので、後で変換し直すものは無い
+			await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
+			await this.pc.ctx.workspaceState.update(KEY_LEFT, false);
+		}
 		finally {
 			// 最適化ファイル・復元したファイルを暗号化
 			await this.encByReg(this.#REG_DiffExtSnd);
@@ -150,9 +184,9 @@ export class WfbOptSnd extends WatchFile {
 		if (! this.pc.ps.oWss[PROC_ID_SND]) return;
 
 		// ffmpeg が無ければ設定だけが変わる。次に開いた時に変換し直せるよう覚えておく
-		const ok = await BatOptSnd.chkFfmpeg(true);
-		await this.pc.ctx.workspaceState.update(KEY_PENDING, ! ok);
-		if (! ok) return;
+		// 変換し終えるまで目印を残す（途中で閉じても、次に開いた時にやり直せる）
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
+		if (! await BatOptSnd.chkFfmpeg(true)) return;
 
 		await this.pc.muteWatch(async ()=> {
 			// 現状、UI的に「常にエンコーダー変更」なので、旧全生成物削除→全変換
@@ -165,6 +199,7 @@ export class WfbOptSnd extends WatchFile {
 				await this.pc.updPathJson();	// コーデックで拡張子が変わる
 			}
 		});
+		await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
 	}
 
 }

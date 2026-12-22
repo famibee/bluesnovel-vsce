@@ -21,12 +21,19 @@ const PATH_PRJ = process.cwd() +'/doc/prj/';
 // 別プロセスなので vscode の l10n が使えない。訳の表は環境変数 SN_L10N で受け取る（PrjCmn.exeBatch）
 // eslint-disable-next-line no-process-env, @typescript-eslint/dot-notation
 const hL10n = <{[en: string]: string}>JSON.parse(process.env['SN_L10N'] ?? '{}');
-const t = (en: string, ...a: (string | number)[])=> (hL10n[en] ?? en).replaceAll(/\{(\d)\}/g, (_, i: string)=> String(a[Number(i)] ?? ''));
+// VS Code の端末は右から左の文字を扱えず、逆順に出る。端末には英語を出す（訳は画面に出る）
+const hTermEn: {[out: string]: string} = {};
+const t = (en: string, ...a: (string | number)[])=> {
+	const fmt = (s: string)=> s.replaceAll(/\{(\d)\}/g, (_, i: string)=> String(a[Number(i)] ?? ''));
+	const out = fmt(hL10n[en] ?? en);
+	if (/[\u0590-\u08FF]/.test(out)) hTermEn[out] = fmt(en);
+	return out;
+};
 
 function exit(mes: string, exit_code = 0) {
 	if (exit_code === 0)
-		console.log(styleText(['bgGreen', 'black'], '  [OK] %o'), mes);
-	else console.log(styleText(['bgRed', 'white'], '  [ERR] %o'), mes);
+		console.log(styleText(['bgGreen', 'black'], '  [OK] %o'), hTermEn[mes] ?? mes);
+	else console.log(styleText(['bgRed', 'white'], '  [ERR] %o'), hTermEn[mes] ?? mes);
 
 	process.exit(exit_code);
 }
