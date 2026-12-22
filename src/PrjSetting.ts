@@ -95,7 +95,7 @@ export class PrjSetting implements Disposable {
 		const path_ext = this.pc.ctx.extensionPath;
 		const path_vue_root = path_ext +'/views/';
 		this.#uriRes = Uri.file(path_vue_root);
-		void Promise.allSettled([
+		this.#pInit = Promise.allSettled([
 			()=> Promise.try(()=> {
 				setTitle(cfg.oCfg.book.title);
 				PrjSetting.#hWsFld2token[this.pc.wsFld.uri.path] = ()=> cfg.oCfg.debuger_token;
@@ -108,11 +108,6 @@ export class PrjSetting implements Disposable {
 				))
 				.replace('<meta_autooff ', '<meta ')// ローカルデバッグしたいので
 				.replaceAll('${nonce}', getNonce());
-
-				// テンプレのままなら変更をうながすため設定画面を開く
-				if (this.#setTmp_save_ns.has(cfg.oCfg.save_ns)) void ActivityBar.whenNpmOk()
-				.then(()=> {if (! this.#disposed) this.open()})
-				.catch((e: unknown)=> console.error('fn:PrjSetting.ts open %o', e));
 			},
 
 			// setting.sn
@@ -144,6 +139,17 @@ export class PrjSetting implements Disposable {
 		].map(p=> p().catch((e: unknown)=> {	// 一つ失敗しても他は続ける
 			console.error('fn:PrjSetting.ts 初期化 %o', e);
 		})));
+	}
+	readonly	#pInit	: Promise<unknown>;
+
+	/**
+	 * テンプレのままなら、変更をうながすため設定画面を開く。prj.json を読んだ後に呼ぶ。
+	 * Node.js が無くても使える画面なので、環境確認は待たない
+	 */
+	async openIfTemplate() {
+		await this.#pInit;	// 画面の素材が揃ってから
+		if (! this.#disposed && this.#htmSrc
+		&& this.#setTmp_save_ns.has(this.cfg.oCfg.save_ns)) this.open();
 	}
 	/**
 	 * 新テンプレート（Vite）なのに、旧テンプレート向けの `10.ブラウザ版`（npm run-script watch:wdsdbg）が

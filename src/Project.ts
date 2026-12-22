@@ -450,6 +450,8 @@ export class Project {
 			console.error('fn:Project.ts 初期化 %o', e);
 		})))).then(async ()=> {
 			await this.#optPic.init2th();
+			void this.#ps.openIfTemplate()	// ここまでで prj.json を読み終えている
+			.catch((e: unknown)=> console.error('fn:Project.ts openIfTemplate %o', e));
 
 // console.log('Seq_ 3 fn:Project.ts constructor.ready');
 			await this.reqPrj2LSP({cmd: 'ready', is_blues: this.is_blues});	// 準備完了
