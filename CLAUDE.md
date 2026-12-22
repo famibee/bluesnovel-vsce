@@ -36,6 +36,21 @@ SKYNovel の全タグの仕様。**タグの引数・既定値・値域を調べ
 拡張機能が生成・更新する（`src/Project.ts` の `updPathJson()`）。
 
 
+## 共有ソース（本家・分家・拡張機能）
+
+本家 `skynovel_esm`・分家 `bluesnovel`・拡張機能 `sn_extension` は、同じ由来の ts を持つ。
+
+| 本家 | 分家 | 拡張機能 |
+|---|---|---|
+| `src/sn/Grammar.ts` | `src/sn/Grammar.ts` | `server/src/Grammar.ts` |
+| `src/sn/AnalyzeTagArg.ts` | `src/sn/AnalyzeTagArg.ts` | `src/AnalyzeTagArg.ts` |
+| `src/sn/ConfigBase.ts` | `src/sn/ConfigBase.ts` | `src/ConfigBase.ts` |
+| `src/sn/PropParser.ts`（文字列の正規表現） | `src/ts/ExprEval.ts` | 無し |
+
+- 共通部分の不具合を直すときは、他の2つに同じ不具合が無いか確かめる。直す場合は同じ内容にそろえる。
+- 他のプロジェクトを別のセッションが作業中なら、直接書き換えず `SendMessage` で協調する。
+- 意図した違い: 拡張機能の `Grammar.resolveScript()` は例外を投げず、呼び出し側で診断を出す（解析全体を止めないため）。
+
 ## mac↔Windows の2環境（Syncthing）
 
 共通の決まりは skill: `win-mac-env`。このリポジトリの分だけ：

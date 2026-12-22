@@ -4,6 +4,11 @@ import jest from 'eslint-plugin-jest'
 import {configs, parser, plugin} from 'typescript-eslint'
 import globals from 'globals'
 import plgImport from 'eslint-plugin-import'
+import plgRedos from 'eslint-plugin-redos'
+
+// recheck は JS 版で動かす（ダウンロードされる実行ファイルは使わない）
+process.env['RECHECK_SYNC_BACKEND'] ??= 'synckit';
+process.env['RECHECK_BACKEND'] ??= 'pure';
 
 // glob 確認用
 // import {glob} from 'glob'
@@ -177,6 +182,21 @@ export default defineConfig([
 			// ループ内で張るイベントハンドラが、外側の可変変数（aTr, lenTr,
 			// skipDummyChkEv など）の最新値を意図的に参照するため
 			'no-loop-func': 'off',
+		},
+	},
+	{	// tools の素の JS は型を持たず tsconfig にも入らないので、型を使う検査はしない
+		files: ['tools/**/*.mjs'],
+		...configs.disableTypeChecked,
+	},
+	{
+		name: 'ReDoS（指数関数的に遅くなる正規表現）',
+		files: ['{server/src,src,test,views,tools}/**/*.{ts,tsx,mjs}'],
+		plugins: {redos: plgRedos},
+		rules: {
+			// 2乗どまりは許す。リテラルと、文字列定数の new RegExp() だけが対象で、
+			//	文字列を組み立てる正規表現（Grammar の字句解析など）は見ない
+			// 解析に数秒かかるので、普段の bun run lint では切っている（lint:eslint だけで動く）
+			'redos/no-vulnerable': ['error', {permittableComplexities: ['polynomial'], cache: true}],
 		},
 	},
 ]);

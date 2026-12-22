@@ -237,3 +237,44 @@ test('破棄したら、走査を待っている要求も返る', async ()=> {
 	expect(done).toBe(true);
 	await later;
 });
+
+test('閉じていないタグは固まらずに診断を出す', ()=> {
+	// バックトラックが指数関数的になると、この入力で止まる
+	const s = '*m\n[lay layer=mes '+ "x='1' ".repeat(1000) +'\n'+ '本文;コメント\n'.repeat(100);
+	const {snapshot} = boot({...SRC, 'script/sub.sn': s});
+	const {diag} = snapshot();
+	const a = Object.entries(diag).find(([uri])=> uri.endsWith('sub.sn'))?.[1] ?? [];
+	const d = a.map(v=> <{message: string, range: {start: {line: number, character: number}}}>JSON.parse(v))
+		.find(v=> v.message === 'The tag is not closed. Check that the quotes are paired');
+	expect(d?.range.start).toEqual({line: 1, character: 0});
+});
+
+test('閉じていないタグの後ろは桁がずれない', ()=> {
+	const {lsp} = boot({...SRC, 'script/sub.sn': '*m\n[lay a\n'});
+	const a = lsp.onDocumentSymbol({textDocument: {uri: String(URI.file(PRJ +'script/sub.sn'))}}) ?? [];
+	const s = /"name":"lay a".*?"start":\{"line":1,"character":(\d+)\}/.exec(JSON.stringify(a));
+	expect(s?.[1]).toBe('1');
+});
+
+test('「|」の後ろの引用値の改行もエラー', ()=> {
+	const s = "*m\n[lay a='x'|'1\n2' b=y|\"3\n4\" c='5'|z]\n";
+	const {snapshot} = boot({...SRC, 'script/sub.sn': s});
+	const a = Object.entries(snapshot().diag).find(([uri])=> uri.endsWith('sub.sn'))?.[1] ?? [];
+	expect(a.map(v=> (<{message: string}>JSON.parse(v)).message).filter(m=> m.includes('line break'))).toEqual([
+		'The quoted value of attribute a contains a line break',
+		'The quoted value of attribute b contains a line break',
+	]);
+});
+
+test('引用符内に改行がある属性はエラー', ()=> {
+	const s = "*m\n[lay a='1\n2' b='3']\n[lay c=\"x\" ;d='\n\te='指'定'\n\tf='y'\n\tg='z']\n";
+	const {snapshot} = boot({...SRC, 'script/sub.sn': s});
+	const a = Object.entries(snapshot().diag).find(([uri])=> uri.endsWith('sub.sn'))?.[1] ?? [];
+	const d = a.map(v=> <{message: string, severity: number, range: unknown}>JSON.parse(v))
+		.filter(v=> v.message.includes('line break'));
+	expect(d).toEqual([{
+		message	: 'The quoted value of attribute a contains a line break',
+		severity: 1,
+		range	: {start: {line: 1, character: 5}, end: {line: 2, character: 2}},
+	}]);
+});

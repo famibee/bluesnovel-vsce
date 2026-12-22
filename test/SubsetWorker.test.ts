@@ -1,8 +1,11 @@
-import {describe, expect, test, afterAll} from 'bun:test';
-import {SubsetWorker} from '../src/batch/SubsetWorker';
+import {describe, expect, test, afterAll, mock} from 'bun:test';
 import {existsSync, mkdtempSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+
+// SubsetWorker が使う vscode は l10n だけ。拡張機能ホストの外には無いので差し替える
+void mock.module('vscode', ()=> ({l10n: {t: (s: string)=> s}}));
+const {SubsetWorker} = await import('../src/batch/SubsetWorker');
 
 // フォント最適化 worker の呼び出し側のテスト。dist/subset_font_worker.js が要る（bun run build 後）。
 // 実フォントは環境依存なので、無ければ変換の成功系は飛ばす（エラー系・キャンセル系は動く）
@@ -61,7 +64,7 @@ describe.skipIf(! existsSync(FP_WORKER))('SubsetWorker', ()=> {
 			}};
 			const p = sw.run({inp: FP_FONT, out: join(dir, 'c.woff2'), txt: 'あいう'}, token);
 			setTimeout(()=> {for (const fn of [...aListener]) fn()}, 50);
-			await expect(p).rejects.toThrow('キャンセル');
+			await expect(p).rejects.toThrow('Operation cancelled');
 			expect(aListener.length).toBe(0);	// 監視は解かれている
 
 			const r = await sw.run({inp: FP_FONT, out: join(dir, 'c2.woff2'), txt: 'あ'});
@@ -73,7 +76,7 @@ describe.skipIf(! existsSync(FP_WORKER))('SubsetWorker', ()=> {
 	test('始める前にキャンセル済みなら、worker を起こさず reject する', async ()=> {
 		const sw = new SubsetWorker(FP_WORKER);
 		const token = {isCancellationRequested: true, onCancellationRequested: ()=> ({dispose: ()=> { /* empty */ }})};
-		await expect(sw.run({inp: join(dir, 'none.otf'), out: join(dir, 'o4.woff2'), txt: 'あ'}, token)).rejects.toThrow('キャンセル');
+		await expect(sw.run({inp: join(dir, 'none.otf'), out: join(dir, 'o4.woff2'), txt: 'あ'}, token)).rejects.toThrow('Operation cancelled');
 	});
 
 	test('終わった処理の監視は解かれる', async ()=> {

@@ -83,7 +83,7 @@ const FILE_SCENES = [
 const l10nScene = (key) => {
 	const files = [...(key2files.get(key) ?? [])];
 	const f = files[0];
-	if (!f) return '（現在のソースでは使われていない可能性あり）';
+	if (! f) return '（現在のソースでは使われていない可能性あり）';
 	const scene = FILE_SCENES.find(([re]) => re.test(f))?.[1] ?? '実行時メッセージ';
 	return `${scene}（${files.join(', ')}）`;
 };
@@ -99,10 +99,10 @@ for (const [code, name] of LANGS) {
 	const nls = readJson(nlsFile(code));
 	const l10n = readJson(`l10n/bundle.l10n.${code}.json`);
 	const rows = [];
-	for (const key of Object.keys(nlsEn).filter((k) => !k.endsWith('.image'))) rows.push(['package.nls', key, nlsScene(key), nlsJa[key], nlsEn[key], nls[key] ?? '（訳なし。英語を表示）', '', '']);
+	for (const key of Object.keys(nlsEn).filter((k) => ! k.endsWith('.image'))) rows.push(['package.nls', key, nlsScene(key), nlsJa[key], nlsEn[key], nls[key] ?? '（訳なし。英語を表示）', '', '']);
 	for (const key of Object.keys(l10nJa)) rows.push(['l10n', key, l10nScene(key), l10nJa[key], key, l10n[key] ?? '（訳なし。英語を表示）', '', '']);
 	const csv = '\uFEFF' + [head(name), ...rows].map((r) => r.map(esc).join(',')).join('\r\n') + '\r\n';
 	writeFileSync(join(outDir, `${code}.csv`), csv);
 	counts.push(`${code}: ${rows.length} 行`);
 }
-console.log(`${LANGS.length} 言語の対訳表を ${outDir} に書いた（package.nls ${Object.keys(nlsEn).filter((k) => !k.endsWith('.image')).length} 件、l10n ${Object.keys(l10nJa).length} 件。${counts.join(' / ')}）`);
+console.log(`${LANGS.length} 言語の対訳表を ${outDir} に書いた（package.nls ${Object.keys(nlsEn).filter((k) => ! k.endsWith('.image')).length} 件、l10n ${Object.keys(l10nJa).length} 件。${counts.join(' / ')}）`);

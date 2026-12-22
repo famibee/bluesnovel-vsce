@@ -370,6 +370,14 @@ const H_DIAG_MES = {
 		get mes() {return t('Invalid tag syntax [$]')},
 		sev	: DiagnosticSeverity.Error,
 	},
+	タグ閉じ忘れ: {
+		get mes() {return t('The tag is not closed. Check that the quotes are paired')},
+		sev	: DiagnosticSeverity.Error,
+	},
+	属性値改行: {
+		get mes() {return t('The quoted value of attribute $ contains a line break')},
+		sev	: DiagnosticSeverity.Error,
+	},
 	マクロ定義_名称異常: {
 		get mes() {return t('The name attribute of the macro definition is invalid')},
 		sev	: DiagnosticSeverity.Error,
@@ -2234,9 +2242,10 @@ WorkspaceEdit
 			// [ タグ開始
 			const a_tag = this.#REG_TAG_NAME.exec(token.slice(1, -1));
 			const use_nm = a_tag?.groups?.name;
-			if (! use_nm) {	// []、[ ]など
-				const {mes, sev} = this.#hDiagMes.タグ記述異常;
+			if (! use_nm) {	// []、[ ]、閉じていないタグの [ など
+				const {mes, sev} = this.#hDiagMes[token === '[' ?'タグ閉じ忘れ' :'タグ記述異常'];
 				aDi.push(Diagnostic.create(rng, fmtDiagMes(mes, token), sev));
+				p.character += len;
 				return;
 			}
 
@@ -2274,6 +2283,7 @@ WorkspaceEdit
 			);
 
 			const args = token.slice(1 +use_nm.length, -1);
+			if (lineTkn > 0) this.#chkMultiLineVal(aDi, token, use_nm.length, pBefore);
 			this.#alzTagArg.parse(args);
 			const hArg = this.#alzTagArg.hPrm;
 			hArg[':タグ名'] = {val: use_nm};
@@ -2305,6 +2315,31 @@ WorkspaceEdit
 
 //		if (isUpdScore && path.endsWith('.ssn')) this.#cteScore.updScore(path, this.curPrj, a);		// NOTE: Score
 	}
+
+	// コメント／「属性 = 値 |省略値」／それ以外、の順に区切る。$1:属性名、$2:引用符、$3:値、$4:引用符、$5:省略値
+	static	readonly	#REG_ATTR_QUOTE = /;[^\n]*|([^\s="'#|;]+)(?:\s|;[^\n]*\n)*=(?:\s|;[^\n]*\n)*(?:(["'#])((?:(?!\2)[^])*)\2|[^\s"'#|;]+)(?:\|(?:(["'#])((?:(?!\4)[^])*)\4|[^\s"'#;]+))?|[^\s;]+/g;
+	/** 引用符の中の改行は非サポート（複数行の値は [let_ml] を使う） */
+	#chkMultiLineVal(aDi: Diagnostic[], token: string, lenNm: number, from: Position) {
+		const pos = (i: number)=> {
+			const a = token.slice(0, i).split('\n');
+			return Position.create(
+				from.line +a.length -1,
+				(a.length > 1 ?0 :from.character) +(a.at(-1)?.length ?? 0),
+			);
+		};
+		const top = 1 +lenNm;
+		for (const m of token.slice(top, -1).matchAll(LspWs.#REG_ATTR_QUOTE)) {
+			const [z, key, , val, , def] = m;
+			if (! key || ! (val?.includes('\n') || def?.includes('\n'))) continue;
+
+			const {mes, sev} = this.#hDiagMes.属性値改行;
+			aDi.push(Diagnostic.create(
+				Range.create(pos(top +m.index), pos(top +m.index +z.length)),
+				fmtDiagMes(mes, key), sev,
+			));
+		}
+	}
+
 		#chkTagMacArg(fp: FULL_PATH, aDi: Diagnostic[], use_nm: string, hArg: HPRM, hRng: {[key: string]: PRM_RANGE;}) {
 			const param = this.#hDefMacro[use_nm]?.param ?? this.#hMd[use_nm]?.param;
 			if (! param) return;
