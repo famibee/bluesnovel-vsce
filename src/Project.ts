@@ -919,7 +919,8 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 			cmd += `npx --yes npm-check-updates@22 -u --target minor ${statBreak} `;
 		}
 		// メイン処理
-		if (cfg.npm) cmd += cfg.npm;
+		// Node.js 無しでも暗号化は切り替えられる。旧テンプレの npm run は飛ばす
+		if (cfg.npm && ! (ActivityBar.isNoNpm && btn_nm.startsWith('Crypto'))) cmd += cfg.npm;
 		switch (btn_nm) {	// タスク前処理
 			case 'SnUpd':
 				try {

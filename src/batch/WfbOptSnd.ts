@@ -64,6 +64,9 @@ export class WfbOptSnd extends WatchFile {
 		if (! this.pc.ps.oWss[PROC_ID_SND]) return;
 
 		this.rescanSrc('doc/prj/*/*.{mp3,wav}', async ()=> {
+			// 順番を待つ間に OFF にされたら、戻した元素材を動かさない
+			if (! this.pc.ps.oWss[PROC_ID_SND]) return;
+
 			if (! await BatOptSnd.chkFfmpeg()) {
 				await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
 				return;
@@ -89,7 +92,9 @@ export class WfbOptSnd extends WatchFile {
 			if (! await BatOptSnd.chkFfmpeg()) return;
 
 			if (ws.get(KEY_PENDING)) await this.reconv();
-			if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_SND]) return;
+			// 変換し直しだけが残っていた時は起動時の走査を省いたので、ここで拾う
+			if (! ws.get(KEY_LEFT)) {this.rescan(); return}
+			if (! this.pc.ps.oWss[PROC_ID_SND]) return;
 
 			const done = await this.pc.muteWatch(async ()=> {
 				// 監視を止めて元素材を移すので、暗号化版はここで作り直す

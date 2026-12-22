@@ -84,6 +84,9 @@ export class WfbOptPic extends WatchFile {
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
 		this.rescanSrc('doc/prj/*/*.{jpg,jpeg,png}', async ()=> {
+			// 順番を待つ間に OFF にされたら、戻した元素材を動かさない
+			if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
+
 			if (! await ActivityBar.chkNpmForBatch()) {
 				await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
 				this.#waitNpm();
@@ -119,7 +122,9 @@ export class WfbOptPic extends WatchFile {
 
 		const ws = this.pc.ctx.workspaceState;
 		if (ws.get(KEY_PENDING)) await this.#reconvAll();
-		if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_PIC]) return;
+		// 変換し直しだけが残っていた時は起動時の走査を省いたので、ここで拾う
+		if (! ws.get(KEY_LEFT)) {this.rescan(); return}
+		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
 		const done = await this.pc.muteWatch(async ()=> {
 			// 監視を止めて元画像を移すので、暗号化版はここで作り直す

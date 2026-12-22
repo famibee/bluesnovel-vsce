@@ -234,7 +234,7 @@ export class PrjCmn {
 	addSeq(fnc: ()=> Promise<void>, uniq: string) {	// 追加は必ず同期で
 // console.log(`fn:WatchFile2Batch.ts addSeq watchFile:${String(this.watchFile)}`);
 		if (! this.watchFile) {
-			if (this.#running) this.#dropped = true;	// 終了後に突き合わせる
+			this.#dropped = true;	// 終了後に突き合わせる
 			return;
 		}
 
@@ -279,10 +279,14 @@ export class PrjCmn {
 		}
 
 		this.#running = false;
-		if (this.#dropped) {
-			this.#dropped = false;
-			if (! this.#disposed) this.#onDropped();
-		}
+		this.#flushDropped();
+	}
+	// 直列キューも監視停止も無い時に、その間に捨てた分を拾う
+	#flushDropped() {
+		if (! this.#dropped || ! this.watchFile) return;
+
+		this.#dropped = false;
+		if (! this.#disposed) this.#onDropped();
 	}
 
 	/**
@@ -316,7 +320,7 @@ export class PrjCmn {
 		// 重なって呼ばれるので数える。先に終わった方が、後の分まで解除しないように
 		++this.#nMute;
 		try {return await fnc()}
-		finally {--this.#nMute}
+		finally {--this.#nMute; this.#flushDropped()}
 	}
 
 

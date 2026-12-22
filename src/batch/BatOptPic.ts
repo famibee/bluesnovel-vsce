@@ -382,6 +382,7 @@ export class BatOptPic {
 		});
 
 		let code: number | undefined;
+		const tiStart = Date.now() - 2000;	// 更新日時の粗いファイルシステムの分の余裕
 		if (this.oBJ.aOrder.length > 0) await this.pc.exeBatch(
 			'cnv_mat_pic', '', exit_code=> {
 			code = exit_code;
@@ -397,7 +398,7 @@ export class BatOptPic {
 				void this.pc.updPathJson();	break;
 			}
 		});
-		if (code !== undefined) await this.#restoreFailed(code);
+		if (code !== undefined) await this.#restoreFailed(code, tiStart);
 
 		prg.report({message: l10n.t('Done')});
 		return aRes.every(r=> r.status === 'rejected' || r.value) && (code === undefined || code === 0);
@@ -414,18 +415,19 @@ export class BatOptPic {
 	}
 
 	//MARK: 変換に失敗した元画像を戻す
-	async #restoreFailed(exit_code: number) {
+	async #restoreFailed(exit_code: number, tiStart: number) {
 		const {aOrder, aFail = [], order: {FLD_PRJ_BASE: fld}} = this.oBJ;
 		const full = ({pathPrj, pathBase}: {pathPrj: string; pathBase: string})=> ({
 			prj		: rsv(this.pc.PATH_WS, 'doc/prj', pathPrj),
 			base	: rsv(this.pc.PATH_WS, fld + pathBase),
 		});
-		// スクリプトごと失敗した時は、出力が無いか古いものを失敗とする
+		// スクリプトごと失敗した時は、今回書かれた出力が無いものを失敗とする。
+		// 元画像の日時との比較では、古い日時のまま置き換えた画像を見落とす
 		const aNG = exit_code === 0
 			? aOrder.filter(v=> aFail.some(f=> f.pathPrj === v.pathPrj))
 			: aOrder.filter(v=> {
-				const {prj, base} = full(v);
-				return chkUpdate(base, <FULL_PATH>prj.replace(REG_EXT_ORG, '.webp'));
+				const out = full(v).prj.replace(REG_EXT_ORG, '.webp');
+				return ! existsSync(out) || statSync(out).mtimeMs < tiStart;
 			});
 		if (aNG.length === 0) return;
 
@@ -438,7 +440,10 @@ export class BatOptPic {
 				await move(base, prj, {overwrite: true});
 				// 同じ名前の元画像が他に退避されていれば、出力はそちらのもの
 				const stem = base.replace(REG_EXT_ORG, '');
-				if (! ['.jpg', '.jpeg', '.png'].some(ext=> existsSync(stem + ext))) await this.pc.retireOutput(<FULL_PATH>prj.replace(REG_EXT_ORG, '.webp'), stem +'.webp');
+				if (! ['.jpg', '.jpeg', '.png'].some(ext=> existsSync(stem + ext))) {
+					await this.pc.retireOutput(<FULL_PATH>prj.replace(REG_EXT_ORG, '.webp'), stem +'.webp');
+					this.#restoreJson(prj);
+				}
 				this.#mFailed.set(normFp(prj), this.#sig(prj));
 				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 				delete this.oBJ.hSize[getFn(prj)];
@@ -455,6 +460,17 @@ export class BatOptPic {
 		await this.chgBJ();
 		void this.pc.updPathJson();
 	}
+		// アニメ png の json は走査で webp へ向けてある。戻した画像の分は元へ
+		#restoreJson(pathImg: string) {
+			const {dir, name, base} = parse(pathImg);
+			const stem = (/^[^.]+(?:\.\d+x\d+)?/.exec(name)?.[0] ?? name)
+			.replace(/[$()*+?[\\\]^{|}.]/g, '\\$&');
+			const r = new RegExp(`("image"\\s*:\\s*")${stem}\\.webp","image_bkup":"[^"]*"`);
+			foldProc(<FULL_PATH>dir, (url, nm)=> {
+				if (nm.endsWith('.json')) replaceFile(url, r, `$1${base}"`, false);
+			}, ()=> { /* empty */ });
+		}
+
 		// 戻した画像は監視が拾うので、中身が変わるまでは変換しない（繰り返しを防ぐ）
 		readonly	#mFailed	= new Map<string, string>;
 		#sig(path: string) {
