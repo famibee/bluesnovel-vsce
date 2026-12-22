@@ -842,18 +842,6 @@
 						]
 					},
 					{
-						"id": "skynovel.start.env",
-						"title": "%walkthrough.start.env.title%",
-						"description": "%walkthrough.start.env.description%",
-						"media": {
-							"image": "%walkthrough.start.step2.image%",
-							"altText": "%walkthrough.start.env.alt%"
-						},
-						"completionEvents": [
-							"onCommand:skynovel.dlNode"
-						]
-					},
-					{
 						"id": "skynovel.start.reference",
 						"title": "%walkthrough.start.reference.title%",
 						"description": "%walkthrough.start.reference.description%",
@@ -863,6 +851,18 @@
 						},
 						"completionEvents": [
 							"onCommand:skynovel.openReferencePallet"
+						]
+					},
+					{
+						"id": "skynovel.start.env",
+						"title": "%walkthrough.start.env.title%",
+						"description": "%walkthrough.start.env.description%",
+						"media": {
+							"image": "%walkthrough.start.step2.image%",
+							"altText": "%walkthrough.start.env.alt%"
+						},
+						"completionEvents": [
+							"onCommand:skynovel.dlNode"
 						]
 					}
 				]

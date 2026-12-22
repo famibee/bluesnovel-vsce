@@ -205,7 +205,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	static chkNpm(): boolean {
 		if (this.getReady('NPM')) return true;
 
-		void window.showInformationMessage(l10n.t('Node.js / npm is being checked or is unavailable. See the Development Environment section.'));
+		void window.showInformationMessage(l10n.t('Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.'));
 		return false;
 	}
 	/** node / npm が使えないと分かっている（再確認中は直前の結果のまま） */
@@ -261,8 +261,8 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			if (isOld()) {re(); return}
 
 			if (e) {
-				tiNode.description = l10n.t('-- Not found');
-				tiNode.iconPath = oIcon('error');
+				tiNode.description = l10n.t('-- Not found (needed to run and build)');
+				tiNode.iconPath = oIcon('warn');
 				this.#onDidChangeTreeData.fire(tiNode);
 				re();
 				return;
@@ -272,7 +272,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				// compare-versions だと windows10 で不具合になるので手作りに
 			if (verNum(vNode) < verNum(verNodeReq)) {
 				tiNode.description = l10n.t('-- {0} ({1} or later required)', vNode, verNodeReq);
-				tiNode.iconPath = oIcon('error');
+				tiNode.iconPath = oIcon('warn');
 				this.#onDidChangeTreeData.fire(tiNode);
 				re();
 				return;
@@ -292,11 +292,11 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 				// NPM.ready がタスク実行の可否になるので、node が使えなければ立てない
 				if (! ActivityBar.#hEnv.NODE.ready) {
 					tiNpm.description = l10n.t('-- (skipped)');
-					tiNpm.iconPath = oIcon('error');
+					tiNpm.iconPath = oIcon('warn');
 				}
 				else if (e) {
-					tiNpm.description = l10n.t('-- Not found');
-					tiNpm.iconPath = oIcon('error');
+					tiNpm.description = l10n.t('-- Not found (needed to run and build)');
+					tiNpm.iconPath = oIcon('warn');
 				}
 				else {
 					ActivityBar.#hEnv.NPM.ready = true;
@@ -352,7 +352,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 		if (! t) return Object.values(ActivityBar.#hEnv).map(v=> v.ti);
 
 		const ret: TreeItem[] = [];
-		if (t.label === 'Node.js') ActivityBar.#hEnv.NODE.ti.iconPath = oIcon(ActivityBar.#hEnv.NODE.ready ?'node-js-brands' :'error');
+		if (t.label === 'Node.js') ActivityBar.#hEnv.NODE.ti.iconPath = oIcon(ActivityBar.#hEnv.NODE.ready ?'node-js-brands' :'warn');
 		return ret;
 	}
 

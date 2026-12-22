@@ -142,7 +142,7 @@ uiCase('ウォークスルー「Get started with BlueSNovel」が開き、3手�
 	const tab = win.locator('.tab', {hasText: 'Welcome'}).first();
 	try {
 		await tab.waitFor({state: 'visible', timeout: 20_000});
-		for (const t of ['Pick a template', 'Prepare the development environment', 'Look up tags']) {
+		for (const t of ['Pick a template', 'Write your scenario', 'Get ready to run your game']) {
 			await win.getByText(t, {exact: true}).first().waitFor({state: 'visible', timeout: 20_000});
 		}
 	}

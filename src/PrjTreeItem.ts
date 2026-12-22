@@ -236,7 +236,7 @@ export class PrjTreeItem extends TreeItem {
 
 		const why = na
 			? l10n.t('Cannot be built with this project\'s Electron (v44 or later)')
-			: l10n.t('Node.js needs updating or npm needs installing (see the Development Environment section)');
+			: l10n.t('Needs Node.js / npm (see the Development Environment section). You can write scenarios without it');
 		const ti = new TreeItem(this.label);
 		ti.iconPath = new ThemeIcon('circle-slash', new ThemeColor('disabledForeground'));
 		const desc = typeof this.description === 'string' ?this.description :'';

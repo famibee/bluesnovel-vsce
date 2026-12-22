@@ -18,7 +18,7 @@
 "package.nls","cmd.devPrjSet","コマンド名（コマンドパレット・メニュー・ボタン）","Project Setting","Project Setting","Configuración del proyecto","",""
 "package.nls","cmd.devCrypto","コマンド名（コマンドパレット・メニュー・ボタン）","Encryption switching","Encryption switching","Alternar cifrado","",""
 "package.nls","cmd.devSwitch","コマンド名（コマンドパレット・メニュー・ボタン）","Switch engine (SKYNovel ⇔ BlueSNovel)","Switch engine (SKYNovel ⇔ BlueSNovel)","Cambiar de motor (SKYNovel ⇔ BlueSNovel)","",""
-"package.nls","cmd.nodeNeeded","コマンド名（コマンドパレット・メニュー・ボタン）","Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）","Node.js needs updating or npm needs installing (see the Development Environment section)","Hay que actualizar Node.js o instalar npm (consulte la sección «Entorno de desarrollo»)","",""
+"package.nls","cmd.nodeNeeded","コマンド名（コマンドパレット・メニュー・ボタン）","Node.js / npm が必要です（【開発環境】欄を確認）。シナリオは無くても書けます","Needs Node.js / npm (see the Development Environment section). You can write scenarios without it","Se necesita Node.js / npm (consulte la sección «Entorno de desarrollo»). Puede escribir guiones sin ellos","",""
 "package.nls","cmd.noIa32","コマンド名（コマンドパレット・メニュー・ボタン）","このプロジェクトの Electron（44 以降）では ia32 版を生成できません","This project's Electron (v44 or later) cannot build the ia32 version","El Electron de este proyecto (44 o posterior) no puede generar la versión ia32","",""
 "package.nls","cmd.open","コマンド名（コマンドパレット・メニュー・ボタン）","開く","Open","Abrir","",""
 "package.nls","cmd.openGui","コマンド名（コマンドパレット・メニュー・ボタン）","GUIで開く","Open in GUI","Abrir en la interfaz gráfica","",""
@@ -42,24 +42,24 @@
 [Start from a template](command:skynovel.TempWizard)","Puede empezar desde una plantilla ya preparada.
 [Empezar desde una plantilla](command:skynovel.TempWizard)","",""
 "package.nls","walkthrough.start.template.alt","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","テンプレート選択画面","Template selection screen","Pantalla de selección de plantilla","",""
-"package.nls","walkthrough.start.env.title","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","開発環境を整える","Prepare the development environment","Preparar el entorno de desarrollo","",""
-"package.nls","walkthrough.start.env.description","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","実行・ビルドに必要なものが入っているか確かめます。
-[案内を開く](command:skynovel.dlNode)","Check that what you need to run and build is installed.
-[Open the guide](command:skynovel.dlNode)","Compruebe que está instalado lo necesario para ejecutar y compilar.
+"package.nls","walkthrough.start.env.title","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","ゲームを実行する準備をする","Get ready to run your game","Prepararse para ejecutar el juego","",""
+"package.nls","walkthrough.start.env.description","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","ゲームの実行とビルドには Node.js が必要です。
+[案内を開く](command:skynovel.dlNode)","Node.js is needed to run and build the game.
+[Open the guide](command:skynovel.dlNode)","Node.js es necesario para ejecutar y compilar el juego.
 [Abrir la guía](command:skynovel.dlNode)","",""
 "package.nls","walkthrough.start.env.alt","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","アクティビティバーの BlueSNovel。開発環境の一覧","The BlueSNovel view in the activity bar, showing the development environment","La vista BlueSNovel de la barra de actividad, con el entorno de desarrollo","",""
-"package.nls","walkthrough.start.reference.title","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","タグを調べる","Look up tags","Consultar etiquetas","",""
-"package.nls","walkthrough.start.reference.description","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","書きながら、タグの引数や既定値を検索できます。
-[リファレンス検索を開く](command:skynovel.openReferencePallet)","Search tag arguments and defaults while you write.
-[Open the reference search](command:skynovel.openReferencePallet)","Busque los argumentos y valores predeterminados de las etiquetas mientras escribe.
+"package.nls","walkthrough.start.reference.title","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","シナリオを書く","Write your scenario","Escribir el guion","",""
+"package.nls","walkthrough.start.reference.description","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","doc/prj/script の .sn を開けば、Node.js が無くても書き始められます。タグの引数や既定値も検索できます。
+[リファレンス検索を開く](command:skynovel.openReferencePallet)","Open a .sn file in doc/prj/script and start writing, even without Node.js. You can search tag arguments and defaults as you go.
+[Open the reference search](command:skynovel.openReferencePallet)","Abra un archivo .sn en doc/prj/script y empiece a escribir, incluso sin Node.js. Puede buscar los argumentos y valores predeterminados de las etiquetas.
 [Abrir la búsqueda de referencia](command:skynovel.openReferencePallet)","",""
 "package.nls","walkthrough.start.reference.alt","ウォークスルー「BlueSNovel をはじめる」の文（見出し・説明・ボタン）","タグを一覧するリファレンス検索パレット","The reference search palette listing tags","La paleta de búsqueda de referencia con la lista de etiquetas","",""
 "l10n","Extension","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","拡張機能本体","Extension","Extensión","",""
 "l10n","Template","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts, views/stg/App.tsx）","テンプレ","Template","Plantilla","",""
-"l10n","Node.js / npm is being checked or is unavailable. See the Development Environment section.","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","Node.js / npm を確認中か、使えません。【開発環境】欄を確認して下さい","Node.js / npm is being checked or is unavailable. See the Development Environment section.","Node.js / npm se está comprobando o no está disponible. Consulte la sección «Entorno de desarrollo».","",""
+"l10n","Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","Node.js / npm を確認中か、使えません。実行とビルドに必要です。【開発環境】欄を確認して下さい","Node.js / npm is being checked or is unavailable. It is needed to run and build. See the Development Environment section.","Se está comprobando Node.js / npm o no está disponible. Es necesario para ejecutar y compilar. Consulte la sección «Entorno de desarrollo».","",""
 "l10n","-- Checking…","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- 確認中…","-- Checking…","-- Comprobando…","",""
 "l10n","-- Not found (npm will be used)","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- 見つかりません（npm を使います）","-- Not found (npm will be used)","-- No encontrado (se usará npm)","",""
-"l10n","-- Not found","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- 見つかりません","-- Not found","-- No encontrado","",""
+"l10n","-- Not found (needed to run and build)","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- 見つかりません（実行・ビルドに必要）","-- Not found (needed to run and build)","-- No encontrado (necesario para ejecutar y compilar)","",""
 "l10n","-- {0} ({1} or later required)","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- {0} ({1} 以上必須)","-- {0} ({1} or later required)","-- {0} (se requiere {1} o posterior)","",""
 "l10n","-- (skipped)","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- （割愛）","-- (skipped)","-- (omitido)","",""
 "l10n","-- {0} (preferred)","サイドバーのツリー（項目名・説明）（src/ActivityBar.ts）","-- {0}（優先）","-- {0} (preferred)","-- {0} (preferido)","",""
@@ -122,7 +122,7 @@
 "l10n","Freem! format zip","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","ふりーむ！形式 zip","Freem! format zip","zip con formato Freem!","",""
 "l10n","(Not available on Windows)","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","（Windowsでは使えません）","(Not available on Windows)","(No disponible en Windows)","",""
 "l10n","Cannot be built with this project's Electron (v44 or later)","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","このプロジェクトの Electron（44 以降）では生成できません","Cannot be built with this project's Electron (v44 or later)","No se puede generar con el Electron de este proyecto (44 o posterior)","",""
-"l10n","Node.js needs updating or npm needs installing (see the Development Environment section)","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","Node.js の更新か npm の導入が必要です（【開発環境】欄を確認）","Node.js needs updating or npm needs installing (see the Development Environment section)","Hay que actualizar Node.js o instalar npm (consulte la sección «Entorno de desarrollo»)","",""
+"l10n","Needs Node.js / npm (see the Development Environment section). You can write scenarios without it","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","Node.js / npm が必要です（【開発環境】欄を確認）。シナリオは無くても書けます","Needs Node.js / npm (see the Development Environment section). You can write scenarios without it","Se necesita Node.js / npm (consulte la sección «Entorno de desarrollo»). Puede escribir guiones sin ellos","",""
 "l10n","Unavailable {0}","サイドバーのツリー（項目名・説明）（src/PrjTreeItem.ts）","使用不可 {0}","Unavailable {0}","No disponible {0}","",""
 "l10n","Developer information","サイドバーのツリー（項目名・説明）（src/TreeDPDoc.ts）","開発者向け情報","Developer information","Información para desarrolladores","",""
 "l10n","Tag reference","サイドバーのツリー（項目名・説明）（src/TreeDPDoc.ts, server/src/LspWs.ts）","タグリファレンス","Tag reference","Referencia de etiquetas","",""
@@ -305,6 +305,7 @@ Ejemplo: Set-ExecutionPolicy RemoteSigned","",""
 "l10n","Download the installer and double-click it to open it.","開発環境の準備の手引き（views/envinfo.htm）","インストーラをダウンロードし、ダブルクリックで開いて下さい","Download the installer and double-click it to open it.","Descargue el instalador y ábralo con doble clic.","",""
 "l10n","Then follow the instructions to install. (Windows and Mac show similar screens, so the Windows screenshots are used here.)","開発環境の準備の手引き（views/envinfo.htm）","あとは指示に従ってインストールしていきます。（Windows / Mac 似たような画面なので、Windows のスナップショットで示します）","Then follow the instructions to install. (Windows and Mac show similar screens, so the Windows screenshots are used here.)","Después siga las instrucciones para instalar. (Windows y Mac muestran pantallas parecidas, así que aquí se usan capturas de Windows.)","",""
 "l10n","Basically, keep pressing Next, and check or specify the license agreement and the install location.","開発環境の準備の手引き（views/envinfo.htm）","基本はNextボタンを押していったり、使用許諾・インストール先などを確認・指定していきます。","Basically, keep pressing Next, and check or specify the license agreement and the install location.","Básicamente, siga pulsando Next y revise o indique el acuerdo de licencia, la ubicación de instalación, etc.","",""
+"l10n","You can write scenarios without Node.js. Install it when you want to run or build the game.","開発環境の準備の手引き（views/envinfo.htm）","シナリオは Node.js が無くても書けます。ゲームを実行・ビルドしたくなったら導入して下さい。","You can write scenarios without Node.js. Install it when you want to run or build the game.","Puede escribir guiones sin Node.js. Instálelo cuando quiera ejecutar o compilar el juego.","",""
 "l10n","It is fine to proceed without changing anything.","開発環境の準備の手引き（views/envinfo.htm）","特に変更せずそのままで進めても大丈夫です。","It is fine to proceed without changing anything.","Puede continuar sin cambiar nada.","",""
 "l10n","At one point there is a checkbox on this screen, so <strong>be sure to check it</strong>. It is required.","開発環境の準備の手引き（views/envinfo.htm）","途中、この画面でチェックボックスがありますので、<strong>必ずチェックを入れて下さい</strong>。必要な指定です。","At one point there is a checkbox on this screen, so <strong>be sure to check it</strong>. It is required.","En un momento aparece esta pantalla con una casilla; <strong>asegúrese de marcarla</strong>. Es necesaria.","",""
 "l10n","Wait for the installation on this screen.","開発環境の準備の手引き（views/envinfo.htm）","この画面でインストールを待ちます。","Wait for the installation on this screen.","Espere a que termine la instalación en esta pantalla.","",""
