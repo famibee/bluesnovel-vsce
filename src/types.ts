@@ -163,6 +163,7 @@ export type T_BJ_cut_round = {
 // --------------------------------------------------------------------
 //MARK: cnv_psd_face
 export type T_BJ_Psd2Layer = {
+	done?		: boolean;	// 合成まで終えた（PSD 側の問題 err があっても立つ）
 	aOrder: {
 		fp_tmp	: FULL_PATH;
 		extend: {

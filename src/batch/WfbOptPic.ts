@@ -76,6 +76,28 @@ export class WfbOptPic extends WatchFile {
 		// 前回 Node.js が無くてできなかった変換
 		const ws = this.pc.ctx.workspaceState;
 		if (ws.get(KEY_PENDING) || ws.get(KEY_LEFT)) this.#waitNpm();
+		// 変換の途中で閉じると、後から置いた画像が、目印も残らず未変換になる
+		else this.rescan();
+	}
+	//MARK: 監視で受けられなかった画像の変換
+	rescan() {
+		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
+
+		this.rescanSrc('doc/prj/*/*.{jpg,jpeg,png}', async ()=> {
+			if (! await ActivityBar.chkNpmForBatch()) {
+				await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
+				this.#waitNpm();
+				return;
+			}
+
+			// 直列キューの中では監視が届かないので、暗号化版はここで作り直す
+			await this.delOldDiff(this.#REG_DiffExtPic);
+			try {await this.#bat.go('prj_scan')}
+			finally {
+				await this.encByReg(this.#REG_DiffExtPic);
+				this.pc.lasyPathJson();
+			}
+		});
 	}
 	//MARK: Node.js が使えるようになったら、できなかった変換をする
 	#waitingNpm	= false;
@@ -89,20 +111,29 @@ export class WfbOptPic extends WatchFile {
 		.finally(()=> {this.#waitingNpm = false});
 	}
 	async #catchUp() {
-		for (const fsPath of this.#sLeftPsd) await this.#onCreChgFacePsd(Uri.file(fsPath));
-		this.#sLeftPsd.clear();
+		// 処理中にまた登録された分は残す
+		for (const fsPath of [...this.#sLeftPsd]) {
+			this.#sLeftPsd.delete(fsPath);
+			await this.#onCreChgFacePsd(Uri.file(fsPath));
+		}
 
 		const ws = this.pc.ctx.workspaceState;
 		if (ws.get(KEY_PENDING)) await this.#reconvAll();
 		if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_PIC]) return;
 
-		await this.pc.muteWatch(async ()=> {
-			await this.#bat.go('base_scan');
-			await this.#bat.go('prj_scan');
-			await this.#encAll(ptnSrcOptInPrj);
-			await this.pc.updPathJson();
+		const done = await this.pc.muteWatch(async ()=> {
+			// 監視を止めて元画像を移すので、暗号化版はここで作り直す
+			await this.delOldDiff(this.#REG_DiffExtPic);
+			try {
+				const base = await this.#bat.go('base_scan');
+				return await this.#bat.go('prj_scan') && base;
+			}
+			finally {
+				await this.encByReg(this.#REG_DiffExtPic);
+				await this.pc.updPathJson();
+			}
 		});
-		await ws.update(KEY_LEFT, false);
+		if (done) await ws.update(KEY_LEFT, false);	// 残っていれば次に開いた時にやり直す
 	}
 	async #reconvAll() {
 		if (! this.pc.ps.oWss[PROC_ID_PIC]) return;
@@ -112,11 +143,12 @@ export class WfbOptPic extends WatchFile {
 		await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
 		if (! await ActivityBar.chkNpmForBatch(true)) {this.#waitNpm(); return}
 
-		await this.pc.muteWatch(async ()=> {
-			await this.#bat.go('reconv');
+		const done = await this.pc.muteWatch(async ()=> {
+			const ret = await this.#bat.go('reconv');
 			await this.#encAll(ptnSrcOptInPrj);
+			return ret;
 		});
-		await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
+		if (done) await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
 	}
 
 	//MARK: #on追加・更新
@@ -200,7 +232,7 @@ export class WfbOptPic extends WatchFile {
 
 	#procOnOff(proc: 'enable'|'disable') {return this.pc.muteWatch(async ()=> {
 		// 暗号化状態での最適化状態切り替えの場合、切り替え前の暗号化ファイルを削除
-		await this.delOldDiff(/\.(jpe?g|png|svg|webp)$/);
+		await this.delOldDiff(this.#REG_DiffExtPic);
 
 		// 最適化・バッチ処理
 		try {
@@ -211,13 +243,14 @@ export class WfbOptPic extends WatchFile {
 		}
 		finally {
 			// 最適化ファイル・復元したファイルを暗号化
-			await this.encByReg(/\.(jpe?g|png|svg|webp)$/);
+			await this.encByReg(this.#REG_DiffExtPic);
 
 			// 拡張子が変わったので path.json を作り直す。暗号化版は匿名ファイル名を
 			// 指すので、暗号化して辞書が揃った後でないと平文名のまま残る
 			await this.pc.updPathJson();
 		}
 	})}
+	readonly	#REG_DiffExtPic	= /\.(jpe?g|png|svg|webp)$/;
 	async #encAll(ptn: string) {
 		await Promise.allSettled((await workspace.findFiles(ptn))
 			.map(uri=> this.pc.encIfNeeded(uri))
@@ -318,9 +351,7 @@ export class WfbOptPic extends WatchFile {
 			const fi = this.#bat.oBJ.hSize[o.nm];
 			if (! fi) return;
 
-			if (o.no_def) fi.webp_q = o.webp_q;
-			else delete fi.webp_q;
-			await this.#bat.chgBJ();
+			await this.#bat.setWebpQ(o.nm, o.no_def ?o.webp_q :undefined);
 
 			// 変換できない時は、次に開いた時の再変換（全件）に任せる
 			const was = this.pc.ctx.workspaceState.get(KEY_PENDING, false);
@@ -328,9 +359,9 @@ export class WfbOptPic extends WatchFile {
 			if (! await ActivityBar.chkNpmForBatch(true)) {this.#waitNpm(); return}
 
 			// 素材の日付は変わらないので、走査ではなく指定して再変換する
-			await this.#bat.go('reconv', o.nm);
+			const done = await this.#bat.go('reconv', o.nm);
 			await this.pc.encIfNeeded(Uri.file(`${this.pc.PATH_PRJ}${fi.fld_nm}.webp`));
-			await this.pc.ctx.workspaceState.update(KEY_PENDING, was);
+			if (done) await this.pc.ctx.workspaceState.update(KEY_PENDING, was);
 		});
 	}
 

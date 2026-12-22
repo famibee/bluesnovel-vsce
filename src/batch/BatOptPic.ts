@@ -70,10 +70,32 @@ export class BatOptPic {
 	}
 
 	//MARK: バッチ処理
-	async go(modeInp: T_modeInp, target?: string) {
+	// 一覧（oBJ）と指示ファイルを共有するので、一つずつ処理する
+	#last	: Promise<void>	= Promise.resolve();
+	#serial<T>(fnc: ()=> Promise<T>): Promise<T> {
+		const p = this.#last.then(fnc);
+		this.#last = p.then(()=> { /* 値は使わない */ }, ()=> { /* 失敗は呼び出し元へ。次の処理は続ける */ });
+		return p;
+	}
+	/** 戻り値は全件を処理できたか。個別の変換失敗（元画像を戻す）は処理済みに含む */
+	go(modeInp: T_modeInp, target?: string) {
+		return this.#serial(()=> this.#go(modeInp, target));
+	}
+	// ファイル個別の画質。実行中の変換の結果に上書きされないよう、順番を待つ
+	setWebpQ(nm: string, webp_q: number | undefined) {
+		return this.#serial(async ()=> {
+			const fi = this.oBJ.hSize[nm];
+			if (! fi) return;
+
+			if (webp_q === undefined) delete fi.webp_q;
+			else fi.webp_q = webp_q;
+			await this.chgBJ();
+		});
+	}
+	async #go(modeInp: T_modeInp, target?: string) {
 		await this.#ready;
 		// 無効化（元画像を戻すだけ）以外は node で変換する
-		if (modeInp !== 'disable' && ! await ActivityBar.chkNpmForBatch(modeInp === 'reconv')) return;	// 再変換は操作なので毎回知らせる
+		if (modeInp !== 'disable' && ! await ActivityBar.chkNpmForBatch(modeInp === 'reconv')) return false;	// 再変換は操作なので毎回知らせる
 
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_PIC, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
@@ -90,10 +112,11 @@ export class BatOptPic {
 			case 'prj_scan':	oWp.title = l10n.t('Scan the prj folder');	break;
 			case 'base_scan':	oWp.title = l10n.t('Scan the base folder');	break;
 		}
-		await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel, target));
+		const done = await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel, target));
 
 		o.mode = 'comp';
 		await this.pc.ps.cmd2Vue(o);
+		return done;
 	}
 
 	//MARK: 情報出力・表示更新
@@ -321,9 +344,10 @@ export class BatOptPic {
 		});
 
 		const aRes = await Promise.allSettled(aP.map(v=> (async ()=> {
-			if (tknCancel.isCancellationRequested) return;
+			if (tknCancel.isCancellationRequested) return false;	// 飛ばした
 			await v();
 			cnt();
+			return true;
 		})()));
 		const aNG = aRes.filter(r=> r.status === 'rejected');
 		if (aNG.length > 0) {
@@ -376,6 +400,7 @@ export class BatOptPic {
 		if (code !== undefined) await this.#restoreFailed(code);
 
 		prg.report({message: l10n.t('Done')});
+		return aRes.every(r=> r.status === 'rejected' || r.value) && (code === undefined || code === 0);
 	}
 	//MARK: コア変換処理
 	async #cnv(pathPrj: FULL_PATH, pathBase: FULL_PATH, do_move = true) {
@@ -411,6 +436,9 @@ export class BatOptPic {
 			const {prj, base} = full(v);
 			try {
 				await move(base, prj, {overwrite: true});
+				// 同じ名前の元画像が他に退避されていれば、出力はそちらのもの
+				const stem = base.replace(REG_EXT_ORG, '');
+				if (! ['.jpg', '.jpeg', '.png'].some(ext=> existsSync(stem + ext))) await this.pc.retireOutput(<FULL_PATH>prj.replace(REG_EXT_ORG, '.webp'), stem +'.webp');
 				this.#mFailed.set(normFp(prj), this.#sig(prj));
 				// eslint-disable-next-line @typescript-eslint/no-dynamic-delete
 				delete this.oBJ.hSize[getFn(prj)];

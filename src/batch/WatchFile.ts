@@ -120,6 +120,27 @@ export class WatchFile {
 	async init2th() {await this.pc.updPathJson()}
 
 
+	//MARK: 監視で受けられなかった元素材の処理
+	#sLeftSrc	= new Set<string>();	// 前回の処理で残った元素材
+	/** 前回の残り以外に元素材があれば、直列キューで fnc を実行する */
+	protected rescanSrc(ptn: string, fnc: ()=> Promise<void>) {
+		const find = async ()=> (await workspace.findFiles(new RelativePattern(this.pc.wsFld, ptn)))
+		.map(({fsPath})=> {
+			const {mtimeMs, size} = statSync(fsPath);
+			return `${fsPath}:${String(mtimeMs)}:${String(size)}`;
+		});
+		this.pc.addOwnSeq(async ()=> {
+			const before = await find();
+			if (before.every(k=> this.#sLeftSrc.has(k))) return;
+
+			await fnc();
+			// 失敗して戻した分で繰り返さないように覚える。処理中に置かれた分は含めない
+			const sBefore = new Set(before);
+			this.#sLeftSrc = new Set((await find()).filter(k=> sBefore.has(k)));
+		}, `RESCAN ${ptn}`);
+	}
+
+
 	//MARK: フォルダ監視
 	protected async watchFld(
 		pat		: string,	// 生成物入力パス Grb パターン

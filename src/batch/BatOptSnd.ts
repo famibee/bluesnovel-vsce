@@ -77,10 +77,21 @@ export class BatOptSnd {
 	}
 
 	//MARK: バッチ処理
-	async go(modeInp: T_modeInp) {
+	// 一覧（oBJ）と指示ファイルを共有するので、一つずつ処理する
+	#last	: Promise<void>	= Promise.resolve();
+	#serial<T>(fnc: ()=> Promise<T>): Promise<T> {
+		const p = this.#last.then(fnc);
+		this.#last = p.then(()=> { /* 値は使わない */ }, ()=> { /* 失敗は呼び出し元へ。次の処理は続ける */ });
+		return p;
+	}
+	/** 戻り値は全件を処理できたか。個別の変換失敗（元素材を戻す）は処理済みに含む */
+	go(modeInp: T_modeInp) {
+		return this.#serial(()=> this.#go(modeInp));
+	}
+	async #go(modeInp: T_modeInp) {
 		await this.#ready;
 		// 無効化（元素材を戻すだけ）以外は ffmpeg で変換する
-		if (modeInp !== 'disable' && ! await BatOptSnd.chkFfmpeg(modeInp === 'reconv')) return;	// 再変換は操作なので毎回知らせる
+		if (modeInp !== 'disable' && ! await BatOptSnd.chkFfmpeg(modeInp === 'reconv')) return false;	// 再変換は操作なので毎回知らせる
 
 		const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id: PROC_ID_SND, mode: 'wait'};
 		await this.pc.ps.cmd2Vue(o);	// 処理中はトグルスイッチを無効にする
@@ -97,10 +108,11 @@ export class BatOptSnd {
 			case 'prj_scan':	oWp.title = l10n.t('Scan the prj folder');	break;
 			case 'base_scan':	oWp.title = l10n.t('Scan the base folder');	break;
 		}
-		await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel));
+		const done = await window.withProgress(oWp, (prg, tknCancel)=> this.#proc(modeInp, prg, tknCancel));
 
 		o.mode = 'comp';
 		await this.pc.ps.cmd2Vue(o);
+		return done;
 	}
 
 	//MARK: 情報出力・表示更新
@@ -258,9 +270,10 @@ export class BatOptSnd {
 		});
 
 		const aRes = await Promise.allSettled(aP.map(v=> (async ()=> {
-			if (tknCancel.isCancellationRequested) return;
+			if (tknCancel.isCancellationRequested) return false;	// 飛ばした
 			await v();
 			cnt();
+			return true;
 		})()));
 		const aNG = aRes.filter(r=> r.status === 'rejected');
 		if (aNG.length > 0) {
@@ -298,6 +311,7 @@ export class BatOptSnd {
 		}
 
 		prg.report({message: l10n.t('Done')});
+		return aRes.every(r=> r.status === 'rejected' || r.value);
 	}
 
 
@@ -363,6 +377,12 @@ export class BatOptSnd {
 			const pathBack = dir +'/'+ name + ext;
 			try {await move(pathBase, pathBack, {overwrite: true})}
 			catch {throw new Error(l10n.t('Audio conversion failed. The original material is at {0}: {1}', pathBase, msg), {cause: e})}
+
+			// 同じ名前の元素材が他に退避されていれば、出力はそちらのもの
+			const stem = dirBase +'/'+ name;
+			if (do_move && ! ['.mp3', '.wav'].some(e2=> existsSync(stem + e2))) {
+				for (const e2 of ['.m4a', '.aac', '.ogg']) await this.pc.retireOutput(<FULL_PATH>(dir +'/'+ name + e2), stem + e2);
+			}
 
 			this.#mFailed.set(normFp(pathBack), this.#sig(pathBack));
 			// eslint-disable-next-line @typescript-eslint/no-dynamic-delete

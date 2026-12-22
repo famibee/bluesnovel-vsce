@@ -54,7 +54,29 @@ export class WfbOptSnd extends WatchFile {
 
 		// ffmpeg は、開き直した時か、開発環境の再確認ボタンで調べ直す
 		this.pc.push(ActivityBar.onDidRefresh(()=> {void this.#catchUp()}));
-		await this.#catchUp();
+		void this.#catchUp();	// 全件の変換になりうるので、初期化は待たせない
+		// 変換の途中で閉じると、後から置いた音声が、目印も残らず未変換になる
+		const ws = this.pc.ctx.workspaceState;
+		if (! (ws.get(KEY_PENDING) || ws.get(KEY_LEFT))) this.rescan();
+	}
+	//MARK: 監視で受けられなかった音声の変換
+	rescan() {
+		if (! this.pc.ps.oWss[PROC_ID_SND]) return;
+
+		this.rescanSrc('doc/prj/*/*.{mp3,wav}', async ()=> {
+			if (! await BatOptSnd.chkFfmpeg()) {
+				await this.pc.ctx.workspaceState.update(KEY_LEFT, true);
+				return;
+			}
+
+			// 直列キューの中では監視が届かないので、暗号化版はここで作り直す
+			await this.delOldDiff(this.#REG_DiffExtSnd);
+			try {await this.#bat.go('prj_scan')}
+			finally {
+				await this.encByReg(this.#REG_DiffExtSnd);
+				this.pc.lasyPathJson();
+			}
+		});
 	}
 	//MARK: ffmpeg が無くてできなかった変換をする
 	#catching	= false;
@@ -69,13 +91,19 @@ export class WfbOptSnd extends WatchFile {
 			if (ws.get(KEY_PENDING)) await this.reconv();
 			if (! ws.get(KEY_LEFT) || ! this.pc.ps.oWss[PROC_ID_SND]) return;
 
-			await this.pc.muteWatch(async ()=> {
-				await this.#bat.go('base_scan');
-				await this.#bat.go('prj_scan');
-				await this.encByReg(this.#REG_DiffExtSnd);
-				await this.pc.updPathJson();
+			const done = await this.pc.muteWatch(async ()=> {
+				// 監視を止めて元素材を移すので、暗号化版はここで作り直す
+				await this.delOldDiff(this.#REG_DiffExtSnd);
+				try {
+					const base = await this.#bat.go('base_scan');
+					return await this.#bat.go('prj_scan') && base;
+				}
+				finally {
+					await this.encByReg(this.#REG_DiffExtSnd);
+					await this.pc.updPathJson();
+				}
 			});
-			await ws.update(KEY_LEFT, false);
+			if (done) await ws.update(KEY_LEFT, false);	// 残っていれば次に開いた時にやり直す
 		}
 		catch (e) {console.error('fn:WfbOptSnd.ts catchUp %o', e)}
 		finally {this.#catching = false}
@@ -188,18 +216,18 @@ export class WfbOptSnd extends WatchFile {
 		await this.pc.ctx.workspaceState.update(KEY_PENDING, true);
 		if (! await BatOptSnd.chkFfmpeg(true)) return;
 
-		await this.pc.muteWatch(async ()=> {
+		const done = await this.pc.muteWatch(async ()=> {
 			// 現状、UI的に「常にエンコーダー変更」なので、旧全生成物削除→全変換
 			// 暗号化状態でのエンコーダー変更の場合、変更前の暗号化ファイルを削除
 			await this.delOldDiff(this.#REG_DiffExtSnd);
 
-			try {await this.#bat.go('reconv')}
+			try {return await this.#bat.go('reconv')}
 			finally {
 				await this.encByReg(this.#REG_DiffExtSnd);
 				await this.pc.updPathJson();	// コーデックで拡張子が変わる
 			}
 		});
-		await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
+		if (done) await this.pc.ctx.workspaceState.update(KEY_PENDING, false);
 	}
 
 }

@@ -229,10 +229,15 @@ export class Project {
 			this.#diff,
 			()=> this.#isCryptoMode,
 			this.#ps,
-			// 監視処理中に捨てたイベントの穴埋め。どちらも内容で判定するので、
+			// 監視処理中に捨てたイベントの穴埋め。どれも内容で判定するので、
 			// 変化が無ければ何も起きない
 			()=> {
-				void this.#initCrypto();
+				void this.#initCrypto()
+				.catch((e: unknown)=> {console.error('fn:Project.ts onDropped %o', e)})
+				.finally(()=> {	// 暗号化と同時に元素材を動かさない
+					this.#optPic.rescan();
+					this.#optSnd.rescan();
+				});
 				this.#pc.lasyPathJson();
 			},
 		);

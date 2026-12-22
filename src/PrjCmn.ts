@@ -14,7 +14,7 @@ import {PrjBtnName, statBreak} from './PrjTreeItem';
 
 import type {Disposable, ExtensionContext, Memento, TaskExecution, WorkspaceFolder} from 'vscode';
 import {l10n, ProgressLocation, window, tasks, Task, ShellExecution, Uri} from 'vscode';
-import {copySync, readJsonSync} from 'fs-extra';
+import {copySync, existsSync, move, readJsonSync, remove} from 'fs-extra';
 
 
 export	const	FLD_PRJ_BASE	= 'prj_base';
@@ -238,8 +238,12 @@ export class PrjCmn {
 			return;
 		}
 
-		// 末尾に追加 - push
-		if (this.#aQSeq.push({uniq, fnc}) !== 1) return;
+		this.addOwnSeq(fnc, uniq);
+	}
+	/** 監視の届けでない処理の追加。監視を止めている間でも捨てない */
+	addOwnSeq(fnc: ()=> Promise<void>, uniq: string) {
+		// 末尾に追加 - push。実行中なら、その続きで処理される
+		if (this.#aQSeq.push({uniq, fnc}) !== 1 || this.#running) return;
 			// 空じゃなかったならすでに動いてる
 			// const isEmpty = this.#aQ.length === 0;
 			// this.#aQSeq.push(fnc);	// 末尾に追加 - push
@@ -252,7 +256,9 @@ export class PrjCmn {
 	#aQSeq: T_QSeq[] = [];
 	#tiLasyQ: NodeJS.Timeout | undefined = undefined;
 
-	watchFile	= true;
+	/** 監視の届けを受けるか。直列キューの実行中と、止めている間は受けない */
+	get watchFile() {return ! this.#running && this.#nMute === 0}
+	#nMute		= 0;
 
 	#onDropped	: ()=> void	= ()=> { /* empty */ };
 	#running	= false;
@@ -260,7 +266,6 @@ export class PrjCmn {
 
 	//MARK: 直列実行キュー実行
 	async doSeq() {
-		this.watchFile = false;
 		this.#running = true;
 
 		let q: T_QSeq | undefined;
@@ -274,18 +279,44 @@ export class PrjCmn {
 		}
 
 		this.#running = false;
-		this.watchFile = true;
 		if (this.#dropped) {
 			this.#dropped = false;
 			if (! this.#disposed) this.#onDropped();
 		}
 	}
 
+	/**
+	 * 変換に失敗して元素材を戻した時、古い出力を退避先へ退ける（並ぶと素材の指定が
+	 * 重複する）。最後の正常な版かもしれないので消さない。作業ファイルと重ならない名前にする
+	 */
+	// 同じ名前の元素材が並んで失敗すると重なるので、一つずつ処理する
+	#qRetire	: Promise<void>	= Promise.resolve();
+	retireOutput(fpOut: FULL_PATH, fpBaseOut: string): Promise<void> {
+		// 掴まれていて移せない時も、呼び出し元の後始末は続ける
+		const p = this.#qRetire
+		.then(()=> this.#retire(fpOut, fpBaseOut))
+		.catch((e: unknown)=> {console.error('fn:PrjCmn.ts retireOutput %o', e)});
+		this.#qRetire = p;
+		return p;
+	}
+	async #retire(fpOut: FULL_PATH, fpBaseOut: string) {
+		if (! existsSync(fpOut)) return;
+
+		await move(fpOut, fpBaseOut +'.bak', {overwrite: true});
+		const {pathCn, pp} = this.diff.path2cn(normFp(fpOut));
+		if (! pathCn) return;
+
+		await remove(pathCn);
+		this.diff.del(pp);
+		await this.diff.save();
+	}
+
 	/** ファイル監視を止めて処理する（自分の書き換えに反応しないように） */
 	async muteWatch<T>(fnc: ()=> Promise<T>): Promise<T> {
-		this.watchFile = false;
+		// 重なって呼ばれるので数える。先に終わった方が、後の分まで解除しないように
+		++this.#nMute;
 		try {return await fnc()}
-		finally {this.watchFile = true}
+		finally {--this.#nMute}
 	}
 
 

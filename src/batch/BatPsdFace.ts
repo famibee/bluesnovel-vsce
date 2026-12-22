@@ -17,7 +17,7 @@ import PSD from 'psd.js';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {remove, outputFile, ensureDir, writeJson} from 'fs-extra/esm';
+import {remove, outputFile, ensureDir, writeJson, readJson} from 'fs-extra/esm';
 import {ActivityBar} from '../ActivityBar';
 
 
@@ -101,6 +101,9 @@ export class BatPsdFace {
 
 		await writeJson(this.#PATH_BJ, oBJ, {encoding: 'utf8'});
 		await this.pc.exeBatch('cnv_psd_face', '');
+		// npm i の失敗・中止などは、書かずに次の機会でやり直す。
+		// PSD 側の問題（はみ出し等）は、やり直しても同じなので書く
+		if (! (<T_BJ_Psd2Layer>await readJson(this.#PATH_BJ, {encoding: 'utf8'})).done) return;
 
 		// 次に開いた時は、この日付で変換の要否を決める。途中で閉じても
 		// やり直せるように、画像が出揃ってから書く
@@ -111,6 +114,7 @@ export class BatPsdFace {
 		const pp_out = `face/${fn}.png`;
 		const path_out = this.pc.PATH_PRJ + pp_out;
 		const bm = layer.blendingMode();
+		this.#skipEmptyMask(layer);
 		const ret = `${
 			is_canvas_size ?';' :''
 		}\t[add_face name=${fn} dx=${String(left)} dy=${String(top)}${
@@ -162,6 +166,18 @@ export class BatPsdFace {
 
 		return ret;
 	}
+	// べた塗りなどは大きさ 0 のマスクを持ち、psd.js は画像の解析で例外にする。
+	// 中身は圧縮方式の 2 バイトだけなので、長さ 0 として読み飛ばさせる
+	#skipEmptyMask(layer: T_PSD.Node.Layer['layer']) {
+		const {mask, channelsInfo} = <{
+			mask: {width?: number; height?: number};
+			channelsInfo: {id: number; length: number}[];
+		}><unknown>layer;
+		if (mask.width && mask.height) return;
+
+		for (const c of channelsInfo) if (c.id === -2 && c.length === 2) c.length = 0;
+	}
+
 		readonly #REG_NG_PSD_LAYNM	= /[\\/:*?"<>|.\s]/g;
 
 }

@@ -41,8 +41,6 @@ function exit(mes: string, exit_code = 0) {
 
 readJson(fnBJ, {encoding: 'utf8'})
 .then(async (oBJ: T_BJ_Psd2Layer)=> {try {
-	if (oBJ.err) {exit(oBJ.err, 5); return}
-
 	function log_exit(mes: string, exit_code = 0) {
 		writeJsonSync(fnBJ, oBJ, {encoding: 'utf8'});
 		exit(mes, exit_code);
@@ -53,7 +51,16 @@ readJson(fnBJ, {encoding: 'utf8'})
 		.extend(extend)
 		.toFile(PATH_PRJ + pp_out)
 	));
-	for (const r of aRes) if (r.status === 'rejected') console.error(r.reason);
+	const aNG = aRes.filter(r=> r.status === 'rejected');
+	for (const r of aNG) console.error(r.reason);
+	if (aNG.length > 0) {exit(String(aNG[0]?.reason), 20); return}
+
+	// ここまで来れば、やり直しても結果は同じ。呼び出し側は終了コードでなくこれを見る
+	oBJ.done = true;
+	writeJsonSync(fnBJ, oBJ, {encoding: 'utf8'});
+
+	// 一部のレイヤーに問題があっても、残りは作ってから知らせる
+	if (oBJ.err) {exit(oBJ.err, 5); return}
 
 	log_exit(t('Done'));
 
