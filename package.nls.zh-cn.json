@@ -18,6 +18,7 @@
   "cmd.devPrjSet": "项目设置",
   "cmd.devCrypto": "切换加密",
   "cmd.devSwitch": "切换引擎（SKYNovel ⇔ BlueSNovel）",
+  "cmd.importAirNovel": "导入 AIRNovel 项目",
   "cmd.nodeNeeded": "需要 Node.js / npm（请查看“开发环境”栏）。没有它也可以编写剧本",
   "cmd.noIa32": "此项目的 Electron（44 及以上）无法生成 ia32 版",
   "cmd.open": "打开",

@@ -165,6 +165,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 			ctx.subscriptions.push(
 				window.registerTreeDataProvider('skynovel-dev', this),
 				commands.registerCommand('skynovel.TempWizard', ()=> this.#openTempWizard()),
+				commands.registerCommand('skynovel.importAirNovel', ()=> import('./airnovel/Command').then(({importAirNovel})=> importAirNovel(ctx))),
 				commands.registerCommand('skynovel.refreshEnv', ()=> this.#refreshEnv()),	// refreshボタン
 				commands.registerCommand('skynovel.dlNode', ()=> this.#openEnvInfo()),
 				commands.registerCommand('skynovel.openExtRepo', ()=> env.openExternal(Uri.parse(URL_EXT_REPO))),

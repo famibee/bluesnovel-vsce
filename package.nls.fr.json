@@ -18,6 +18,7 @@
   "cmd.devPrjSet": "Paramètres du projet",
   "cmd.devCrypto": "Basculer le chiffrement",
   "cmd.devSwitch": "Changer de moteur (SKYNovel ⇔ BlueSNovel)",
+  "cmd.importAirNovel": "Importer un projet AIRNovel",
   "cmd.nodeNeeded": "Node.js / npm est nécessaire (voir la section « Environnement de développement »). Vous pouvez écrire des scénarios sans",
   "cmd.noIa32": "L'Electron de ce projet (v44 ou ultérieur) ne permet pas de compiler la version ia32",
   "cmd.open": "Ouvrir",

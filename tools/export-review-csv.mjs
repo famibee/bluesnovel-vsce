@@ -48,7 +48,7 @@ const walk = (dir, exts, out = []) => {
 	return out;
 };
 const unq = (s) => JSON.parse('"' + s.replace(/"/g, '\\"').replace(/\\'/g, "'") + '"');
-const RE_L10N = /(?<![\w.])(?:l10n\.)?t\(\s*'((?:[^'\\]|\\.)*)'/g;	// l10n.t('…') / t('…')
+const RE_L10N = /(?<![\w.])(?:l10n\.)?tr?\(\s*'((?:[^'\\]|\\.)*)'/g;	// l10n.t('…') / t('…') / tr('…')
 const RE_HTM = /\{\{\{?(.+?)\}?\}\}/g;	// {{…}}（webview の html）
 const key2files = new Map();
 const addUse = (key, file) => {
@@ -88,6 +88,8 @@ const l10nScene = (key) => {
 	return `${scene}（${files.join(', ')}）`;
 };
 const l10nJa = readJson('l10n/bundle.l10n.ja.json');
+// 動的に引くキー（src/airnovel/Analyze.ts の規則の一覧。tr(rule) で引く）
+for (const m of readFileSync(join(root, 'src/airnovel/Analyze.ts'), 'utf8').matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (Object.hasOwn(l10nJa, m[1])) addUse(m[1], 'src/airnovel/Analyze.ts');
 
 // ---- 書き出し -------------------------------------------------------------
 const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;

@@ -18,6 +18,7 @@
   "cmd.devPrjSet": "Project Setting",
   "cmd.devCrypto": "Encryption switching",
   "cmd.devSwitch": "Switch engine (SKYNovel ⇔ BlueSNovel)",
+  "cmd.importAirNovel": "Import an AIRNovel project",
   "cmd.nodeNeeded": "Needs Node.js / npm (see the Development Environment section). You can write scenarios without it",
   "cmd.noIa32": "This project's Electron (v44 or later) cannot build the ia32 version",
   "cmd.open": "Open",

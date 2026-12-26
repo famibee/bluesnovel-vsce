@@ -471,6 +471,10 @@
 			{
 				"command": "skynovel.TempWizard",
 				"title": "%cmd.tempWizard%"
+			},
+			{
+				"command": "skynovel.importAirNovel",
+				"title": "%cmd.importAirNovel%"
 			}
 		],
 		"viewsContainers": {
@@ -518,6 +522,10 @@
 					"command": "skynovel.refreshEnv",
 					"when": "view == skynovel-dev",
 					"group": "navigation"
+				},
+				{
+					"command": "skynovel.importAirNovel",
+					"when": "view == skynovel-dev"
 				}
 			],
 			"view/item/context": [

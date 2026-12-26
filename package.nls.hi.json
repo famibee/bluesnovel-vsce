@@ -18,6 +18,7 @@
   "cmd.devPrjSet": "प्रोजेक्ट सेटिंग",
   "cmd.devCrypto": "एन्क्रिप्शन बदलें",
   "cmd.devSwitch": "इंजन बदलें (SKYNovel ⇔ BlueSNovel)",
+  "cmd.importAirNovel": "AIRNovel प्रोजेक्ट आयात करें",
   "cmd.nodeNeeded": "Node.js / npm चाहिए (“विकास परिवेश” खंड देखें)। इनके बिना भी आप कहानी लिख सकते हैं",
   "cmd.noIa32": "इस प्रोजेक्ट का Electron (v44 या उसके बाद का) ia32 संस्करण नहीं बना सकता",
   "cmd.open": "खोलें",

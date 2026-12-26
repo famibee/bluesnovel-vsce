@@ -33,6 +33,20 @@ const oBuild: BuildOptions = {
 	}
 }
 
+{	// === AIRNovel 移行の拡大処理（別プロセス。sharp は出力先のもの）===
+	const ctx = await context({
+		...oBuild,
+		entryPoints	: {airnovel_scale: './src/airnovel/scaleMain.ts'},
+		platform	: 'node',
+		format		: 'cjs',
+		external	: ['sharp'],
+	});
+	if (watch) await ctx.watch(); else {
+		await ctx.rebuild();
+		await ctx.dispose();
+	}
+}
+
 {	// === フォント最適化の worker（subset-font = HarfBuzz の WASM）===
 	// WASM は同期で動き、拡張機能ホストを固めるので別スレッドにしている（src/batch/subset_font_worker.ts）。
 	//
