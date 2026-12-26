@@ -383,5 +383,6 @@
 	"single-character macro": "한 글자 매크로",
 	"sound buffer": "사운드 버퍼",
 	"assignment variable": "대입 변수",
-	"jump target": "점프 대상"
+	"jump target": "점프 대상",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "발행자 이름은 폴더 이름으로 쓸 수 없으므로 build/installer.nsh 에는 임시 값을 씁니다"
 }

@@ -383,5 +383,6 @@
 	"single-character macro": "单字符宏",
 	"sound buffer": "声音缓冲区",
 	"assignment variable": "赋值变量",
-	"jump target": "跳转目标"
+	"jump target": "跳转目标",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "发行者名称不能用作文件夹名，因此在 build/installer.nsh 中写入占位值"
 }

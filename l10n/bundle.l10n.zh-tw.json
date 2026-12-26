@@ -383,5 +383,6 @@
 	"single-character macro": "單字元巨集",
 	"sound buffer": "聲音緩衝區",
 	"assignment variable": "指派變數",
-	"jump target": "跳轉目標"
+	"jump target": "跳轉目標",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "發行者名稱無法作為資料夾名稱，因此在 build/installer.nsh 中寫入暫定值"
 }

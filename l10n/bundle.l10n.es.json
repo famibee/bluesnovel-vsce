@@ -383,5 +383,6 @@
 	"single-character macro": "macro de un carácter",
 	"sound buffer": "búfer de sonido",
 	"assignment variable": "variable de asignación",
-	"jump target": "destino de salto"
+	"jump target": "destino de salto",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "El nombre del editor no sirve como nombre de carpeta, por lo que se escribe un valor provisional en build/installer.nsh"
 }

@@ -383,5 +383,6 @@
 	"single-character macro": "一文字マクロ文字",
 	"sound buffer": "サウンドバッファ",
 	"assignment variable": "代入変数",
-	"jump target": "ジャンプ先"
+	"jump target": "ジャンプ先",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "発行者名はフォルダ名に使えないので、build/installer.nsh には仮の値を書きます"
 }

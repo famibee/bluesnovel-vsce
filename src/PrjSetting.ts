@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {isUnsafeDirName} from './unsafeDirName';
 import type {T_V2E_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
 import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
@@ -331,6 +332,8 @@ export class PrjSetting implements Disposable {
 			p.appBundleId = p.appId = `com.fc2.blog.famibee.skynovel.${c.save_ns}`;
 			p.appCopyright = `(c)${c.book.creator}`;
 			p.author = c.book.creator;
+			// 発行者名を変えた時だけ知らせる（他の項目を直すたびに出さない）
+			if (p.publisher !== c.book.publisher && c.book.publisher !== '' && isUnsafeDirName(c.book.publisher)) void window.showWarningMessage(l10n.t('The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh'));
 			p.publisher = c.book.publisher;
 			p.homepage = c.book.pub_url;
 
@@ -362,22 +365,22 @@ export class PrjSetting implements Disposable {
 
 			// build/include/readme.txt
 			replaceRegsFile(this.#PATH_README4FREEM, [
-			[/(【Version】)[^\n]+/g, `$1${escRep(c.book.version)}`],
-			[/(【タイトル】)[^\n]+/g, `$1${escRep(c.book.title)}`],
-			[/(【著 作 者】)[^\n]+/g, `$1${escRep(c.book.creator)}`],
-			[/(【連 絡 先】メール： )[^\n]+/, `$1${escRep(c.book.cre_url)}`],
+			[/(【Version】)[^\r\n]*/g, `$1${escRep(c.book.version)}`],
+			[/(【タイトル】)[^\r\n]*/g, `$1${escRep(c.book.title)}`],
+			[/(【著 作 者】)[^\r\n]*/g, `$1${escRep(c.book.creator)}`],
+			[/(【連 絡 先】メール： )[^\r\n]*/, `$1${escRep(c.book.cre_url)}`],
 			[	// ついでに発表年を
-				/(Copyright \(C\) )\d+ "([^"]+)"/g,
+				/(Copyright \(C\) )\d+ "(?:[^\r\n]*?"(?=[ \t]+All Rights|[ \t]*\r?$)|[^"\r\n]*")/gm,
 				`$1${String(CopyrightYear)} "${escRep(c.book.publisher)}"`
 			],
 			// eslint-disable-next-line no-irregular-whitespace
-			[/(　　　　　　ＷＥＢ： )[^\n]+/g, `$1${escRep(c.book.pub_url)}`],
+			[/(　　　　　　ＷＥＢ： )[^\r\n]*/g, `$1${escRep(c.book.pub_url)}`],
 			], false);
 
 			// build/installer.nsh
 			replaceRegsFile(this.#PATH_INS_NSH, [
 				// NSIS の文字列では `$` は `$$`、`"` は `$\"`
-				[/(!define PUBLISHER ").+"/, `$1${escRep(c.book.publisher.replaceAll('$', '$$$$').replaceAll('"', '$\\"'))}"`],
+				[/(!define PUBLISHER ")[^\r\n]*"/, `$1${escRep((isUnsafeDirName(c.book.publisher) ?'⚠️未設定⚠️' :c.book.publisher).replaceAll('$', '$$$$').replaceAll('"', '$\\"'))}"`],
 			], false);
 
 		}	break;

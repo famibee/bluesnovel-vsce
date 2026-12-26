@@ -383,5 +383,6 @@
 	"single-character macro": "ماكرو الحرف الواحد",
 	"sound buffer": "المخزن المؤقت للصوت",
 	"assignment variable": "متغير الإسناد",
-	"jump target": "هدف القفز"
+	"jump target": "هدف القفز",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "‏لا يمكن استخدام اسم الناشر اسمًا لمجلد، لذا تُكتب قيمة مؤقتة في build/installer.nsh"
 }

@@ -455,3 +455,4 @@ Example: Set-ExecutionPolicy RemoteSigned","관리자 권한으로 연 PowerShel
 "l10n","sound buffer","入力中のシナリオ（.sn）に出る診断（波線）・ホバー・補完・リンクの説明（server/src/LspWs.ts）","サウンドバッファ","sound buffer","사운드 버퍼","",""
 "l10n","assignment variable","入力中のシナリオ（.sn）に出る診断（波線）・ホバー・補完・リンクの説明（server/src/LspWs.ts）","代入変数","assignment variable","대입 변수","",""
 "l10n","jump target","入力中のシナリオ（.sn）に出る診断（波線）・ホバー・補完・リンクの説明（server/src/LspWs.ts）","ジャンプ先","jump target","점프 대상","",""
+"l10n","The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh","通知・進捗・ダイアログなどの実行時メッセージ（src/PrjSetting.ts）","発行者名はフォルダ名に使えないので、build/installer.nsh には仮の値を書きます","The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh","발행자 이름은 폴더 이름으로 쓸 수 없으므로 build/installer.nsh 에는 임시 값을 씁니다","",""

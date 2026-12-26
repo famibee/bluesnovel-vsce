@@ -383,5 +383,6 @@
 	"single-character macro": "एक-अक्षर मैक्रो",
 	"sound buffer": "ध्वनि बफ़र",
 	"assignment variable": "मान वाला वेरिएबल",
-	"jump target": "जंप लक्ष्य"
+	"jump target": "जंप लक्ष्य",
+	"The publisher name cannot be used as a folder name, so a placeholder is written to build/installer.nsh": "प्रकाशक का नाम फ़ोल्डर नाम के रूप में उपयोग नहीं हो सकता, इसलिए build/installer.nsh में अस्थायी मान लिखा जाता है"
 }
