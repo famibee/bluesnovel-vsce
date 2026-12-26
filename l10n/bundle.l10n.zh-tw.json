@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...（以下省略）",
 	"Macro": "巨集",
 	"Tag": "標籤",
+	"Plugin-defined tag": "外掛定義的標籤",
 	"Defined at: {0}": "定義位置：{0}",
 	"[Required]": "【必填】",
 	"(Tag added by a plugin)": "（由外掛新增的標籤）",

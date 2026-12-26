@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...(resto omitido)",
 	"Macro": "Macro",
 	"Tag": "Etiqueta",
+	"Plugin-defined tag": "Etiqueta definida por un complemento",
 	"Defined at: {0}": "Definido en: {0}",
 	"[Required]": "[Obligatorio]",
 	"(Tag added by a plugin)": "(Etiqueta añadida por un complemento)",

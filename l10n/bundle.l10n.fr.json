@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...(omis)",
 	"Macro": "Macro",
 	"Tag": "Balise",
+	"Plugin-defined tag": "Balise définie par un plugin",
 	"Defined at: {0}": "Défini à : {0}",
 	"[Required]": "[Obligatoire]",
 	"(Tag added by a plugin)": "(Balise ajoutée par un plugin)",

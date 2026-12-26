@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...(생략)",
 	"Macro": "매크로",
 	"Tag": "태그",
+	"Plugin-defined tag": "플러그인 정의 태그",
 	"Defined at: {0}": "정의 위치: {0}",
 	"[Required]": "[필수]",
 	"(Tag added by a plugin)": "(플러그인이 추가한 태그)",

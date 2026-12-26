@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...(omitido)",
 	"Macro": "Macro",
 	"Tag": "Tag",
+	"Plugin-defined tag": "Tag definida por plugin",
 	"Defined at: {0}": "Definido em: {0}",
 	"[Required]": "[Obrigatório]",
 	"(Tag added by a plugin)": "(Tag adicionada por um plugin)",

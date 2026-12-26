@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...(محذوف)",
 	"Macro": "ماكرو",
 	"Tag": "وسم",
+	"Plugin-defined tag": "وسم معرّف في إضافة",
 	"Defined at: {0}": "معرّف في: {0}",
 	"[Required]": "[مطلوب]",
 	"(Tag added by a plugin)": "(وسم أضافته إضافة)",

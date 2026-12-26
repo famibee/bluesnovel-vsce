@@ -826,7 +826,7 @@ sys:TextLayer.Back.Alpha`.split('\n');
 			? {
 				// URL_SKY_DOC を使うこと。BlueSNovel 用の差し替えがこの文字列を
 				// 探すので、直書きすると置換が黙って効かなくなる
-				kind: 'markdown', value: `$(book)[タグリファレンス](https://${URL_SKY_DOC}tag.html#${tag_nm})
+				kind: 'markdown', value: `[${t('Tag reference')}](https://${URL_SKY_DOC}tag.html#${tag_nm})
 
 ---
 ${sum}`,
@@ -1151,10 +1151,10 @@ ${
 		const pd = this.#hDefPlugin[u.nm];
 		if (pd) return {range: u.rng, value:
 `~~~skynovel
-(プラグイン定義タグ) [${u.nm}]
+(${t('Plugin-defined tag')}) [${u.nm}]
 ~~~
 ---
-[定義位置：${ getFn(pd.uri) }](${ this.#uriStr(pd.uri) }#L${ String(pd.sl +1) })`
+[${ t('Defined at: {0}', getFn(pd.uri)) }](${ this.#uriStr(pd.uri) }#L${ String(pd.sl +1) })`
 		};
 
 		return undefined;
@@ -1168,7 +1168,7 @@ ${
 			const mpd = param.find(({name})=> name === prK);
 			if (! mpd) return null;
 
-			return this.#genPrm2Md(mpd) +` ...以下略]
+			return this.#genPrm2Md(mpd) + t(' ...(omitted)') +`]
 ~~~
 ---`+ this.#prmMat2md([mpd], hVal);
 		}

@@ -276,6 +276,7 @@
 	" ...(omitted)": " ...以下略",
 	"Macro": "マクロ",
 	"Tag": "タグ",
+	"Plugin-defined tag": "プラグイン定義タグ",
 	"Defined at: {0}": "定義位置：{0}",
 	"[Required]": "【必須】",
 	"(Tag added by a plugin)": "（プラグインにより追加されたタグ）",
