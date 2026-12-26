@@ -185,7 +185,8 @@ export class Config extends ConfigBase {
 	}
 	#addPath(hFn2Path: T_Fn2Path, dir: string, nm: string, aD: T_H_ADIAG[]) {
 		const {name: fn, base, ext} = parse(nm);
-		const ext2 = ext.slice(1);
+		// 検索は小文字の拡張子と照合する。パスのファイル名は変えない
+		const ext2 = ext.slice(1).toLowerCase();
 		let hExts = hFn2Path[fn];
 		// T_Exts は「拡張子: パス」の string 索引型で、':cnt' だけ number を入れて
 		// いるため <never> が必要（eslint の no-unnecessary-type-assertion は誤検知）

@@ -333,6 +333,21 @@ it('追加してすぐ消すと path.json は同一で、全走査しない', as
 	eq(nReq(h), 0, '再走査の回数（短絡が効いていれば0）');
 });
 
+it('大文字の拡張子は、path.json では小文字のキーになる（パスはそのまま）', async ()=> {
+	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;
+	if (! ws) throw new Error('ワークスペースが開かれていない');
+	const ext = `${extensions.getExtension(EXT_ID)?.extensionPath ?? ''}/test/mat`;
+
+	const fp = `${ws}/doc/prj/pic/upper.PNG`;
+	copyFileSync(`${ext}/_yesno.png`, fp);
+	await sleep(4000);
+	const {upper} = <{[fn: string]: {[ext: string]: string | number}}>JSON.parse(readFileSync(`${ws}/doc/prj/path.json`, 'utf8'));
+	unlinkSync(fp);
+	await sleep(4000);
+
+	eq(upper?.png === 'pic/upper.PNG' ?1 :0, 1, `台帳の中身 ${JSON.stringify(upper)}`);
+});
+
 // §3.7 の「支配的なのは LSP 側の全再パース」という見立てを実測で確かめる。
 // 全走査.ms = 走査依頼から analyze_inf まで（本体の読み取り＋往復＋LSP の再パース）
 // scanSrc.ms = そのうち本体がファイルを読んで文字コードを見るまで
