@@ -36,7 +36,7 @@ export function StgPkg() {
 		</div>
 		<div class="stg-field">
 			<label class="stg-label">{t('Font size optimization')}</label>
-			<CheckField id="cnv.font.subset" label={t('Minimize to what is needed')}
+			<CheckField isSwitch id="cnv.font.subset" label={t('Minimize to what is needed')}
 				checked={oWss['cnv.font.subset']} disabled={hDisabled['cnv.font.subset']}
 				onChange={v=> {setWss('cnv.font.subset', v)}}/>
 		</div>

@@ -129,6 +129,43 @@ body {
 .stg-check-label, .stg-radio-label {
 	font-size: .9em;
 }
+/* スイッチ（Bootstrap v5.3 の .form-switch から必要分だけ移植。色は VSCode のテーマに合わせる） */
+.form-switch .form-check-input {
+	flex-shrink: 0;
+	width: 2.4em;
+	height: 1.2em;
+	margin: 0;
+	appearance: none;
+	background-color: var(--vscode-input-background, #3c3c3c);
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23888'/%3e%3c/svg%3e");
+	background-repeat: no-repeat;
+	background-position: left center;
+	background-size: contain;
+	border: 1px solid var(--vscode-checkbox-border, #888);
+	border-radius: 2em;
+	cursor: pointer;
+	transition: background-position .15s ease-in-out;
+}
+.form-switch .form-check-input:checked {
+	background-color: var(--vscode-button-background, #0e639c);
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+	background-position: right center;
+	border-color: var(--vscode-button-background, #0e639c);
+}
+html[dir="rtl"] .form-switch .form-check-input {
+	background-position: right center;
+}
+html[dir="rtl"] .form-switch .form-check-input:checked {
+	background-position: left center;
+}
+.form-switch .form-check-input:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder, #007fd4);
+	outline-offset: 2px;
+}
+.form-switch .form-check-input:disabled {
+	opacity: .5;
+	cursor: default;
+}
 .stg-chk-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -271,6 +308,15 @@ body.vscode-high-contrast-light .stg-checkbox,
 body.vscode-high-contrast-light .stg-radio-input,
 body.vscode-high-contrast-light .stg-range {
 	accent-color: var(--vscode-focusBorder);
+}
+
+body.vscode-high-contrast .form-switch .form-check-input,
+body.vscode-high-contrast-light .form-switch .form-check-input {
+	border-color: var(--vscode-contrastBorder);
+}
+body.vscode-high-contrast .form-switch .form-check-input:checked,
+body.vscode-high-contrast-light .form-switch .form-check-input:checked {
+	background-color: var(--vscode-focusBorder);
 }
 
 /* 右から左の言語（ar）。等幅フォントはアラビア文字の字間が空くので、UI のフォントにする */

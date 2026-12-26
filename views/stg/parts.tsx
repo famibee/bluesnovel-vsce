@@ -89,12 +89,15 @@ type T_CHK_PROPS = {
 	label	: string;
 	checked	: boolean;
 	disabled?: boolean;
+	/** Bootstrap の form-switch 風にする。重い処理が走る項目用 */
+	isSwitch?: boolean;
 	onChange: (v: boolean)=> void;
 };
-export function CheckField({id, label, checked, disabled, onChange}: T_CHK_PROPS) {
-	return <div class="stg-check">
+export function CheckField({id, label, checked, disabled, isSwitch, onChange}: T_CHK_PROPS) {
+	return <div class={isSwitch ?'stg-check form-switch' :'stg-check'}>
 		<input id={id} type="checkbox" checked={checked} disabled={disabled}
-			class="stg-checkbox"
+			class={isSwitch ?'form-check-input' :'stg-checkbox'}
+			role={isSwitch ?'switch' :undefined}
 			onChange={e=> {onChange(e.currentTarget.checked)}}/>
 		<label for={id} class="stg-check-label">{label}</label>
 	</div>;

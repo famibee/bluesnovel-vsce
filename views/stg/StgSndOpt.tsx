@@ -20,7 +20,7 @@ export function StgSndOpt() {
 
 	return <Row>
 		<div class="stg-field">
-			<CheckField id="cnv.mat.snd" label={t('Convert mp3 and wav with a codec')}
+			<CheckField isSwitch id="cnv.mat.snd" label={t('Convert mp3 and wav with a codec')}
 				checked={oWss['cnv.mat.snd']} disabled={hDisabled['cnv.mat.snd']}
 				onChange={v=> {setWss('cnv.mat.snd', v)}}/>
 		</div>

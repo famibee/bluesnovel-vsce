@@ -25,7 +25,7 @@ export function StgPicOpt() {
 
 	return <Row>
 		<div class="stg-field">
-			<CheckField id="cnv.mat.pic" label={t('Convert jpg and png to WebP')}
+			<CheckField isSwitch id="cnv.mat.pic" label={t('Convert jpg and png to WebP')}
 				checked={oWss['cnv.mat.pic']} disabled={hDisabled['cnv.mat.pic']}
 				onChange={v=> {setWss('cnv.mat.pic', v)}}/>
 		</div>
