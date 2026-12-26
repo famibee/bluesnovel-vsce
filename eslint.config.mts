@@ -30,6 +30,7 @@ export default defineConfig([
 		'test/int/suite.js',	// ここから3つは build.ts が .ts から生成する
 		'test/int/multi.js',
 		'test/ui/runUI.mjs',	// 同上（UI テストは node で走らせる）
+		'tools/blog/preview.js',	// ブログ記事の下書きを開く時だけ使う素の JS
 		'test/prep.mjs',		// 同上（.vscode-test.mjs から読む準備処理）
 		'test/icon-check/fa_old.min.js',	// 旧同梱の FontAwesome（照合ページが読む外部物）
 	]),
