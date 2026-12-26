@@ -51,6 +51,7 @@ export function prepare() {
 		launchArgs	: [
 			'--disable-extensions',		// 他の拡張機能の影響を除く
 			'--disable-workspace-trust',
+			'--mute-audio',
 			'--user-data-dir', `${dir}/_user-data`,
 			'--extensions-dir', `${dir}/_extensions`,
 		],
