@@ -63,3 +63,20 @@ it('tag_value_with_escaped_newline', ()=> {
 	const s = "[a t='x\\\ny']";
 	expect(tkn(s)).toEqual([s]);
 });
+it('tag_with_an_odd_number_of_quotes', ()=> {
+	for (const s of ["[lay text='it's']", '[a b=#x c=#y d=#z]', "[lay text='it's'\n b=1]"]) expect(tkn(s)).toEqual([s]);
+});
+it('tag_value_ends_with_escape_char_then_quote', ()=> {
+	grm.setEscape('\\');
+	expect(tkn('[let name=p text=\'a\\\'] it\'s[l]')).toEqual(['[let name=p text=\'a\\\']', ' it\'s', '[l]']);
+});
+it.each(['', '\\'])('tag_bracket_in_quote_with_odd_apostrophe（escape=%s）', ce=> {
+	if (ce) grm.setEscape(ce);
+	for (const s of [
+		'[button text=\'[x]\' label=*a hint=\'it\'s\']',
+		'[log text=\'A[0] it\'s\']',
+		'[lay\n exp=\'a[0]\'\n hint=\'it\'s\']',
+		'[lay a=it\'s]',
+	]) expect(tkn(s)).toEqual([s]);
+	expect(tkn('[lay a=it\'s] he said \'x\'')).toEqual(['[lay a=it\'s]', ' he said \'x\'']);
+});
