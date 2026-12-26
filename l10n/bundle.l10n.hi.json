@@ -257,6 +257,7 @@
 	"Label [$] is duplicated in the same script": "एक ही स्क्रिप्ट में लेबल [$] दोहराया गया है",
 	"Invalid tag syntax [$]": "टैग लिखावट अमान्य है [$]",
 	"The tag is not closed. Check that the quotes are paired": "टैग बंद नहीं है। उद्धरण चिह्नों की जोड़ी भी जाँचें",
+	"Check that the quotes are paired. A value may be ignored": "उद्धरण चिह्नों की जोड़ी जाँचें। कोई मान अनदेखा हो सकता है",
 	"The name attribute of the macro definition is invalid": "मैक्रो परिभाषा की name विशेषता अमान्य है",
 	"A macro cannot have the same name as the existing tag [$]": "मैक्रो का नाम मौजूदा टैग [$] जैसा नहीं हो सकता",
 	"A macro cannot have the same name as the plugin-defined tag [$]": "मैक्रो का नाम प्लगइन द्वारा परिभाषित टैग [$] जैसा नहीं हो सकता",

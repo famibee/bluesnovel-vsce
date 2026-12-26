@@ -20,6 +20,7 @@ import {URI} from 'vscode-uri';
 /** LSP の DocumentUri（文字列）から FULL_PATH を作る、唯一の入口 */
 export const uri2fp = (uri: string): FULL_PATH=> normFp(URI.parse(uri).fsPath);
 import {Grammar, type Script} from './Grammar';
+import {chkQuote} from './chkQuote';
 import {t} from './L10n';
 import type {HPRM, PRM_RANGE} from '../../src/AnalyzeTagArg';
 import {AnalyzeTagArg, GenCache, idx2LnCol} from '../../src/AnalyzeTagArg';
@@ -393,6 +394,10 @@ const H_DIAG_MES = {
 	タグ閉じ忘れ: {
 		get mes() {return t('The tag is not closed. Check that the quotes are paired')},
 		sev	: DiagnosticSeverity.Error,
+	},
+	引用符未対応: {
+		get mes() {return t('Check that the quotes are paired. A value may be ignored')},
+		sev	: DiagnosticSeverity.Warning,
 	},
 	属性値改行: {
 		get mes() {return t('The quoted value of attribute $ contains a line break')},
@@ -2308,6 +2313,13 @@ WorkspaceEdit
 			);
 
 			const args = token.slice(1 +use_nm.length, -1);
+			// 閉じ忘れでも後ろに ] があるとタグとして切り出され、値が黙って捨てられる
+			const bad = chkQuote(args);
+			if (bad) {
+				const {mes, sev} = this.#hDiagMes[bad === 'quote' ?'引用符未対応' :'タグ閉じ忘れ'];
+				// 後ろの行まで飲み込むと、ラベルなども読めなくなる
+				aDi.push(Diagnostic.create(Range.create(rng.start, {...p}), mes, lineTkn > 0 ?DiagnosticSeverity.Error :sev));
+			}
 			if (lineTkn > 0) this.#chkMultiLineVal(aDi, token, use_nm.length, pBefore);
 			this.#alzTagArg.parse(args);
 			const hArg = this.#alzTagArg.hPrm;

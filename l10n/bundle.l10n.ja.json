@@ -257,6 +257,7 @@
 	"Label [$] is duplicated in the same script": "同一スクリプトにラベル【$】が重複しています",
 	"Invalid tag syntax [$]": "タグ記述【$】異常です",
 	"The tag is not closed. Check that the quotes are paired": "タグが閉じていません。引用符の対応も確認してください",
+	"Check that the quotes are paired. A value may be ignored": "引用符の対応を確認してください。値が無視される可能性があります",
 	"The name attribute of the macro definition is invalid": "マクロ定義の name属性が異常です",
 	"A macro cannot have the same name as the existing tag [$]": "定義済みのタグ[$]と同名のマクロは定義できません",
 	"A macro cannot have the same name as the plugin-defined tag [$]": "プラグイン定義済みのタグ[$]と同名のマクロは定義できません",

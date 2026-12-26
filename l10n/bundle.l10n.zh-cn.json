@@ -257,6 +257,7 @@
 	"Label [$] is duplicated in the same script": "同一脚本中标签【$】重复",
 	"Invalid tag syntax [$]": "标签写法【$】异常",
 	"The tag is not closed. Check that the quotes are paired": "标签未闭合。请同时检查引号是否成对",
+	"Check that the quotes are paired. A value may be ignored": "请检查引号是否成对。某个值可能被忽略",
 	"The name attribute of the macro definition is invalid": "宏定义的 name 属性异常",
 	"A macro cannot have the same name as the existing tag [$]": "不能定义与已有标签[$]同名的宏",
 	"A macro cannot have the same name as the plugin-defined tag [$]": "不能定义与插件已定义的标签[$]同名的宏",

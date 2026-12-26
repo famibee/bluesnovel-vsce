@@ -257,6 +257,7 @@
 	"Label [$] is duplicated in the same script": "La etiqueta [$] está duplicada en el mismo script",
 	"Invalid tag syntax [$]": "Sintaxis de etiqueta no válida [$]",
 	"The tag is not closed. Check that the quotes are paired": "La etiqueta no está cerrada. Compruebe también que las comillas estén emparejadas",
+	"Check that the quotes are paired. A value may be ignored": "Compruebe que las comillas estén emparejadas. Puede que se ignore un valor",
 	"The name attribute of the macro definition is invalid": "El atributo name de la definición de macro no es válido",
 	"A macro cannot have the same name as the existing tag [$]": "No se puede definir una macro con el mismo nombre que la etiqueta existente [$]",
 	"A macro cannot have the same name as the plugin-defined tag [$]": "No se puede definir una macro con el mismo nombre que la etiqueta [$] definida por un complemento",
