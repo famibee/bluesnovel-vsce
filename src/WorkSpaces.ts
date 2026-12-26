@@ -278,7 +278,7 @@ $(info)	$(warning)	$(symbol-event) $(globe)	https://microsoft.github.io/vscode-c
 		ctx.subscriptions.push(languages.registerDocumentDropEditProvider(docsel, this));
 
 		// CteScore（スコアエディタ、SKYNovel.score）は未使用のまま凍結中（2026-10-22）。
-		// 配線・package.json の customEditors ごと外した。再開時は src/docs/TODO.md 参照
+		// 配線・package.json の customEditors ごと外した
 		// CteScore.init(ctx);
 
 		this.#removeStatusItem('init');

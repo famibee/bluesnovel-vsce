@@ -16,7 +16,7 @@
  *
  * ⚠️ セレクタは VSCode の内部 DOM に依存するので、VSCode の更新で壊れうる。
  * 壊れる箇所を自前で抱えるのが Playwright を選んだ代償
- * （専用ヘルパーを持つ vscode-extension-tester なら少ない。TODO §0(6) 参照）
+ * （専用ヘルパーを持つ vscode-extension-tester なら少ない。src/docs/testing.md「`test:ui` の寄せ先」参照）
  *
  * ⚠️ `--user-data-dir` と `--extensions-dir` は**必ずリポジトリ外**に。
  * リポジトリ内に置くと vsix へ混入する（実際に 140 ファイル混入させた）

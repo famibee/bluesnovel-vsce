@@ -8,7 +8,7 @@
 // フォントの文字対応表（cmap）から、フォントが持つ Unicode の集合を得る。
 // 旧 pyftsubset の stderr「Missing glyphs for requested Unicodes」の代替
 // （フォントに無い文字の警告に使う）。mac で3種のフォント、Win で glyf・可変フォントを
-// 試し、pyftsubset の欠落集合と完全に一致することを確かめてある（TODO.md 参照）。
+// 試し、pyftsubset の欠落集合と完全に一致することを確かめてある（src/docs/font-subset.md 参照）。
 //
 // 読むのは format 4（BMP）と 12（全面）のみ。format 14（異体字の表）は読まない。
 // 限界：シンボル符号化（platform 3 / encoding 0）のフォントは文字が 0xF0xx に載るので、

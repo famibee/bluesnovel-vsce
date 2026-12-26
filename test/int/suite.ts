@@ -13,7 +13,7 @@
  *
  * 起動役は @vscode/test-cli（設定は リポジトリ直下の .vscode-test.mjs）。
  * **`it()` は Mocha のもの**。以前は自前の最小 it() を持っていたが、
- * 公式ランナーへ移行した（TODO §4.5）
+ * 公式ランナーへ移行した（src/docs/testing.md §4.5）
  */
 
 import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
@@ -25,7 +25,7 @@ type T_EXT_API = {
 	clearTrace	: ()=> void;
 };
 
-const EXT_ID = 'famibee2.bluesnovel';	// 旧 skynovel2。ID は復活しないので改名（TODO §3.5）
+const EXT_ID = 'famibee2.bluesnovel';	// 旧 skynovel2。ID は復活しないので改名（src/docs/features.md §3.5）
 const sleep = (ms: number)=> new Promise(re=> setTimeout(re, ms));
 
 /**
@@ -415,7 +415,7 @@ it('【調査】全走査は何 ms か（本体の読み取り vs LSP の再パ�
 // 暗号化なしのプロジェクトで、起動前からあった素材のフォルダを消したとき、
 // 中の各ファイルへ擬似的な削除イベントが発火するか（WatchFile.ts の #seqDidDelete）。
 // 起動時の HDiff.init() が「doc_crypto に実体が無い項目」を全部消すと、
-// 起動後に触っていないファイルは diff に残らず、発火しない（TODO.md「フォルダ削除時の後始末」）。
+// 起動後に触っていないファイルは diff に残らず、発火しない。
 // フィクスチャは起動前から doc/prj/pre/{a,b}.png と、空の src/diff.json を持つ（mkFixture の preExisting）
 it('暗号化なしで、起動前からあるフォルダを消すと、中の各ファイルに削除が発火する', async ()=> {
 	const ws = workspace.workspaceFolders?.[0]?.uri.fsPath;

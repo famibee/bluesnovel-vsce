@@ -36,7 +36,7 @@ const URL_EXT_REPO = `https://github.com/${REPO_EXT}`;
 const KEY_SKIP_EXT_VER = 'skynovel.notifiedExtVer';	// 同じ版で繰り返し通知しない
 const CFG_CHK_EXT_VER = 'skynovel.chkExtUpdate';
 
-// Marketplace 削除により、再公開は新しい extension name になった（TODO §3.5）。
+// Marketplace 削除により、再公開は新しい extension name になった（src/docs/features.md §3.5）。
 // 旧 ID は復活しないので、この2つは**別の拡張機能として共存できてしまう**
 const ID_OLD_EXT = 'famibee2.skynovel2';
 
@@ -384,7 +384,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	 * 旧版（`famibee2.skynovel2`）が入ったままなら警告する。
 	 *
 	 * Marketplace から削除された拡張機能の ID は復活しないため、再公開は
-	 * **新しい extension name** になった（TODO §3.5）。結果、旧版と新版は
+	 * **新しい extension name** になった（src/docs/features.md §3.5）。結果、旧版と新版は
 	 * VSCode から見て別の拡張機能で、**両方インストールできてしまう**。
 	 * どちらも同じコマンド ID・ビュー ID を登録するので衝突する。
 	 *
@@ -393,7 +393,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	 * 解消されるまで毎回出てよい）。
 	 *
 	 * ⚠️ **アンインストールはこちらから行わない。** 拡張機能の導入・削除を
-	 * 自動で行わないのがこのプロジェクトの方針（TODO §5）。
+	 * 自動で行わないのがこのプロジェクトの方針（src/docs/build.md §5）。
 	 * 拡張機能ビューを開くところまでで、押すのは利用者。
 	 *
 	 * 手順そのものは **GitHub Releases のリリースノートが担う**（専用ページは作らない）。
@@ -417,7 +417,7 @@ export class ActivityBar implements TreeDataProvider<TreeItem> {
 	//MARK: 拡張機能自身の更新確認
 	/**
 	 * 拡張機能の新版が出ていたら通知する。**通知のみで、取得もインストールもしない**
-	 * （README・TODO §5 の方針）。vsix の直接 DL リンクをボタンに出すが、
+	 * （README・src/docs/build.md §5 の方針）。vsix の直接 DL リンクをボタンに出すが、
 	 * 開くのはブラウザでのダウンロードで、拡張機能自身がファイルを取得するわけではない。
 	 * Marketplace 配布が止まっている間、vsix で入れた拡張機能は VSCode が
 	 * 自動更新しないため、これが唯一の告知手段になる。

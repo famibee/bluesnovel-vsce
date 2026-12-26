@@ -4,8 +4,7 @@
 
 ⚠️ **決着・凍結した判断は対応コードのコメントへ移す**（重複を避けるため）。
 ここに残すのは①対応コードが無い判断、②未着手・低優先度の宿題、③今後の
-再検討を避けるための実測値・調査記録。数字を書く基準は
-[TODO.md](TODO.md) 冒頭を参照。
+再検討を避けるための実測値・調査記録。
 
 ---
 
@@ -146,7 +145,7 @@ export function isUnderPath(fp: FULL_PATH, dir: FULL_PATH): boolean { … }
 
 C: 以外のドライブは、`subst` の仮想ドライブと VHD（V:）で確認済み（2026-12-07、Win。空白入りパス、`test:int`・`test:ui`、ホバー、デバッガ）。
 **未実施**：C: 以外のドライブでの、ビルド・パッケージ化・暗号化・アプリ版（VHD の node_modules は C: への junction だった）。手順は [testing.md](testing.md)。
-アプリ版のデバッガの残件は [TODO.md](TODO.md) の「確認できていないこと」。
+アプリ版のデバッガの確認記録は [features.md](features.md)。
 **注意**：VSCode の設定で `terminal.integrated.defaultProfile.windows` を「Windows PowerShell」にするだけでは、
 機種によりタスクは pwsh（7 系）で走る。5.1 にするには `terminal.integrated.profiles.windows` に
 `powershell.exe` を定義して指定する（拡張機能は `env.shell` で区切りを判定するので、どちらでも動く）。
@@ -190,7 +189,7 @@ esbuild は実行時の値のままなので、この問題は出ない。
 - `context().watch()` に当たる機能が無い。`bun --watch` でスクリプトごと再実行する形になる。
 - 試作は Win 実機でも 5 構成とも成功した（alias プラグインの `Bun.resolveSync` も動く）。
 
-## 3.12. `bun lint` の採用と、`eslint.config.mts` 廃止の保留【2026-12-19】
+## 3.12. `bun lint` の採用と、`eslint.config.mts` 廃止の凍結【2026-12-19・凍結 2026-12-24】
 
 bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.mts` をそのまま読ませる形で採用した。
 **`lint` スクリプトは `bun lint --no-script --type-aware …`、従来の ESLint は `lint:eslint` に残してある。**
@@ -213,12 +212,15 @@ bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.m
 
 **設定を捨てて `bunfig.toml` の `[lint]` へ移す案（依存を外せる）**：
 `bun lint --print-config` で ESLint の解決済みルール 224 件を取り出し、機械変換して試作した（コピー上）。
-動くが、次の点で保留した（行動項目は [TODO.md](TODO.md) #14）。
+動くが、次の点で見送り、**凍結**した（2026-12-24。bun の安定版の最新は試作時と同じ 1.5.0 だった）。
 
 - 整形系 7 ルール（`quotes` ほか）と `@typescript-eslint/no-unsafe-class-instance-assignment`（元は off）が使えず、設定に書くとエラーになる
 - VSCode の ESLint 拡張は `eslint.config.mts` を読む。捨てるとエディタの指摘が消える（`bun lint` に言語サーバーが無い）
-- ファイル別の例外（`test/int/*` の `jest/expect-expect` off、`views/*.ts` の `no-loop-func` off）が移っていない
+- ファイル別の例外（`views/*.ts` の `no-loop-func` off）が移っていない
 - bun 側だけ `import/no-named-as-default(-member)` が 5 件、未使用 `eslint-disable`（`no-irregular-whitespace`）が 2 件の警告になる
+
+**`eslint-plugin-jest` は外した**（2026-12-24）。`test/*.test.ts` は `bun:test` から `it` を import するので何も検出せず、
+効いていたのは Mocha の `test/int/*` だけだった（そこの `it.only` は指摘されなくなった）。
 
 なお型検査（`bun check`）は採用済みで、約0.2秒。TypeScript 7.1 相当で検査するため、package.json の
 `typescript`（6.0.3 に固定）とは別物。ビルドの置き換え案は §3.11。
@@ -263,5 +265,5 @@ bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.m
 
 **拡張機能内に VSIX の自動ダウンロード＆インストール機能を作らない。** これは「リモートコードのダウンロードと実行」そのもので、MS のブログで名指しされている監視対象。自動更新が失われるのは痛いが、これを作ると再申請を自分で潰す。
 
-更新チェックは**通知だけ**に留め、ダウンロードはユーザーの手でブラウザ経由にする。既に [src/ActivityBar.ts:276](../ActivityBar.ts#L276) 付近で GitHub の CHANGELOG を fetch してバージョン比較しているので、その延長で通知は作れる。
+更新チェックは**通知だけ**に留め、ダウンロードはユーザーの手でブラウザ経由にする。既に [src/ActivityBar.ts](../ActivityBar.ts)で GitHub の CHANGELOG を fetch してバージョン比較しているので、その延長で通知は作れる。
 

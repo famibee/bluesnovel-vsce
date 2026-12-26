@@ -4,8 +4,7 @@
 
 ⚠️ **決着・凍結した判断は対応コードのコメントへ移す**（重複を避けるため）。
 ここに残すのは①対応コードが無い判断、②未着手・低優先度の宿題、③今後の
-再検討を避けるための実測値・調査記録。数字を書く基準は
-[TODO.md](TODO.md) 冒頭を参照。
+再検討を避けるための実測値・調査記録。
 
 ---
 
@@ -316,6 +315,11 @@ plain terminal）での実行機会が今まで無かったことを示してい
 状態を見てから押す
 - **新規 user-data-dir では VSCode が英語で起動する。** `package.nls` のタイトルは
 英語になるが、見出し（category）は多言語化されないのでそこで判定する
+- **`test:int` / `test:ui` は英語 UI の VSCode で動く**ので、期待文字列は英語
+- **hi・ar の表示の確認**：公式の言語パックが無いので、第三者製（`Arabic-language.vscode-ar`・
+`gdhillon.vscode-loc-hindi`）を作業用の `--extensions-dir` に入れ、2 回起動して見る（終わったら消す。
+導入にはユーザーの許可が要る）。`UI_LOCALE=ar node test/ui/runUI.mjs`（`[locale]` ケース）も、
+パックのある環境で `dir` を確かめる。画像は英語版を流用
 
 ---
 
@@ -323,8 +327,7 @@ plain terminal）での実行機会が今まで無かったことを示してい
 
 ⚠️ **`@vscode/test-cli` への移行の詳細・踏んだ罠は対応コードのコメントへ移した**：
 [.vscode-test.mjs](../../.vscode-test.mjs)（Mocha UI・タイムアウト）、
-[test/prep.ts](../../test/prep.ts)（フィクスチャ・起動オプション）、
-[eslint.config.mts](../../eslint.config.mts)（`jest/expect-expect` を off にした理由）。
+[test/prep.ts](../../test/prep.ts)（フィクスチャ・起動オプション）。
 `release_chk.ts` が失敗理由を隠していた件は同ファイルの `vsce package` 呼び出し箇所に
 コメントがある。
 
