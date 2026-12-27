@@ -38,6 +38,7 @@ This extension drives your project's toolchain. Everything below runs as a **vis
 - **Node.js package manager** — `npm i` / `npm update` / `npm run ...` / `npx npm-check-updates` / `npx electron-builder` on **your project folder**, from the buttons in the BlueSNovel activity bar. If `bun` is available, `bun` / `bunx` is used instead
 - **Font optimization (opt-in, runs inside the extension)** — when you turn **font optimization** on in the project settings, the fonts your game uses are reduced to the characters it needs (WOFF2). This runs inside the extension in a worker thread, with HarfBuzz compiled to WebAssembly (`dist/harfbuzz-subset.wasm`, shipped as a separate file in this extension). Nothing is installed and no external command is run; Python is not needed
 - **Template download** — the project template is fetched from `https://github.com/famibee/...` as a zip and unpacked into the folder you choose (the URL is shown while downloading)
+- **Importing an AIRNovel project** — the command **Import an AIRNovel project** reads your AIRNovel project folder (unencrypted sources; it does not decrypt anything), downloads the template as above and writes a new project into a new folder. If you choose 1440x1080, it then runs `npm i`, `npm i -D sharp` (or `bun`) and a script shipped with this extension (`dist/airnovel_scale.js`, to resize the images) in the new folder, as VSCode tasks
 - **Encryption of your own game data (opt-in)** — when you turn on encryption in the project settings, your scripts and assets are encrypted into `doc_crypto/` so that they are not trivially extractable from a released game. Your originals under `doc/` are left as they are, and the switch is reversible. Nothing outside your project folder is ever touched
 
 この拡張機能は、あなたのプロジェクトのツールチェインを操作します。以下はすべて**目に見える VSCode タスク／ターミナル**で実行され、黙ってインストールされるものはありません。
@@ -45,6 +46,7 @@ This extension drives your project's toolchain. Everything below runs as a **vis
 - **Node.js のパッケージマネージャ** — アクティビティバーのボタンから、**あなたのプロジェクトフォルダ**に対して `npm i` / `npm update` / `npm run ...` / `npx npm-check-updates` / `npx electron-builder` を実行します。`bun` が使える環境では `bun` / `bunx` を使います
 - **フォント最適化（任意・拡張機能内で実行）** — プロジェクト設定で**フォント最適化**を有効にすると、ゲームで使う文字だけを残したフォント（WOFF2）に作り替えます。拡張機能の中のワーカースレッドで、HarfBuzz を WebAssembly にしたもの（`dist/harfbuzz-subset.wasm`。拡張機能に別ファイルで同梱）を使って実行します。何かをインストールすることも、外部コマンドを実行することもありません。Python は不要です
 - **テンプレートのダウンロード** — プロジェクトテンプレートを `https://github.com/famibee/...` から zip で取得し、選んだフォルダに展開します（取得元 URL はダウンロード中の進捗表示に出ます）
+- **AIRNovel プロジェクトの取り込み** — コマンド **「AIRNovel プロジェクトを取り込む」** は、あなたの AIRNovel プロジェクトフォルダ（暗号化していない元の素材。復号はしません）を読み、上記のとおりテンプレートを取得して、新しいフォルダにプロジェクトを作ります。1440x1080 を選んだ場合は、そのフォルダで `npm i`・`npm i -D sharp`（または `bun`）と、この拡張機能に同梱のスクリプト（`dist/airnovel_scale.js`。画像の拡大）を VSCode のタスクとして実行します
 - **作品データの暗号化（任意）** — プロジェクト設定で暗号化を有効にすると、スクリプトや素材を `doc_crypto/` へ暗号化して出力します。公開した作品から素材を容易に取り出せないようにするための機能です。`doc/` 下の原本はそのまま残り、設定を戻せば元に戻せます。プロジェクトフォルダの外には一切触れません
 
 ### What this extension never does / この拡張機能がしないこと
@@ -54,7 +56,7 @@ This extension drives your project's toolchain. Everything below runs as a **vis
 - **No hidden execution.** It never downloads or runs an executable outside the visible tasks above. In particular it never downloads or installs a `.vsix` by itself — update checks only show a notification
 - **No obfuscation.** The published bundle is minified but not obfuscated, and the source is on GitHub
 
-Network access is limited to `github.com` (project template zip and version check), plus the npm registry and PyPI **through the tasks above**, which run in your own project folder.
+Network access is limited to `github.com` (project template zip and version check), plus the npm registry **through the tasks above**, which run in your own project folder.
 
 Development follows these documents: [Marketplace Publisher Agreement](https://cdn.vsassets.io/v/M261_20250904.11/_content/Visual-Studio-Marketplace-Publisher-Agreement.pdf) / [Marketplace Terms of Use](https://cdn.vsassets.io/v/M264_20251020.18/_content/Microsoft-Visual-Studio-Marketplace-Terms-of-Use.pdf) / [Security and trust in Visual Studio Marketplace](https://developer.microsoft.com/blog/security-and-trust-in-visual-studio-marketplace/). Every release is checked before publishing (bundled files, dependency contamination, and known supply-chain indicators).
 
@@ -63,9 +65,16 @@ Development follows these documents: [Marketplace Publisher Agreement](https://c
 - **隠れた実行はありません。** 上に挙げた「目に見えるタスク」以外で実行ファイルを取得・実行しません。とくに **`.vsix` を自動でダウンロード・インストールすることはありません**（更新確認は通知のみ）
 - **難読化していません。** 配布物は minify していますが難読化はしておらず、ソースは GitHub にあります
 
-ネットワークアクセスは `github.com`（プロジェクトテンプレートの zip、バージョン確認）と、上記タスク経由での npm レジストリ・PyPI に限られます。後者はあなたのプロジェクトフォルダに対する操作です。
+ネットワークアクセスは `github.com`（プロジェクトテンプレートの zip、バージョン確認）と、上記タスク経由での npm レジストリに限られます。後者はあなたのプロジェクトフォルダに対する操作です。
 
 開発は次の文書に沿って行っています：[Publisher Agreement](https://cdn.vsassets.io/v/M261_20250904.11/_content/Visual-Studio-Marketplace-Publisher-Agreement.pdf) / [Terms of Use](https://cdn.vsassets.io/v/M264_20251020.18/_content/Microsoft-Visual-Studio-Marketplace-Terms-of-Use.pdf) / [Security and trust in Visual Studio Marketplace](https://developer.microsoft.com/blog/security-and-trust-in-visual-studio-marketplace/)。リリースのたびに、同梱物・依存の混入・既知のサプライチェーン攻撃指標を機械的に検査しています。
+
+---
+## Import an AIRNovel project / AIRNovel プロジェクトの取り込み
+
+Run **Import an AIRNovel project** from the Command Palette (or the `...` menu of the Development Environment view). Choose the AIRNovel project folder, the engine (SKYNovel or BlueSNovel), the screen size (1440x1080, keeping 4:3, or the original size) and where to create the new project. A report (`airnovel-report.md`) lists what was converted and what to check by hand. The album and chapter menu are not migrated yet.
+
+コマンドパレット（または「開発環境」ビューの `...` メニュー）から **「AIRNovel プロジェクトを取り込む」** を実行します。AIRNovel のプロジェクトフォルダ、エンジン（SKYNovel / BlueSNovel）、画面サイズ（4:3 のまま 1440x1080、または元のサイズ）、作成先を選びます。何を変換し、何を手で確かめるかは、レポート（`airnovel-report.md`）に出ます。アルバムと章メニューは、まだ移行しません。
 
 ---
 ## After installing this extension ... / この拡張機能をインストールしたら……。
@@ -77,6 +86,7 @@ Development follows these documents: [Marketplace Publisher Agreement](https://c
 - [simple sample project](https://github.com/famibee/SKYNovel_sample)
 
 # List of Functions / 機能一覧
+- [Import an AIRNovel project / AIRNovel プロジェクトの取り込み](#import-an-airnovel-project--airnovel-プロジェクトの取り込み)
 - [Activity Bar / アクティビティバー](#activity-bar--アクティビティバー)
 - [Startup timing / 起動タイミング](#startup-timing--起動タイミング)
 
