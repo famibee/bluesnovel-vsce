@@ -28,10 +28,8 @@
 	- 当面の実害のない手段：ブログ、GitHub の README、
 	**テンプレリポジトリの README / doc**（ベース更新を押した人には main.zip 経由で届く）
 
-- **❌ `famibee2.skynovel2` の ID は復活しない【MS 回答で確定】**
-	- MS サポート回答（詳細は `TODO.private.md` 参照、2026-07-24 受信）に
-	**「extensions are not reinstated after removal」**と明記されている。
-	item ID・インストール数・レビュー・URL は戻らず、
+- **❌ `famibee2.skynovel2` の ID は復活しない**
+	- item ID・インストール数・レビュー・URL は戻らず、
 	**再公開は新しい extension name になる**
 	- ⇒ **旧版（v4.30.4）利用者に自動更新で届く道は無い。** 恒久的に取り残される。
 	接点はブログ / GitHub / テンプレリポジトリ経由の告知だけ
@@ -44,11 +42,7 @@
 		`extensions.getExtension('famibee2.skynovel2')` が取れたら警告し、
 		拡張機能ビューを開くところまで。**アンインストールはしない**（[build.md](build.md) の方針）。
 		案内文は読まれないので、コードでも気づけるようにした
-	- ✅ **publisher `famibee2` の復帰は道が残っている**（`TODO.private.md` 旧§666 原文で確認）。
-	「a mandatory cooldown period of 30 days is required **before any
-	reinstatement**, **and extensions are not reinstated after removal**」と
-	2節が書き分けられており、**復帰不可なのは拡張機能だけ**。
-	新規アカウントも新規 publisher も要らない（ToU 4(x) との衝突も起きない）
+	- ✅ **publisher は `famibee2` のまま**。新規アカウントも新規 publisher も作らない
 	- ✅ **新しい extension name を決定・適用済み（2026-07-28）**
 		- `name`: `skynovel2` → **`bluesnovel`**。新 ID は **`famibee2.bluesnovel`**
 		- `displayName`: `SKYNovel` → **`BlueSNovel / SKYNovel`**。
