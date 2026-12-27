@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition */
 /* ***** BEGIN LICENSE BLOCK *****
-	Copyright (c) 2022-2026 Famibee (famibee.blog38.fc2.com)
+	Copyright (c) 2022-2027 Famibee (famibee.blog38.fc2.com)
 
 	This software is released under the MIT License.
 	http://opensource.org/licenses/mit-license.php
