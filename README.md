@@ -888,10 +888,10 @@ The call stack view will also show [main.sn 1:1]
 
 ### Automatic copying of font files / フォントファイルを自動コピー
 - フォントは以下の場所からサーチしてプロジェクト（doc/prj/script/ 下）にコピーする
-	- プロジェクト内（core/font/ 下）に開発者が自発的に置いたファイル
+	- プロジェクト内（src/font/ 下）に開発者が自発的に置いたファイル
 	- OS（ユーザー別）へのインストール済みフォント
 	- OS（ユーザー共通）へのインストール済みフォント
-		- 設定画面にもエラー表示
+	- どこにも無い場合は、VSCode の【問題】パネルにエラー表示
 
 > ![](src/img/doc_fontopt20.png)
 
@@ -903,9 +903,8 @@ The call stack view will also show [main.sn 1:1]
 
 > ![](src/img/doc_fontopt30.png)
 
-		- 存在しないフォント名の場合はエラー
+		- 存在しないフォント名の場合は、【問題】パネルにエラー表示（設定画面には表示されません）
 
-> ![](src/img/doc_fontopt31.png)
 > ![](src/img/doc_fontopt32.png)
 
 		- スクリプト：[span] タグの style属性で font-family 指定したフォント名
