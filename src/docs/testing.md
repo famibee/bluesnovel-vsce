@@ -355,7 +355,7 @@ ExTester は**ページオブジェクト**を持つのでそこが薄くなる�
 
 | 既存 | 自作した相当物 | 評価 |
 |---|---|---|
-| **`@vscode/test-cli`**（公式が新規拡張機能に推奨） | `test/int/runTests.ts` ＋ 自前 `it()` | 設定駆動（`.vscode-test.js`）で VSCode の DL・user-data-dir・ワークスペース・Mocha を面倒見る。**専用 VSCode 拡張機能でUI実行・デバッグも可**。乗り換える価値あり |
+| **`@vscode/test-cli`**（公式が新規拡張機能に推奨） | `test/int/runTests.ts` ＋ 自前 `it()` | 設定駆動（`.vscode-test.js`）で VSCode の DL・user-data-dir・ワークスペース・Mocha を面倒見る。**専用 VSCode 拡張機能でUI実行・デバッグも可**。乗り換え済み |
 | ~~`@mshanemc/vscode-test-playwright`~~ | `test/ui/runUI.ts` | ❌ **寄せない（2026-07-28 調査）。最終公開 2025-06-02 で1年以上更新なし・beta のまま**。いまより保守状況の悪い依存を抱えることになる |
 | VSCode の **MCP サーバー**群 | （検討もしていなかった） | 「Ctrl+Shift+P でできることは全部エージェントから」。**AI が VSCode を操作する話は Playwright ではなく MCP が本線**。ただし今回の目的（拡張機能自身の自動テスト）とは用途が違う |
 

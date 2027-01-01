@@ -7,9 +7,7 @@
 ### AIRNovel の取り込み
 
 - 残件（分析と設計は [airnovel-migration.md](airnovel-migration.md)）
-	- v5.1.0 の push と公開は 2027-01-01 以降
 	- Win 実機で未確認: ファイルの symlink（権限なし）
-	- 分家の `[lay scale_x=-1]` の反転位置は bluesnovel で修正済み（2026-12-26。未コミット・未リリース）。分家テンプレートの取り込み結果に効くのは、それを含む版から
 	- 本家テンプレートは `[add_tsyfx]` が空の定義なので雪が降らない（警告が出る）
 	- 出力プロジェクトの残件は `TODO.private.md`
 
