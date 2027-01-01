@@ -7,7 +7,6 @@
 ### AIRNovel の取り込み
 
 - 残件（分析と設計は [airnovel-migration.md](airnovel-migration.md)）
-	- Win 実機で未確認: ファイルの symlink（権限なし）
 	- 本家テンプレートは `[add_tsyfx]` が空の定義なので雪が降らない（警告が出る）
 	- 出力プロジェクトの残件は `TODO.private.md`
 
