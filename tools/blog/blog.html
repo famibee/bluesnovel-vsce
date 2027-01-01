@@ -1,133 +1,75 @@
-<!-- 表題: Adobe AIR 配布リンク更新と SKYNovel 動作環境更新 -->
+<!-- 表題: 拡張機能更新 v5.1.0：AIRNovelプロジェクトの取り込み -->
 <!-- 【統合ブラウザで開いてください】エディタ右上の地球儀ボタン -->
 <!DOCTYPE html><meta charset="utf-8"><script src="preview.js"></script>
 
-<p style="margin:0 0 1.8em">　Adobe AIR が harman から Wipro へ移り、<br>AdobeAIRランタイムの配布リンクが変わりました。<br>ご自身の作品における各種案内を更新して下さい。</p>
+<p style="margin:0 0 1.2em"><a href="https://github.com/famibee/bluesnovel-vsce/releases" target="_blank"><img src="https://blog-imgs-126.fc2.com/f/a/m/famibee/iconSKYNovel.png" border="0" width="100" height="100" /></a></p>
 
-<h2>Adobe AIR SDK from Wipro</h2>
-<p style="margin:.4em 0 1.6em"><a href="https://airsdk.wxlift.com/runtime" target="_blank">https://airsdk.wxlift.com/runtime</a></p>
+<p style="margin:0 0 1.8em;opacity:.75;font-size:.95em">拡張機能・SKYNovel・BlueSNovel と、それぞれのテンプレートを更新しました。AIRNovel の作品を取り込めるようになり、固まる不具合や、しおり・音まわりの不具合を直しています。</p>
 
-<p style="margin:0 0 .5em">　ランタイム配布先URL更新、は例えば以下の文言になります。</p>
-<div style="border:2px solid #89b; border-radius:3px; padding:12px 16px; margin:0 0 1em;">
-<p style="margin:0;">Adobe AIR必須( https://airsdk.wxlift.com/runtime )<br>ページ下部の【AIR runtime including WebKit - version 33.1.1.744】をインストール<br>（新しい版のランタイムが入っている場合は、先にアンインストールしてください）</p>
-</div>
-<p style="margin:0 0 2.4em"><a href="https://blog-imgs-189.fc2.com/f/a/m/famibee/air_runtime_33.png" target="_blank"><img src="https://blog-imgs-189.fc2.com/f/a/m/famibee/air_runtime_33.png" alt="配布ページ下部の WebKit 版 33.1.1.744 のダウンロードボタン（Windows と MacOS）を赤枠で囲んだ画面。上の 51.5.1.3 版の2つのボタンには × 印" border="0" width="500" height="572" /></a></p>
-
-<div style="border:1px solid #d9a; padding:12px 16px; margin:16px 0;">
-<p style="margin:0;">注意）WebKit 版のランタイムは Intel 版のみで、<br>Apple Silicon では Rosetta 2 が必要です。<br>WebKit 版の Apple Silicon 対応は予定がないようで、Rosetta が縮小される macOS 28 以降では動かなくなる見込みです。</p>
-</div>
-
-<div style="margin:0 0 1.8em;padding:1em 1.2em;border:1px solid #88888840;border-radius:3px;font-size:.95em;opacity:.85">
+<div style="border:1px solid #d9a; padding:12px 16px; margin:16px 0 2.4em;">
+<p style="margin:0 0 .5em;"><strong>エンジンを更新する前に：動きが変わる点があります。</strong></p>
 <ul style="margin:0;padding-left:1.4em">
-<li style="margin:0 0 .8em"><a href="https://www.wipro.com/newsroom/press-releases/2025/wipro-completes-acquisition-of-harmans-digital-transformation-solutions-dts-business-unit/" target="_blank">HARMAN digital transformation solutions acquisition by Wipro</a><br>WiproがHARMANのデジタル・トランスフォーメーション・ソリューションズ（DTS）事業部門の買収を完了</li>
-<li style="margin:0 0 .8em"><a href="https://www.automox.com/patching/software/adobe-air" target="_blank">Automox patches Adobe AIR</a><br>AIRの開発とサポートは、Wipro EngineeringのConnected Servicesチーム（旧HARMAN DTS）が行っています。</li>
-<li style="margin:0 0 .8em"><a href="https://c.h0t1.net/19923" target="_blank">Adobe AIrの件で ◆ Cの研究所 ◆</a><br>チャッピーに聞いたところ、Wiproというインドの企業に移管されたそうな。正確には、HARMANの開発陣が丸ごと買収されたんだとか。<br>　しかも2025年の12月に！</li>
-<li>(2022-05-13)<a href="https://famibee.blog.fc2.com/blog-entry-799.html" target="_blank">電子演劇部 久々に AIRNovel情報、ランタイムについて注意喚起</a></li>
+<li>飛び先の誤り（無いラベル・ファイルなど）や読み込みの失敗は、その場で停止して <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[s]</code> になります。ボタンやキーの予約は効きます。</li>
+<li>閉じていない <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[</code> は、固まらずにエラーになります。</li>
+<li>BlueSNovel のみ：呼び出し元の無い <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[return]</code> は、その場で停止し、クリックでは進まなくなります（以前もエラーでした）。ボタンやキーの予約から <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[return]</code> で戻る場合は、予約に <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">call=true</code> を付けてください。</li>
+<li>BlueSNovel のみ：<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">scale_x</code> / <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">scale_y</code> が負の画像は、SKYNovel と同じ位置に出ます。</li>
 </ul>
 </div>
 
-<h2>SKYNovel ver と サポートする動作環境</h2>
+<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">拡張機能 v5.1.0</p>
+<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
 
-<p style="margin:.8em 0 .5em">　作品ファイル・サポートOS更新、は例えば以下の文言になります。</p>
-<div style="border:2px solid #89b; border-radius:3px; padding:12px 16px; margin:0 0 2em;">
-<p style="margin:0;">・バージョン: x.x.x<br>
-win: windows 10/11 (x64/arm64)<br>
-mac: macOS 13 (Ventura) 以降 (Apple Silicon, Intel)</p>
-</div>
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1b4f8a;background:#1b4f8a1f;vertical-align:2px">新機能</span> <strong>AIRNovel のプロジェクトを取り込めます</strong></p>
+<ul style="margin:0 0 1.5em;padding-left:1.4em">
+<li>コマンド【AIRNovel プロジェクトを取り込む】を、コマンドパレットか、開発環境ビューの【...】メニューから実行します。</li>
+<li>移行先（SKYNovel / BlueSNovel）と画面サイズ（4:3 のまま 1440x1080、または元のサイズ）を選べます。</li>
+<li>タグや変数の書き方を今の形に直し、手で確かめる箇所を <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">airnovel-report.md</code> に出します。</li>
+<li>暗号化していない元の素材が必要です。アルバムと章メニューは、まだ移行しません。</li>
+</ul>
 
-<table style="width:100%;border-collapse:collapse;font-size:.9em;line-height:1.5;margin:.6em 0 .4em">
-<thead>
-<tr style="background:#8888881f">
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">SKYNovel<br>更新</th>
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">Electron 系列<br>（同梱 ver）</th>
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">系列の安定版リリース<br>〜サポート期限</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td rowspan="2" style="border:1px solid #88888880;padding:4px 8px;white-space:nowrap"><a href="https://github.com/famibee/skynovel_esm/commit/0c82e51fc667ff7c3a166677103dcf4c5058b6fe" target="_blank">2025/12/19<br>ver 2.0.1</a></td>
-<td style="border:1px solid #88888880;padding:4px 8px">39系（39.2.7）</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2025/10/27〜<br>終了済 (2026/5/5)</td>
-</tr>
-<tr>
-<td colspan="2" style="border:1px solid #88888880;padding:4px 8px">macOS 12 (Monterey) 以降<br>Windows 10/11</td>
-</tr>
-<tr>
-<td rowspan="2" style="border:1px solid #88888880;padding:4px 8px;white-space:nowrap"><a href="https://github.com/famibee/skynovel_esm/commit/93125f4d1817b21d836854f542feff1bb70d2358" target="_blank">2026/7/13<br>ver 2.0.2</a></td>
-<td style="border:1px solid #88888880;padding:4px 8px">43系（43.1.0）</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/6/29〜<br>2027/1/5頃</td>
-</tr>
-<tr>
-<td colspan="2" style="border:1px solid #88888880;padding:4px 8px">⚠️32bit 最終対応</td>
-</tr>
-<tr>
-<td colspan="3" style="border:1px solid #88888880;padding:4px 8px;text-align:center">：（省略）</td>
-</tr>
-<tr>
-<td rowspan="2" style="border:1px solid #88888880;padding:4px 8px;white-space:nowrap"><a href="https://github.com/famibee/skynovel_esm/commit/fc5fcea8f77a8016f92f92187bef175bbe0e7f72" target="_blank">2026/12/19<br>ver 2.5.8</a></td>
-<td style="border:1px solid #88888880;padding:4px 8px">45系（45.8.2）</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/10/20〜<br>2027/4/27頃</td>
-</tr>
-<tr>
-<td colspan="2" style="border:1px solid #88888880;padding:4px 8px">⚠️64bit のみ (x64, arm64 / 32bit 廃止)<br>⚠️macOS 13 (Ventura) 以降 (12 廃止)<br>Windows 10/11 (64bit のみ)</td>
-</tr>
-</tbody>
-</table>
-<p style="margin:0 0 1.8em;font-size:.85em;opacity:.75">※上の表は作品を遊ぶ環境です。制作に使う VS Code は、macOS 13・14 が非推奨になっています。制作には Node.js 24.19 以上をお使いください。</p>
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>タグの書き間違いを、診断で知らせます</strong></p>
+<p style="margin:0 0 1.5em">引用符の対応が取れない値や、<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">]</code> を忘れて後ろの行のタグまで1つになった書き方が、分かるようになりました。</p>
 
-<p style="margin:0 0 .4em">（参考資料）macOS のサポート終了一覧（バージョン別）</p>
-<table style="width:100%;border-collapse:collapse;font-size:.9em;line-height:1.5;margin:0 0 .4em">
-<thead>
-<tr style="background:#8888881f">
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">macOS</th>
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">最終版</th>
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">最後の更新</th>
-<th style="border:1px solid #88888880;padding:4px 8px;text-align:left">状況</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">27 Golden Gate</td>
-<td style="border:1px solid #88888880;padding:4px 8px">27.3.1</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/12/21</td>
-<td style="border:1px solid #88888880;padding:4px 8px">更新中</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">26 Tahoe</td>
-<td style="border:1px solid #88888880;padding:4px 8px">26.7.5</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/12/21</td>
-<td style="border:1px solid #88888880;padding:4px 8px">更新中</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">15 Sequoia</td>
-<td style="border:1px solid #88888880;padding:4px 8px">15.8.5</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/12/21</td>
-<td style="border:1px solid #88888880;padding:4px 8px">更新中</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">14 Sonoma</td>
-<td style="border:1px solid #88888880;padding:4px 8px">14.8.10</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/12/21</td>
-<td style="border:1px solid #88888880;padding:4px 8px">更新中</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">13 Ventura</td>
-<td style="border:1px solid #88888880;padding:4px 8px">13.7.8</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2025/8/20</td>
-<td style="border:1px solid #88888880;padding:4px 8px">終了</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">12 Monterey</td>
-<td style="border:1px solid #88888880;padding:4px 8px">12.7.6</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2024/7/29</td>
-<td style="border:1px solid #88888880;padding:4px 8px">終了</td>
-</tr>
-<tr>
-<td style="border:1px solid #88888880;padding:4px 8px">11 Big Sur</td>
-<td style="border:1px solid #88888880;padding:4px 8px">11.7.11</td>
-<td style="border:1px solid #88888880;padding:4px 8px">2026/2/2</td>
-<td style="border:1px solid #88888880;padding:4px 8px">終了（※）</td>
-</tr>
-</tbody>
-</table>
-<p style="margin:0 0 2.4em;font-size:.85em;opacity:.75">Apple はサポート終了日を公表していないため、状況は更新の配信実績からの判断です（2026/12/23 時点）。※11.7.11 はセキュリティ修正を含まない更新です。<br>出典：<a href="https://eol-navi.com/macos-eol/" target="_blank">eol-navi</a>、<a href="https://support.apple.com/ja-jp/100100" target="_blank">Apple セキュリティリリース</a></p>
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>引用符を含むタグが、正しく読めないことがある</strong></p>
+<ul style="margin:0 0 1.5em;padding-left:1.4em">
+<li><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[lay text=&#39;it&#39;s&#39;]</code> のように引用符が奇数個のタグが読めない（v5.0.2 で入った不具合）。</li>
+<li>引用符の中に <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">]</code> がある値などで、タグの区切りがずれる。</li>
+</ul>
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>設定画面・素材・多言語表示の不具合</strong></p>
+<ul style="margin:0 0 2.4em;padding-left:1.4em">
+<li><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">.PNG</code> のように拡張子が大文字の素材が見つからない。</li>
+<li>発行者名が空白や「.」「..」の時に、アンインストールで他のフォルダまで消えるおそれがありました。「"」を含むと著作権表示の行が崩れる不具合も直しています。</li>
+<li>素材の変換などの切り替えを、スイッチの見た目に戻しました。</li>
+<li>日本語や英語のまま残っていた表示を翻訳しました。</li>
+</ul>
+
+<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">SKYNovel v2.5.9 ／ BlueSNovel v0.20.2</p>
+<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>閉じていないタグなどで、ゲームが固まる</strong></p>
+<p style="margin:0 0 1.5em">固まらずにエラーになります。シナリオの読み込みに失敗した時は、その場で停止します。</p>
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>停止・しおり・予約まわりの不具合</strong></p>
+<p style="margin:0 0 1.5em"><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[if]</code> の中から呼んだ先で取ったしおりが呼び元の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[endif]</code> を越えられない不具合などを直しました。<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[reload_script]</code> で、編集や言語の切り替えが反映されない不具合も直しています。SKYNovel の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[reload_script]</code> は、保存場所0番のしおりから再開していた（しおりが無いとエラー）のを、最後の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[record_place]</code> から再開するように直しました。</p>
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>BGM・効果音の音量とフェード</strong></p>
+<ul style="margin:0 0 1.5em;padding-left:1.4em">
+<li>VOICE 中の BGM の絞りが正しく掛かる・戻るようにしました。</li>
+<li>フェードアウト中の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[load]</code> などで、BGM が消えないようにしました。</li>
+<li>SKYNovel：読み込み中やフェード中の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[volume]</code> やフェードの指示も反映します。</li>
+</ul>
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>SKYNovel：読み戻りで履歴が消える／次のクリックが効かない</strong></p>
+<p style="margin:0 0 1.5em"><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[page to=…]</code> で戻っても履歴が残ります。画面上のフレームが前面に出た直後の、クリックが1回効かない不具合も直しました。</p>
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>BlueSNovel：アプリ版の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[snapshot]</code> を速くしました</strong></p>
+<p style="margin:0 0 2.4em">mac での計測で、約0.8〜1.0秒が約0.1〜0.4秒になりました。</p>
+
+<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">テンプレート（SKYNovel v2.24.10 ／ BlueSNovel v2.23.7）</p>
+<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>新しいエンジンを使うようにしました</strong></p>
+<p style="margin:0 0 2.4em">上のエンジンを取り込み、Electron 45.8.3・Vite 8.4.6 に更新しました。冒頭の「動きが変わる」点は、テンプレートを更新した作品にも当てはまります。</p>
+
+<p style="margin:0;padding:1em 1.2em;border:1px solid #88888840;border-radius:3px;font-size:.95em;opacity:.85">詳細は各 CHANGELOG を参照してください。<br><a href="https://github.com/famibee/bluesnovel-vsce/blob/master/CHANGELOG.md" target="_blank">拡張機能</a> ／ <a href="https://github.com/famibee/skynovel_esm/blob/main/CHANGELOG.md" target="_blank">SKYNovel</a> ／ <a href="https://github.com/famibee/bluesnovel/blob/main/CHANGELOG.md" target="_blank">BlueSNovel</a> ／ <a href="https://github.com/famibee/tmp_esm_uc/blob/main/CHANGELOG.md" target="_blank">SKYNovelテンプレ</a> ／ <a href="https://github.com/famibee/tmp_blues/blob/main/CHANGELOG.md" target="_blank">BlueSNovelテンプレ</a></p>
