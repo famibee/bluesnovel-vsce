@@ -6,7 +6,7 @@
 ** ***** END LICENSE BLOCK ***** */
 
 import {isUnsafeDirName} from './unsafeDirName';
-import type {T_V2E_CFG, T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
+import type {T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
 import {DEF_WSS} from './types';
 import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
 import {l10nHtml} from './WvL10n';
@@ -297,7 +297,7 @@ export class PrjSetting implements Disposable {
 			break;
 
 		case 'update.oCfg':{
-			const {oCfg}: T_V2E_CFG = m;
+			const {oCfg} = m;
 			const escOld = this.cfg.oCfg.init.escape;
 			// コピー
 			const oc = this.cfg.oCfg;

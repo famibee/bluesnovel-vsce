@@ -533,7 +533,7 @@ console.error(`fn:WorkSpaces.ts scanScr_trgParamHints `);
 		const hOnEndTask = new Map<TASK_TYPE, (e: TaskProcessEndEvent)=> void>;
 		this.#mHOnEndTask.set(pathWs, hOnEndTask);
 		try {
-			this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, hOnEndTask, (o: T_ALL_L2S)=> this.#req2LSP(wsFld.uri, o)));
+			this.#mPrj.set(pathWs, new Project(this.ctx, this.actBar, wsFld, this.#aTiRoot, this.#emPrjTD, hOnEndTask, o=> this.#req2LSP(wsFld.uri, o)));
 		}
 		catch (e) {	// 一つのプロジェクトが壊れていても、他は開く
 			console.error('fn:WorkSpaces.ts #makePrj %o', e);

@@ -8,10 +8,11 @@
 // 公開前チェック（bun run release_chk）
 //	1. ソース走査 …… 無断でパッケージマネージャを叩く箇所が増えていないか
 //	2. dependencies 検査 …… 本体バンドルに混ぜてはいけない依存が入っていないか
-//	3. ビルド …… vsce package（prepublish で bun check の型検査 → esbuild）
-//	4. vsix 検査 …… 想定外のファイルが入っていないか・必要なファイルがあるか
-//	5. dist 検査 …… 巨大な依存の混入・資格情報ファイル読み取りコードの混入
-//	6. SHA256 …… リリースノート用に出力
+//	3. ESLint …… bun lint で動かせないルールを補う
+//	4. ビルド …… vsce package（prepublish で bun check の型検査 → esbuild）
+//	5. vsix 検査 …… 想定外のファイルが入っていないか・必要なファイルがあるか
+//	6. dist 検査 …… 巨大な依存の混入・資格情報ファイル読み取りコードの混入
+//	7. SHA256 …… リリースノート用に出力
 //
 // 公開（vsce publish）はしない。PAT を CI に置きたくないので手動のまま。
 //	詳細は src/docs/release.md「公開前チェック」を参照
@@ -83,8 +84,21 @@ for (const nm of REJECT_DEPS) {
 if (! REJECT_DEPS.some(nm=> nm in oPkg.dependencies)) ok('禁止依存なし');
 
 
-//MARK: 3. ビルド＆パッケージ
-console.log('3. ビルド＆パッケージ（vscode:prepublish で型検査 → esbuild）');
+//MARK: 3. ESLint
+// ビルド中の bun lint は、型情報の要る次の3ルールを動かせないので切っている
+//	（no-unnecessary-type-annotations・no-unsafe-never・restrict-comparison-operands）。
+//	bun lint で動くようになったら、この節は削除してよい
+console.log('3. ESLint（bun lint で動かせないルールを補う）');
+try {
+	execFileSync('bun', ['run', 'lint:eslint', '--quiet'], {stdio: 'inherit'});
+	ok('エラーなし');
+} catch {
+	err('ESLint が失敗しました（上の出力を確認）');
+}
+
+
+//MARK: 4. ビルド＆パッケージ
+console.log('4. ビルド＆パッケージ（vscode:prepublish で型検査 → esbuild）');
 const fnVsix = `${oPkg.name}-${oPkg.version}.vsix`;
 try {
 	execFileSync('vsce', ['package', '--no-dependencies', '--out', fnVsix], {stdio: 'inherit'});
@@ -94,8 +108,8 @@ try {
 }
 
 
-//MARK: 4. vsix 同梱物検査
-console.log('4. vsix 同梱物検査');
+//MARK: 5. vsix 同梱物検査
+console.log('5. vsix 同梱物検査');
 // どこにあっても入ってはいけないもの（秘密・巨大・無意味）
 const A_REJECT_FILE = [
 	/(?:^|\/)\.claude\//,		/(?:^|\/)\.env/,
@@ -142,8 +156,8 @@ for (const fp of A_NEED_FILE) {
 if (aErr.length === cntErr) ok(`${String(aFpVsix.length)} ファイル`);
 
 
-//MARK: 5. dist 検査（巨大バンドル・サプライチェーン攻撃指標）
-console.log('5. dist 検査');
+//MARK: 6. dist 検査（巨大バンドル・サプライチェーン攻撃指標）
+console.log('6. dist 検査');
 const MAX_CHUNK = 2_000_000;
 	// extension.js は esbuild の単一バンドルで約1.6MB。ncu を混ぜていた頃は
 	// これに 1.1MB 上乗せされていたので、2MB を超えたら重い依存の混入を疑う
@@ -187,14 +201,14 @@ for (const fn of readdirSync('dist')) {
 if (aErr.length === cntErr) ok(`巨大バンドルなし・攻撃指標${String(A_IOC.length)}種すべて不検出`);
 
 
-//MARK: 6. SHA256
+//MARK: 7. SHA256
 // ⚠️ ここまでで失敗していたら vsix が無い。読みに行くと ENOENT で落ち、
 // **本当の失敗理由（型検査・lint の失敗など）が画面から流れてしまう**
 if (aErr.length > 0) {
 	console.error(`\n✗ ${String(aErr.length)} 件の問題があります。公開しないこと`);
 	process.exit(1);
 }
-console.log('6. SHA256（リリースノート用）');
+console.log('7. SHA256（リリースノート用）');
 const bin = readFileSync(fnVsix);
 const hash = createHash('sha256').update(bin).digest('hex');
 aInfo.push(`${fnVsix}  ${String(Math.round(bin.length /1024))}KB`, `SHA256: ${hash}`);

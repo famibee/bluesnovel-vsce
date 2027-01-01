@@ -225,6 +225,12 @@ bun v1.5 の組み込みリンター `bun lint` を、既存の `eslint.config.m
 なお型検査（`bun check`）は採用済みで、約0.2秒。TypeScript 7.1 相当で検査するため、package.json の
 `typescript`（6.0.3 に固定）とは別物。ビルドの置き換え案は §3.11。
 
+**typescript-eslint 8.79.0 で `bun lint` 側だけ 3 ルールを切った**（2027-01-01、bun 1.5.0。`lint:eslint` では有効）。
+`no-unnecessary-type-annotations` は `services.getTypeFromTypeNode` が無くてクラッシュし、
+`no-unsafe-never`・`restrict-comparison-operands` は型情報が足りず実行されないため終了コード 2 になる。
+この 3 ルールを補うため、`release_chk` で `lint:eslint` も実行する。
+bun を更新したら `--rule … off` を外して試し直し、通れば `release_chk` の ESLint の節は削除してよい。
+
 ### 本家（skynovel_esm）・分家（bluesnovel）への展開【2026-12-19】
 
 両エンジンも同じ構成（Vite 8 のライブラリビルド＋`tsc -p tsconfig.dts.json` で `.d.ts`、テストは `bun test`）。

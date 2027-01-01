@@ -25,7 +25,7 @@ function isNewTmpFld(folder: WorkspaceFolder | undefined): boolean {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function initDebug(ctx: ExtensionContext, hookTag: (o: any)=> void): void {
 	// デバッグ構成解決【.vscode/launch.json がない場合のデバッグ構成作成初期値】
-	const lng = docsel.language || '';
+	const lng = docsel.language;
 	debug.registerDebugConfigurationProvider(lng, {
 		// 旧テンプレート（webpack-dev-server）は 8080・watch:wdsdbg。新テンプレート（Vite）は 5173・web
 		provideDebugConfigurations: folder=> [

@@ -15,10 +15,11 @@
 
 1. exec/spawn 系でパッケージマネージャを叩く箇所が許可リストに無ければ落とす
 2. バンドルに混ぜてはいけない依存が dependencies に無いか
-3. ビルド＆パッケージ（`vsce package`。`vscode:prepublish` の `chk:types` で型検査）
-4. vsix 同梱物（秘密・設定・生成物が入っていないか、必要なものが揃っているか）
-5. dist の巨大チャンク・`.npmrc` 読み取りコードの混入
-6. vsix の SHA256 を出力
+3. `lint:eslint`（`bun lint` で動かせないルールの補完。[build.md](build.md) §3.12）
+4. ビルド＆パッケージ（`vsce package`。`vscode:prepublish` の `chk:types` で型検査）
+5. vsix 同梱物（秘密・設定・生成物が入っていないか、必要なものが揃っているか）
+6. dist の巨大チャンク・`.npmrc` 読み取りコードの混入
+7. vsix の SHA256 を出力
 
 チェックを増やすときは release_chk.ts に足す。許可リストを緩めるときは
 **理由をコメントに残すこと**（それが再申請時の説明材料になる）。
@@ -59,7 +60,7 @@
 | `bun run lint` | bun 組み込みリンター（`bun lint --no-script --type-aware`）を**全ファイルへ**（約1秒。2026-12-19 に ESLint から切替。経緯は [build.md](build.md) §3.12）。従来の ESLint は `bun run lint:eslint`（約10秒）。**ESLint 拡張機能は開いているファイルしか見ない**ので、これが無いと閉じたファイルの lint エラーに気づけなかった。`vscode:prepublish` からも呼ぶ |
 | `bun test` | テスト |
 | `bun run version:patch` | package.json のバージョンを上げた後、続けて `release_chk` まで自動で走る（`:minor` / `:major` も同様）。git タグ・コミットは作らない（`-no-git-tag-version` はダッシュ1個だが npm が解釈してくれることを実測確認済み） |
-| `bun run release_chk` | **公開前チェック6項目 ＋ vsix 生成**（[tools/release_chk.ts](../../tools/release_chk.ts)）。`version:patch` 等から自動で呼ばれるので単独で叩く機会は少ない |
+| `bun run release_chk` | **公開前チェック7項目 ＋ vsix 生成**（[tools/release_chk.ts](../../tools/release_chk.ts)）。`version:patch` 等から自動で呼ばれるので単独で叩く機会は少ない |
 | **`bun run release`** | **GitHub Release の作成**（[tools/release_gh.ts](../../tools/release_gh.ts)）。CHANGELOG からノート本文を生成し、vsix を添えて `gh release create` を呼ぶ。未コミット・未 push なら実行前に止まる |
 | `bun run pack_only` | チェックなしで vsix だけ作る。切り分け・急ぎのとき用 |
 | `bun run update` | 依存の一括更新（本体 + server + bun のグローバルパッケージ） |
