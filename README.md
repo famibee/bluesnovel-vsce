@@ -1,6 +1,6 @@
 # BlueSNovel / SKYNovel Extension for VSCode
-[![Visual Studio Marketplace Version](https://img.shields.io/visual-studio-marketplace/v/famibee2.bluesnovel?style=for-the-badge&color=blue)](https://marketplace.visualstudio.com/items?itemName=famibee2.bluesnovel)
-[![MIT](https://img.shields.io/badge/MIT-green?style=for-the-badge)](https://github.com/famibee/skynovel_esm/blob/master/LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/famibee/bluesnovel-vsce?style=for-the-badge&color=blue)](https://github.com/famibee/bluesnovel-vsce/releases)
+[![MIT](https://img.shields.io/badge/MIT-green?style=for-the-badge)](LICENSE)
 ![VSCode](https://img.shields.io/badge/VSCode-0078D4?style=for-the-badge&logo=visual%20studio%20code&logoColor=white)
 ![macOS](https://img.shields.io/badge/mac%20os-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
@@ -81,9 +81,8 @@ Run **Import an AIRNovel project** from the Command Palette (or the `...` menu o
  Next, let's download and unzip the sample project, and open the folder with VSCode!
 
 　次はサンプルプロジェクトをダウンロード・解凍し、VSCodeで【フォルダを開く】してみましょう！
-- [Novelgame(Yoko-gaki) sample project「初音館にて」](https://github.com/famibee/SKYNovel_hatsune)
-- [Novelgame(Tate-gaki) sample project「桜の樹の下には」](https://github.com/famibee/SKYNovel_uc)
-- [simple sample project](https://github.com/famibee/SKYNovel_sample)
+- [BlueSNovel sample project「桜の樹の下には」](https://github.com/famibee/tmp_blues)
+- [SKYNovel sample project「桜の樹の下には」](https://github.com/famibee/tmp_esm_uc)
 
 # List of Functions / 機能一覧
 - [Import an AIRNovel project / AIRNovel プロジェクトの取り込み](#import-an-airnovel-project--airnovel-プロジェクトの取り込み)
@@ -115,11 +114,11 @@ Run **Import an AIRNovel project** from the Command Palette (or the `...` menu o
 - Check for library and template updates
 	- Pop-up announcement at the bottom right (if there is an update).
 	- Various version display, automatic update with one [Base update] button.
-	- Various functions such as "Launch browser version" can be performed with a single button.
+	- Various functions such as "Run: browser version" can be performed with a single button.
 - ライブラリやテンプレートの更新チェック
 	- （更新があれば）右下にポップアップ告知
 	- 各種バージョン表示、【ベース更新】ボタン一つで自動更新
-	- 「ブラウザ版を起動」など、各種機能もボタン一つで
+	- 「起動：ブラウザ版」など、各種機能もボタン一つで
 
 > ![](src/img/updchk0.jpg)
 
@@ -965,6 +964,6 @@ The call stack view will also show [main.sn 1:1]
 ---
 ## Famibee is ?
 - [WebSite : 電子演劇部](https://famibee.blog.fc2.com/)
-- [Github](https://github.com/famibee/SKYNovel)
-- [npm](https://www.npmjs.com/package/skynovel)
+- [Github](https://github.com/famibee/bluesnovel-vsce)
+- npm: [@famibee/bluesnovel](https://www.npmjs.com/package/@famibee/bluesnovel) / [@famibee/skynovel_esm](https://www.npmjs.com/package/@famibee/skynovel_esm)
 - Twitter ([famibee](https://twitter.com/famibee))
