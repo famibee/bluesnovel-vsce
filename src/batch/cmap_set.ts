@@ -49,12 +49,12 @@ export async function cmapSet(buf: Buffer): Promise<Set<number>> {
 				const e = dv.getUint16(end +s), b = dv.getUint16(start +s), r = dv.getUint16(ro +s);
 				for (let c = b; c <= e && c !== 0xFFFF; ++c) {
 					const g = r === 0
-						? (c +dv.getInt16(delta +s)) & 0xFFFF
+						? c +dv.getInt16(delta +s) & 0xFFFF
 						: dv.getUint16(ro +s +r +(c -b) *2);	// 0 はグリフ無し（idDelta は足さない）
 					if (g === 0) continue;
 
 					// idRangeOffset が 0 でないときの glyph id は、(取り出した値 + idDelta) の下位16bit
-					if (r !== 0 && ((g +dv.getInt16(delta +s)) & 0xFFFF) === 0) continue;
+					if (r !== 0 && (g +dv.getInt16(delta +s) & 0xFFFF) === 0) continue;
 					set.add(c);
 				}
 			}

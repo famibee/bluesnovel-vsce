@@ -40,7 +40,7 @@ describe('scaleSn', ()=> {
 	});
 	it('compare_and_path_expression', ()=> {
 		expect(scaleSn('&pos.x = f.a == 1 ? 100 : 200', 2)).toBe('&pos.x = f.a == 1 ? 200 : 400');
-		const s = `[tsy path="&'('+pos.l2l+')'"]`;
+		const s = '[tsy path="&\'(\'+pos.l2l+\')\'"]';
 		expect(scaleSn(s, 2)).toBe(s);
 	});
 	it('not_sizes_in_expression', ()=> {

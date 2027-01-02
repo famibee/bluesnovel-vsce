@@ -70,7 +70,7 @@ export default defineConfig([
 			'no-unused-private-class-members': 'off',
 			'@typescript-eslint/no-unused-vars': 'off',
 			'no-extra-semi': 'warn',	// セミコロン ; の重複
-			'quotes': ['warn', 'single'],
+			'quotes': ['warn', 'single', {avoidEscape: true}],	// ' を含む文字列は " で書く
 			// awaitを忘れないように
 			'@typescript-eslint/no-floating-promises': ['error', {
 				ignoreIIFE: true,	// IIFEでは怒られないように

@@ -94,7 +94,7 @@ export function scaleSn(txt: string, r: number, note?: T_NOTE, isBox = false): s
 			if (/^tsy(_frame)?$/.test(name) && k === 'path') return `${k}=${scalePath(v, r)}`;
 			// CSS の中の px
 			if (k.includes('style') && /\dpx/.test(v)) return `${k}=${v.replaceAll(/(\d+(\.\d+)?)px/g, (_, n: string)=> `${mul(n, r)}px`)}`;
-			if (! REG_KEY.test(k) || (k === 't' && REG_TEXT_TAG.test(name))) return undefined;
+			if (! REG_KEY.test(k) || k === 't' && REG_TEXT_TAG.test(name)) return undefined;
 			// こちらの pos は文字の番号
 			if (k === 'pos' && /^let_(substr|char_at)$/.test(name)) return undefined;
 			if (REG_CH_STYLE.test(name) && /^["'#]?=/.test(v)) return undefined;

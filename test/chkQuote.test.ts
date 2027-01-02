@@ -30,7 +30,7 @@ describe('chkQuote', ()=> {
 	});
 	it('closed_or_no_quote', ()=> {
 		for (const v of [
-			` exp="a='"`, " text=#it's#", ' text=#a;b#', " a='x'b=\"it's\"", " a='x'* b=\"it's\"", " sum='a\n[x] b'", " d='前に'tmp:x.'を付ける'", " a='x' b=\"y\" c=#z#",
+			' exp="a=\'"', " text=#it's#", ' text=#a;b#', " a='x'b=\"it's\"", " a='x'* b=\"it's\"", " sum='a\n[x] b'", " d='前に'tmp:x.'を付ける'", " a='x' b=\"y\" c=#z#",
 			"\n a='x'\n ; b='\n", ' a=1|2', " a='x'|'y'", ' text=a ; x="\n label=*a', " a='; x=' b=1",
 		]) expect(chkQuote(v)).toBeUndefined();
 	});

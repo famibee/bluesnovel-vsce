@@ -1038,7 +1038,7 @@ async function run(blues: boolean) {
 			executablePath,
 			args: [
 				'--mute-audio',
-				...(UI_LOCALE ?[`--locale=${UI_LOCALE}`] :[]),
+				...UI_LOCALE ?[`--locale=${UI_LOCALE}`] :[],
 				`--extensionDevelopmentPath=${REPO}`,
 				'--disable-extensions',		// 他の拡張機能だけ止まる（開発中のものは動く）
 				'--disable-updates', '--skip-welcome', '--skip-release-notes',

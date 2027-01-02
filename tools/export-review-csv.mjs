@@ -81,7 +81,7 @@ const FILE_SCENES = [
 	[/^views\//, '画面（webview）の文字'],
 ];
 const l10nScene = (key) => {
-	const files = [...(key2files.get(key) ?? [])];
+	const files = [...key2files.get(key) ?? []];
 	const f = files[0];
 	if (! f) return '（現在のソースでは使われていない可能性あり）';
 	const scene = FILE_SCENES.find(([re]) => re.test(f))?.[1] ?? '実行時メッセージ';

@@ -220,7 +220,7 @@ describe('rewrite_graph', ()=> {
 		expect(r('[graph pic=a width=1 height=2]').txt).toBe('[graph pic=a width=1 height=2]');
 		expect(r('[graph pic=a ;width=9\n]').txt).toBe('[graph width=30 height=20 pic=a ;width=9\n]');
 		expect(rewrite("[link f_color=0xff0000 style='font-size: 30px' label=*a]").txt).toBe("[link style='color: #ff0000; font-size: 30px;'  label=*a]");
-		expect(rewrite(`[link style="font-family: 'M';" f_color=0xff0000]`).txt).toBe(`[link style="font-family: 'M'; color: #ff0000;" ]`);
+		expect(rewrite('[link style="font-family: \'M\';" f_color=0xff0000]').txt).toBe('[link style="font-family: \'M\'; color: #ff0000;" ]');
 		expect(rewrite("[span style=mp:st|'color: red;']").txt).toBe("[span style=mp:st|'color: red;']");
 		expect(r('[graph pic=a r="*"]').txt).toBe('[graph width=30 height=20 pic=a r="*"]');
 		expect(rewrite('[se fn=an.ogg][jump label=*an.end][let name=an.x text=1]').txt).toBe('[se fn=an.ogg][jump label=*an.end][let name=sn.x text=1]');
@@ -371,7 +371,7 @@ describe('review_fixes', ()=> {
 describe('carryBox', ()=> {
 	it('fill_instead_of_picture', ()=> {
 		const org = '[macro name="txt_lay_a"]\n;\t[lay b_pic=x]\n\t[lay * b_color=%b_color|0xffffff]\n[endmacro]\n[macro name="txt_lay_b"]\n\t[txt_lay_a *]\n[endmacro]\n';
-		const tmpl = "[macro name=txt_lay_a x]\n\tb_pic=%b_pic|wafuu1\t; c\n[endmacro]\n[macro name=txt_lay_b x]\n\t[txt_lay_a *\n\tb_pic=wafuu1w\n]\n[endmacro]\n";
+		const tmpl = '[macro name=txt_lay_a x]\n\tb_pic=%b_pic|wafuu1\t; c\n[endmacro]\n[macro name=txt_lay_b x]\n\t[txt_lay_a *\n\tb_pic=wafuu1w\n]\n[endmacro]\n';
 		expect(carryBox(tmpl, org)).toBe("[macro name=txt_lay_a x]\n\tb_color=%b_color|'#ffffff'\n[endmacro]\n[macro name=txt_lay_b x]\n\t[txt_lay_a *\n]\n[endmacro]\n");
 	});
 });
