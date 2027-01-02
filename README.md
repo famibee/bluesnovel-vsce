@@ -39,6 +39,7 @@ This extension drives your project's toolchain. Everything below runs as a **vis
 - **Font optimization (opt-in, runs inside the extension)** — when you turn **font optimization** on in the project settings, the fonts your game uses are reduced to the characters it needs (WOFF2). This runs inside the extension in a worker thread, with HarfBuzz compiled to WebAssembly (`dist/harfbuzz-subset.wasm`, shipped as a separate file in this extension). Nothing is installed and no external command is run; Python is not needed
 - **Template download** — the project template is fetched from `https://github.com/famibee/...` as a zip and unpacked into the folder you choose (the URL is shown while downloading)
 - **Importing an AIRNovel project** — the command **Import an AIRNovel project** reads your AIRNovel project folder (unencrypted sources; it does not decrypt anything), downloads the template as above and writes a new project into a new folder. If you choose 1440x1080, it then runs `npm i`, `npm i -D sharp` (or `bun`) and a script shipped with this extension (`dist/airnovel_scale.js`, to resize the images) in the new folder, as VSCode tasks
+- **Masking your scripts and images (opt-in)** — the switch on the **Debug** tab of the project settings runs a script shipped with this extension (`dist/mask.js`) as a VSCode task. On first use it downloads the `sharp` package with `bun add` (or `npm i`) into the extension's storage folder, also as a visible task. Your project's `package.json` is not changed
 - **Encryption of your own game data (opt-in)** — when you turn on encryption in the project settings, your scripts and assets are encrypted into `doc_crypto/` so that they are not trivially extractable from a released game. Your originals under `doc/` are left as they are, and the switch is reversible. Nothing outside your project folder is ever touched
 
 この拡張機能は、あなたのプロジェクトのツールチェインを操作します。以下はすべて**目に見える VSCode タスク／ターミナル**で実行され、黙ってインストールされるものはありません。
@@ -47,6 +48,7 @@ This extension drives your project's toolchain. Everything below runs as a **vis
 - **フォント最適化（任意・拡張機能内で実行）** — プロジェクト設定で**フォント最適化**を有効にすると、ゲームで使う文字だけを残したフォント（WOFF2）に作り替えます。拡張機能の中のワーカースレッドで、HarfBuzz を WebAssembly にしたもの（`dist/harfbuzz-subset.wasm`。拡張機能に別ファイルで同梱）を使って実行します。何かをインストールすることも、外部コマンドを実行することもありません。Python は不要です
 - **テンプレートのダウンロード** — プロジェクトテンプレートを `https://github.com/famibee/...` から zip で取得し、選んだフォルダに展開します（取得元 URL はダウンロード中の進捗表示に出ます）
 - **AIRNovel プロジェクトの取り込み** — コマンド **「AIRNovel プロジェクトを取り込む」** は、あなたの AIRNovel プロジェクトフォルダ（暗号化していない元の素材。復号はしません）を読み、上記のとおりテンプレートを取得して、新しいフォルダにプロジェクトを作ります。1440x1080 を選んだ場合は、そのフォルダで `npm i`・`npm i -D sharp`（または `bun`）と、この拡張機能に同梱のスクリプト（`dist/airnovel_scale.js`。画像の拡大）を VSCode のタスクとして実行します
+- **シナリオと画像の伏せ字化（任意）** — プロジェクト設定の **Debug** タブのスイッチで、この拡張機能に同梱のスクリプト（`dist/mask.js`）を VSCode のタスクとして実行します。初回は `sharp` パッケージを、拡張機能の保存領域へ `bun add`（無ければ `npm i`）で取得します。これも目に見えるタスクです。プロジェクトの `package.json` は変えません
 - **作品データの暗号化（任意）** — プロジェクト設定で暗号化を有効にすると、スクリプトや素材を `doc_crypto/` へ暗号化して出力します。公開した作品から素材を容易に取り出せないようにするための機能です。`doc/` 下の原本はそのまま残り、設定を戻せば元に戻せます。プロジェクトフォルダの外には一切触れません
 
 ### What this extension never does / この拡張機能がしないこと
@@ -77,6 +79,25 @@ Run **Import an AIRNovel project** from the Command Palette (or the `...` menu o
 コマンドパレット（または「開発環境」ビューの `...` メニュー）から **「AIRNovel プロジェクトを取り込む」** を実行します。AIRNovel のプロジェクトフォルダ、エンジン（SKYNovel / BlueSNovel）、画面サイズ（4:3 のまま 1440x1080、または元のサイズ）、作成先を選びます。何を変換し、何を手で確かめるかは、レポート（`airnovel-report.md`）に出ます。アルバムと章メニューは、まだ移行しません。
 
 ---
+## Masking scripts and images / シナリオと画像の伏せ字化
+
+The **Mask scripts and images** switch (Debug tab of the project settings) replaces the text of your scripts with placeholder characters, backgrounds with a gray plate showing the file name, and standing pictures with gray silhouettes. Use it when you want to show a project to someone, or to an AI tool, without showing the story or the art. Tags are not changed, and edits to tags are kept when you switch it off.
+
+- The originals are stored RC4-encrypted in `src/mask_vault/`, **together with the key**. This keeps them out of sight; it does not keep them secret
+- The originals can still be read from Git history, build outputs and VSCode's local history
+- Japanese text inside tags (`text=` attributes and so on), labels and file names is not masked
+- **Try it on a copy of your project first**
+
+設定画面の「デバッグ」タブの【シナリオと画像を伏せ字にする】は、シナリオの本文を代わりの文字に、背景をファイル名入りの灰色の板に、立ち絵を灰色のシルエットに置き換えます。物語や絵を見せずに、作品を人や AI ツールに見てもらいたい時に使います。タグは変えず、伏せ字の間に直したタグは、OFF にした後も残ります。
+
+- 原本は `src/mask_vault/` に RC4 で暗号化して置きます。**鍵も同じ場所です**。目に入らないようにするためのもので、秘密は守れません
+- Git の履歴、ビルド出力、VSCode のローカル履歴からは、原本を読めます
+- タグの中の日本語（`text=` 属性など）、ラベル、ファイル名は、伏せ字になりません
+- **最初は、複製したプロジェクトで試してください**
+
+詳しくは / Details: [tools/mask/README.md](https://github.com/famibee/bluesnovel-vsce/blob/master/tools/mask/README.md)
+
+---
 ## After installing this extension ... / この拡張機能をインストールしたら……。
  Next, let's download and unzip the sample project, and open the folder with VSCode!
 
@@ -86,6 +107,7 @@ Run **Import an AIRNovel project** from the Command Palette (or the `...` menu o
 
 # List of Functions / 機能一覧
 - [Import an AIRNovel project / AIRNovel プロジェクトの取り込み](#import-an-airnovel-project--airnovel-プロジェクトの取り込み)
+- [Masking scripts and images / シナリオと画像の伏せ字化](#masking-scripts-and-images--シナリオと画像の伏せ字化)
 - [Activity Bar / アクティビティバー](#activity-bar--アクティビティバー)
 - [Startup timing / 起動タイミング](#startup-timing--起動タイミング)
 

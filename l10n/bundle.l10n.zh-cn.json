@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "模板的画面部件按 1024x768 制作。本项目为 {0}x{1}，请确认其位置",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "请检查 {0} 中用于比较的数字；仅当同一数字也用作尺寸时才会放大：{1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "已将 [add_tsyfx] 改为 {0} 图层的 [add_fx]；位置和大小已丢弃，请检查",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "已将这些文本框宏移到 {0}，请检查外观：{1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "已将这些文本框宏移到 {0}，请检查外观：{1}",
+	"Text masking": "文字遮蔽",
+	"Mask scripts and images": "遮蔽脚本和图片",
+	"It is already masked": "已经处于遮蔽状态",
+	"It is not masked": "未处于遮蔽状态",
+	"Save all files first": "请先保存所有文件",
+	"Another process is running. Try again after it finishes.": "正在执行其他处理。请等它结束后再操作。",
+	"A font made while masked lacks characters. Recreate it after restoring.": "遮蔽期间生成的字体会缺字。请在恢复后重新生成。",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "要遮蔽脚本和图片吗？在关闭开关之前，文件会保持被覆盖的状态。仍可从 Git 历史和差异以及构建输出中读取原件。首次使用时会下载 sharp 包。",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "要恢复原始脚本和图片吗？如果还没有 sharp 包，将会下载。",
+	"The project is still masked. Make the package with masked text and images?": "项目仍处于遮蔽状态。要用遮蔽后的文字和图片制作安装包吗？",
+	"Switching text masking. Do not edit files until it finishes.": "正在切换文字遮蔽。完成前请不要编辑文件。",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "切换过程中文件被编辑了。请不要保存，而应还原，否则切换后的内容会被覆盖。"
 }

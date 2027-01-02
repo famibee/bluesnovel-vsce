@@ -47,6 +47,20 @@ const oBuild: BuildOptions = {
 	}
 }
 
+{	// === 伏せ字化（別プロセス。sharp は拡張機能の保存領域に入れた物）===
+	const ctx = await context({
+		...oBuild,
+		entryPoints	: {mask: './src/mask/main.ts'},
+		platform	: 'node',
+		format		: 'cjs',
+		external	: ['sharp'],
+	});
+	if (watch) await ctx.watch(); else {
+		await ctx.rebuild();
+		await ctx.dispose();
+	}
+}
+
 {	// === フォント最適化の worker（subset-font = HarfBuzz の WASM）===
 	// WASM は同期で動き、拡張機能ホストを固めるので別スレッドにしている（src/batch/subset_font_worker.ts）。
 	//

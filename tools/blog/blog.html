@@ -1,75 +1,39 @@
-<!-- 表題: 拡張機能更新 v5.1.0：AIRNovelプロジェクトの取り込み -->
+<!-- 表題: 拡張機能更新 v5.2.0：シナリオと画像のワンタッチ伏せ字化 -->
 <!-- 【統合ブラウザで開いてください】エディタ右上の地球儀ボタン -->
 <!DOCTYPE html><meta charset="utf-8"><script src="preview.js"></script>
 
 <p style="margin:0 0 1.2em"><a href="https://github.com/famibee/bluesnovel-vsce/releases" target="_blank"><img src="https://blog-imgs-126.fc2.com/f/a/m/famibee/iconSKYNovel.png" border="0" width="100" height="100" /></a></p>
 
-<p style="margin:0 0 1.8em;opacity:.75;font-size:.95em">拡張機能・SKYNovel・BlueSNovel と、それぞれのテンプレートを更新しました。AIRNovel の作品を取り込めるようになり、固まる不具合や、しおり・音まわりの不具合を直しています。</p>
+<p style="margin:0 0 1.8em;opacity:.75;font-size:.95em">拡張機能を v5.2.0 に更新しました。物語や絵を見せずに作品を相談できるよう、シナリオと画像を伏せ字にして、また元に戻せるスイッチを追加しました。</p>
 
 <div style="border:1px solid #d9a; padding:12px 16px; margin:16px 0 2.4em;">
-<p style="margin:0 0 .5em;"><strong>エンジンを更新する前に：動きが変わる点があります。</strong></p>
+<p style="margin:0;"><strong>最初は、複製したプロジェクトで試してください。</strong>ON にすると、シナリオと画像のファイルそのものを置き換えます。</p>
+</div>
+
+<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">v5.2.0</p>
+<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
+
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1b4f8a;background:#1b4f8a1f;vertical-align:2px">新機能</span> <strong>シナリオと画像を伏せ字にできます</strong></p>
+<p style="margin:0 0 .6em">設定画面の【デバッグ】タブにある【シナリオと画像を伏せ字にする】を ON にします。OFF にすると元に戻ります。</p>
+<ul style="margin:0 0 1.5em;padding-left:1.4em">
+<li>本文は、平仮名が「あ」、カタカナが「ア」、漢字が「漢」のように置き換わります。句読点と記号はそのままです。</li>
+<li>背景はファイル名を書いた灰色の板に、立ち絵は灰色のシルエットになります。</li>
+<li>段落には <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">;【010】</code> のような番号が付きます。伏せ字のまま行を分けても戻せます。</li>
+<li>タグの追加や変更は、OFF にした後も残ります。本文に日本語を書き足すのは避けてください（戻せなくなることがあります）。</li>
+</ul>
+
+<div style="border:1px solid #d9a; padding:12px 16px; margin:16px 0;">
+<p style="margin:0 0 .5em;"><strong>秘密を守る機能ではありません。目に入らないようにする機能です。</strong></p>
 <ul style="margin:0;padding-left:1.4em">
-<li>飛び先の誤り（無いラベル・ファイルなど）や読み込みの失敗は、その場で停止して <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[s]</code> になります。ボタンやキーの予約は効きます。</li>
-<li>閉じていない <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[</code> は、固まらずにエラーになります。</li>
-<li>BlueSNovel のみ：呼び出し元の無い <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[return]</code> は、その場で停止し、クリックでは進まなくなります（以前もエラーでした）。ボタンやキーの予約から <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[return]</code> で戻る場合は、予約に <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">call=true</code> を付けてください。</li>
-<li>BlueSNovel のみ：<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">scale_x</code> / <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">scale_y</code> が負の画像は、SKYNovel と同じ位置に出ます。</li>
+<li>原本は作品の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">src/mask_vault/</code> に暗号化（RC4）して置きますが、鍵も同じ場所にあります。</li>
+<li>Git の履歴、ビルドの出力、VSCode のローカル履歴からは、原本を読めます。</li>
+<li>タグの中の日本語（<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">text=</code> など）、ラベル、ファイル名は、そのまま残ります。</li>
 </ul>
 </div>
 
-<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">拡張機能 v5.1.0</p>
-<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
+<p style="margin:0 0 1.5em">画像の処理に使う <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">sharp</code> は、初回に拡張機能の保存領域へダウンロードします。Windows 11 の実機でも、ON と OFF で原本が戻ることを確かめました。</p>
 
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1b4f8a;background:#1b4f8a1f;vertical-align:2px">新機能</span> <strong>AIRNovel のプロジェクトを取り込めます</strong></p>
-<ul style="margin:0 0 1.5em;padding-left:1.4em">
-<li>コマンド【AIRNovel プロジェクトを取り込む】を、コマンドパレットか、開発環境ビューの【...】メニューから実行します。</li>
-<li>移行先（SKYNovel / BlueSNovel）と画面サイズ（4:3 のまま 1440x1080、または元のサイズ）を選べます。</li>
-<li>タグや変数の書き方を今の形に直し、手で確かめる箇所を <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">airnovel-report.md</code> に出します。</li>
-<li>暗号化していない元の素材が必要です。アルバムと章メニューは、まだ移行しません。</li>
-</ul>
+<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>時間のかかる切り替えは、一つずつ動きます</strong></p>
+<p style="margin:0 0 2.4em">伏せ字・画像や音声の最適化・暗号化の切り替えと、パッケージ作成は、どれかが動いている間は他を受け付けません。</p>
 
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>タグの書き間違いを、診断で知らせます</strong></p>
-<p style="margin:0 0 1.5em">引用符の対応が取れない値や、<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">]</code> を忘れて後ろの行のタグまで1つになった書き方が、分かるようになりました。</p>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>引用符を含むタグが、正しく読めないことがある</strong></p>
-<ul style="margin:0 0 1.5em;padding-left:1.4em">
-<li><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[lay text=&#39;it&#39;s&#39;]</code> のように引用符が奇数個のタグが読めない（v5.0.2 で入った不具合）。</li>
-<li>引用符の中に <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">]</code> がある値などで、タグの区切りがずれる。</li>
-</ul>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>設定画面・素材・多言語表示の不具合</strong></p>
-<ul style="margin:0 0 2.4em;padding-left:1.4em">
-<li><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">.PNG</code> のように拡張子が大文字の素材が見つからない。</li>
-<li>発行者名が空白や「.」「..」の時に、アンインストールで他のフォルダまで消えるおそれがありました。「"」を含むと著作権表示の行が崩れる不具合も直しています。</li>
-<li>素材の変換などの切り替えを、スイッチの見た目に戻しました。</li>
-<li>日本語や英語のまま残っていた表示を翻訳しました。</li>
-</ul>
-
-<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">SKYNovel v2.5.9 ／ BlueSNovel v0.20.2</p>
-<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>閉じていないタグなどで、ゲームが固まる</strong></p>
-<p style="margin:0 0 1.5em">固まらずにエラーになります。シナリオの読み込みに失敗した時は、その場で停止します。</p>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>停止・しおり・予約まわりの不具合</strong></p>
-<p style="margin:0 0 1.5em"><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[if]</code> の中から呼んだ先で取ったしおりが呼び元の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[endif]</code> を越えられない不具合などを直しました。<code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[reload_script]</code> で、編集や言語の切り替えが反映されない不具合も直しています。SKYNovel の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[reload_script]</code> は、保存場所0番のしおりから再開していた（しおりが無いとエラー）のを、最後の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[record_place]</code> から再開するように直しました。</p>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>BGM・効果音の音量とフェード</strong></p>
-<ul style="margin:0 0 1.5em;padding-left:1.4em">
-<li>VOICE 中の BGM の絞りが正しく掛かる・戻るようにしました。</li>
-<li>フェードアウト中の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[load]</code> などで、BGM が消えないようにしました。</li>
-<li>SKYNovel：読み込み中やフェード中の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[volume]</code> やフェードの指示も反映します。</li>
-</ul>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#8f5c0f;background:#8f5c0f1f;vertical-align:2px">修正</span> <strong>SKYNovel：読み戻りで履歴が消える／次のクリックが効かない</strong></p>
-<p style="margin:0 0 1.5em"><code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[page to=…]</code> で戻っても履歴が残ります。画面上のフレームが前面に出た直後の、クリックが1回効かない不具合も直しました。</p>
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>BlueSNovel：アプリ版の <code style="font-family:monospace;font-size:.9em;background:#8888881f;padding:1px 4px;border-radius:2px">[snapshot]</code> を速くしました</strong></p>
-<p style="margin:0 0 2.4em">mac での計測で、約0.8〜1.0秒が約0.1〜0.4秒になりました。</p>
-
-<p style="margin:0 0 .3em;font-family:monospace;font-size:1.35em;font-weight:600;color:#1b4f8a">テンプレート（SKYNovel v2.24.10 ／ BlueSNovel v2.23.7）</p>
-<hr style="margin:0 0 1.4em;border:0;border-top:1px solid #88888840">
-
-<p style="margin:0 0 .2em"><span style="display:inline-block;font:600 11px/1.6 monospace;letter-spacing:.08em;padding:1px 6px;border-radius:2px;color:#1d7a5f;background:#1d7a5f1f;vertical-align:2px">改善</span> <strong>新しいエンジンを使うようにしました</strong></p>
-<p style="margin:0 0 2.4em">上のエンジンを取り込み、Electron 45.8.3・Vite 8.4.6 に更新しました。冒頭の「動きが変わる」点は、テンプレートを更新した作品にも当てはまります。</p>
-
-<p style="margin:0;padding:1em 1.2em;border:1px solid #88888840;border-radius:3px;font-size:.95em;opacity:.85">詳細は各 CHANGELOG を参照してください。<br><a href="https://github.com/famibee/bluesnovel-vsce/blob/master/CHANGELOG.md" target="_blank">拡張機能</a> ／ <a href="https://github.com/famibee/skynovel_esm/blob/main/CHANGELOG.md" target="_blank">SKYNovel</a> ／ <a href="https://github.com/famibee/bluesnovel/blob/main/CHANGELOG.md" target="_blank">BlueSNovel</a> ／ <a href="https://github.com/famibee/tmp_esm_uc/blob/main/CHANGELOG.md" target="_blank">SKYNovelテンプレ</a> ／ <a href="https://github.com/famibee/tmp_blues/blob/main/CHANGELOG.md" target="_blank">BlueSNovelテンプレ</a></p>
+<p style="margin:0;padding:1em 1.2em;border:1px solid #88888840;border-radius:3px;font-size:.95em;opacity:.85">詳細は <a href="https://github.com/famibee/bluesnovel-vsce/blob/master/CHANGELOG.md" target="_blank">CHANGELOG.md</a> と<a href="https://github.com/famibee/bluesnovel-vsce/blob/master/tools/mask/README.md" target="_blank">伏せ字の説明</a>を参照してください。</p>

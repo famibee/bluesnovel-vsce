@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "Los elementos de pantalla de la plantilla son para 1024x768. Este proyecto es {0}x{1}; compruebe sus posiciones",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "Compruebe los números comparados en {0}; solo se amplían cuando el mismo número se usa como medida: {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx] se cambió a [add_fx] en la capa {0}; se descartaron su posición y tamaño, así que compruébelo",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "Estas macros de marcos de texto se trasladaron a {0}; compruebe su aspecto: {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "Estas macros de marcos de texto se trasladaron a {0}; compruebe su aspecto: {1}",
+	"Text masking": "Ocultación de texto",
+	"Mask scripts and images": "Ocultar guiones e imágenes",
+	"It is already masked": "Ya está oculto",
+	"It is not masked": "No está oculto",
+	"Save all files first": "Guarde primero todos los archivos",
+	"Another process is running. Try again after it finishes.": "Hay otro proceso en curso. Vuelva a intentarlo cuando termine.",
+	"A font made while masked lacks characters. Recreate it after restoring.": "A una fuente creada mientras está oculto le faltan caracteres. Vuelva a crearla después de restaurar.",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "¿Ocultar los guiones y las imágenes? Los archivos quedan sobrescritos hasta que lo desactive. Los originales aún se pueden leer en el historial y las diferencias de Git y en las salidas de compilación. La primera vez se descarga el paquete sharp.",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "¿Restaurar los guiones e imágenes originales? Si falta el paquete sharp, se descargará.",
+	"The project is still masked. Make the package with masked text and images?": "El proyecto sigue oculto. ¿Crear el paquete con el texto y las imágenes ocultos?",
+	"Switching text masking. Do not edit files until it finishes.": "Cambiando la ocultación del texto. No edite archivos hasta que termine.",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "Se editaron archivos durante el cambio. No los guarde; reviértalos, o se sobrescribirá el texto cambiado."
 }

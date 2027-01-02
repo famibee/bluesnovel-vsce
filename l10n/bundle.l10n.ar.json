@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "عناصر الشاشة في القالب مصممة لـ 1024x768، وهذا المشروع {0}x{1}؛ تحقّق من مواضعها",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "تحقق من الأعداد المُقارَنة في {0}؛ لا تُكبَّر إلا إذا استُخدم العدد نفسه كمقاس: {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "تم تغيير [add_tsyfx] إلى [add_fx] على الطبقة {0}؛ وحُذف موضعه وحجمه، فتحقق منه",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "نُقلت وحدات ماكرو إطار النص هذه إلى {0}؛ تحقق من مظهرها: {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "نُقلت وحدات ماكرو إطار النص هذه إلى {0}؛ تحقق من مظهرها: {1}",
+	"Text masking": "حجب النص",
+	"Mask scripts and images": "حجب النصوص والصور",
+	"It is already masked": "محجوب بالفعل",
+	"It is not masked": "غير محجوب",
+	"Save all files first": "احفظ جميع الملفات أولاً",
+	"Another process is running. Try again after it finishes.": "هناك عملية أخرى قيد التنفيذ. أعد المحاولة بعد انتهائها.",
+	"A font made while masked lacks characters. Recreate it after restoring.": "الخط المُنشأ أثناء الحجب تنقصه أحرف. أعد إنشاءه بعد الاستعادة.",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "هل تريد حجب النصوص والصور؟ تبقى الملفات مستبدلة حتى تُوقف المفتاح. ويظل من الممكن قراءة الأصول من سجل Git وفروقاته ومن مخرجات البناء. تُنزَّل حزمة sharp عند أول استخدام.",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "هل تريد استعادة النصوص والصور الأصلية؟ تُنزَّل حزمة sharp إن لم تكن موجودة.",
+	"The project is still masked. Make the package with masked text and images?": "المشروع ما زال محجوباً. هل تريد إنشاء الحزمة بالنص والصور المحجوبة؟",
+	"Switching text masking. Do not edit files until it finishes.": "جارٍ تبديل حجب النص. لا تعدّل الملفات حتى ينتهي.",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "عُدّلت ملفات أثناء التبديل. لا تحفظها بل استعدها، وإلا سيُستبدل النص المبدَّل."
 }

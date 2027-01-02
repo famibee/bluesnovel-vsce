@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "Os elementos de tela do modelo são para 1024x768. Este projeto é {0}x{1}; confira as posições",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "Verifique os números comparados em {0}; eles só são ampliados quando o mesmo número é usado como medida: {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx] foi alterado para [add_fx] na camada {0}; a posição e o tamanho foram descartados, portanto verifique",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "Estas macros de moldura de texto foram levadas para {0}; verifique a aparência: {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "Estas macros de moldura de texto foram levadas para {0}; verifique a aparência: {1}",
+	"Text masking": "Mascaramento de texto",
+	"Mask scripts and images": "Mascarar roteiros e imagens",
+	"It is already masked": "Já está mascarado",
+	"It is not masked": "Não está mascarado",
+	"Save all files first": "Salve todos os arquivos primeiro",
+	"Another process is running. Try again after it finishes.": "Outro processo está em execução. Tente novamente quando terminar.",
+	"A font made while masked lacks characters. Recreate it after restoring.": "Uma fonte criada enquanto mascarado fica sem caracteres. Recrie-a depois de restaurar.",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "Mascarar os roteiros e as imagens? Os arquivos ficam sobrescritos até você desativar. Os originais ainda podem ser lidos no histórico e nas diferenças do Git e nas saídas de build. Na primeira vez, o pacote sharp é baixado.",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "Restaurar os roteiros e imagens originais? Se o pacote sharp não existir, ele será baixado.",
+	"The project is still masked. Make the package with masked text and images?": "O projeto ainda está mascarado. Criar o pacote com o texto e as imagens mascarados?",
+	"Switching text masking. Do not edit files until it finishes.": "Alternando o mascaramento do texto. Não edite arquivos até terminar.",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "Arquivos foram editados durante a alternância. Não os salve; reverta-os, ou o texto alternado será sobrescrito."
 }

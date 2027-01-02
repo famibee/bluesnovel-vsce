@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "Les éléments d’écran du modèle sont prévus pour 1024x768. Ce projet est en {0}x{1} ; vérifiez leurs positions",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "Vérifiez les nombres comparés dans {0} ; ils ne sont agrandis que si le même nombre sert de dimension : {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx] a été remplacé par [add_fx] sur le calque {0} ; sa position et sa taille ont été abandonnées, vérifiez-le",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "Ces macros de cadre de texte ont été reprises dans {0} ; vérifiez leur apparence : {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "Ces macros de cadre de texte ont été reprises dans {0} ; vérifiez leur apparence : {1}",
+	"Text masking": "Masquage du texte",
+	"Mask scripts and images": "Masquer les scénarios et les images",
+	"It is already masked": "C’est déjà masqué",
+	"It is not masked": "Ce n’est pas masqué",
+	"Save all files first": "Enregistrez d’abord tous les fichiers",
+	"Another process is running. Try again after it finishes.": "Un autre traitement est en cours. Réessayez une fois terminé.",
+	"A font made while masked lacks characters. Recreate it after restoring.": "Une police créée pendant le masquage est incomplète. Recréez-la après la restauration.",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "Masquer les scénarios et les images ? Les fichiers restent écrasés jusqu’à la désactivation. Les originaux restent lisibles dans l’historique et les différences Git et dans les sorties de build. Le paquet sharp est téléchargé à la première utilisation.",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "Restaurer les scénarios et images d’origine ? Le paquet sharp est téléchargé s’il est absent.",
+	"The project is still masked. Make the package with masked text and images?": "Le projet est toujours masqué. Créer le paquet avec le texte et les images masqués ?",
+	"Switching text masking. Do not edit files until it finishes.": "Bascule du masquage en cours. Ne modifiez aucun fichier avant la fin.",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "Des fichiers ont été modifiés pendant la bascule. Ne les enregistrez pas, rétablissez-les, sinon le texte basculé sera écrasé."
 }

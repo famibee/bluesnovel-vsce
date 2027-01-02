@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "範本的畫面部件依 1024x768 製作。本專案為 {0}x{1}，請確認其位置",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "請確認 {0} 中用於比較的數字；僅當同一數字也用作尺寸時才會放大：{1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "已將 [add_tsyfx] 改為 {0} 圖層的 [add_fx]；位置與大小已捨棄，請確認",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "已將這些文字框巨集移到 {0}，請確認外觀：{1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "已將這些文字框巨集移到 {0}，請確認外觀：{1}",
+	"Text masking": "文字遮蔽",
+	"Mask scripts and images": "遮蔽劇本和圖片",
+	"It is already masked": "已經處於遮蔽狀態",
+	"It is not masked": "未處於遮蔽狀態",
+	"Save all files first": "請先儲存所有檔案",
+	"Another process is running. Try again after it finishes.": "正在執行其他處理。請等它結束後再操作。",
+	"A font made while masked lacks characters. Recreate it after restoring.": "遮蔽期間產生的字型會缺字。請在還原後重新產生。",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "要遮蔽劇本和圖片嗎？在關閉開關之前，檔案會保持被覆寫的狀態。仍可從 Git 歷史與差異以及建置輸出中讀取原件。首次使用時會下載 sharp 套件。",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "要還原原始的劇本和圖片嗎？如果還沒有 sharp 套件，將會下載。",
+	"The project is still masked. Make the package with masked text and images?": "專案仍處於遮蔽狀態。要用遮蔽後的文字和圖片製作安裝包嗎？",
+	"Switching text masking. Do not edit files until it finishes.": "正在切換文字遮蔽。完成前請不要編輯檔案。",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "切換過程中檔案被編輯了。請不要儲存，而應還原，否則切換後的內容會被覆寫。"
 }

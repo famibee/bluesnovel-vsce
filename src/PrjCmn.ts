@@ -83,6 +83,30 @@ export class PrjCmn {
 	push(...ds: Disposable[]) {this.#ds.push(...ds)}
 
 
+	//MARK: 時間のかかる切り替えは、一度に一つだけ
+	#busy = false;
+	/** パッケージ作成の開始から、後処理（zip の圧縮など）の完了まで */
+	packing = false;
+	/** 切り替えかパッケージ作成の最中か */
+	get isBusy() {return this.#busy || this.packing || tasks.taskExecutions.some(e=> e.task.definition.type === `${PRE_TASK_TYPE}Pkg`
+		&& typeof e.task.scope === 'object' && e.task.scope.uri.toString() === this.wsFld.uri.toString())}
+	/** 他の処理中でなければ fnc を実行して true。最中なら知らせて false */
+	async atomic(fnc: ()=> Promise<unknown>): Promise<boolean> {
+		if (this.isBusy) {this.warnBusy(); return false}
+
+		this.#busy = true;
+		try {await fnc(); return true}
+		finally {this.#busy = false}
+	}
+	warnBusy() {void window.showWarningMessage(l10n.t('Another process is running. Try again after it finishes.'))}
+	/** 監視の処理と同じ順番待ちに並べ、監視を止めて実行する */
+	inSeq(fnc: ()=> Promise<void>, uniq: string): Promise<void> {
+		return new Promise((re, rej)=> {
+			this.addOwnSeq(()=> this.muteWatch(fnc).then(re, rej), uniq);
+		});
+	}
+
+
 	//MARK: コンストラクタ
 	constructor(
 		readonly ctx		: ExtensionContext,

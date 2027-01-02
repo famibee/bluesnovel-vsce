@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "템플릿의 화면 부품은 1024x768용입니다. 이 작품은 {0}x{1}이므로 위치를 확인하세요",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "{0}에서 비교하는 숫자를 확인해 주세요. 같은 숫자가 치수로도 쓰일 때만 확대합니다: {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx]를 {0} 레이어의 [add_fx]로 바꿨습니다. 위치와 크기는 버렸으므로 확인해 주세요",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "텍스트 창 매크로를 {0}(으)로 옮겼습니다. 모양을 확인해 주세요: {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "텍스트 창 매크로를 {0}(으)로 옮겼습니다. 모양을 확인해 주세요: {1}",
+	"Text masking": "글자 가리기",
+	"Mask scripts and images": "시나리오와 이미지 가리기",
+	"It is already masked": "이미 가려져 있습니다",
+	"It is not masked": "가려져 있지 않습니다",
+	"Save all files first": "먼저 모든 파일을 저장하세요",
+	"Another process is running. Try again after it finishes.": "다른 작업이 실행 중입니다. 끝난 뒤 다시 시도하세요.",
+	"A font made while masked lacks characters. Recreate it after restoring.": "가린 상태에서 만든 글꼴은 글자가 빠집니다. 되돌린 뒤 다시 만드세요.",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "시나리오와 이미지를 가릴까요? 스위치를 끌 때까지 파일은 덮어쓴 상태로 남습니다. Git 기록과 차이, 빌드 출력에서는 원본을 읽을 수 있습니다. 처음에는 sharp 패키지를 다운로드합니다.",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "원래 시나리오와 이미지로 되돌릴까요? sharp 패키지가 없으면 다운로드합니다.",
+	"The project is still masked. Make the package with masked text and images?": "프로젝트가 아직 가려진 상태입니다. 가려진 글자와 이미지로 패키지를 만들까요?",
+	"Switching text masking. Do not edit files until it finishes.": "글자 가리기를 전환하는 중입니다. 끝날 때까지 파일을 편집하지 마세요.",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "전환 중에 파일이 편집되었습니다. 저장하지 말고 되돌리세요. 저장하면 전환된 내용이 덮어써집니다."
 }

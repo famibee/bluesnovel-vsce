@@ -5,8 +5,9 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {setTimeout} from 'node:timers/promises';
 import {isUnsafeDirName} from './unsafeDirName';
-import type {T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, TK_WSS} from './types';
+import type {T_E2V, T_V2E, T_E2V_INIT, T_E2V_NOTICE_COMPONENT, T_WSS, TK_WSS} from './types';
 import {DEF_WSS} from './types';
 import {escJsonStr, escRep, parseJson, strPkgJson} from './CmnShare';
 import {l10nHtml} from './WvL10n';
@@ -22,6 +23,8 @@ import {BatOptSnd} from './batch/BatOptSnd';
 import type {WfbOptFont} from './batch/WfbOptFont';
 import {WPFolder} from './WPFolder';
 import {WfbSettingSn} from './batch/WfbSettingSn';
+import {isMask} from './mask/state';
+import {switchMask} from './mask/Command';
 
 import type {Disposable, WebviewPanel, WorkspaceFolder} from 'vscode';
 import {l10n, env, Uri, ViewColumn, window} from 'vscode';
@@ -293,7 +296,19 @@ export class PrjSetting implements Disposable {
 				this.optFont.disp(),
 				this.optPic.disp(),
 				this.optSnd.disp(),
+				this.#dispMask(),
 			]);
+			break;
+
+		case 'mask':
+			if (this.#maskBusy) break;
+			this.#maskBusy = true;
+			try {await this.pc.atomic(()=> switchMask(this.pc, m.on))}
+			catch (e) {void window.showErrorMessage(l10n.t('Switching failed. {0}', String(e)))}
+			finally {
+				this.#maskBusy = false;
+				await this.#dispMask();
+			}
 			break;
 
 		case 'update.oCfg':{
@@ -386,46 +401,18 @@ export class PrjSetting implements Disposable {
 		}	break;
 
 		case 'change.range.webp_q_def':
-			await this.optPic.chgWebp_q_def(m);
+			this.#chgQ(()=> this.optPic.chgWebp_q_def(m));
 			break;
 
 		case 'change.range.webp_q':
-			await this.optPic.chgWebp_q(m);
+			this.#chgQ(()=> this.optPic.chgWebp_q(m));
 			break;
 
 		case 'update.oWss':
-			for (const [id, val] of Object.entries(m.oWss)) {
-				const old_val = <never>this.#oWss[<TK_WSS>id];
-				if (old_val === val) continue;
-
-				await this.#wss.update(id, val);
-				this.#oWss[<TK_WSS>id] = <never>val;
-				switch (id) {
-					case 'cnv.font.subset':		break;
-				//	case 'cnv.icon.shape':		continue;
-					case 'cnv.mat.pic':			break;
-				//	case 'cnv.mat.webp_quality':continue;		//===
-					case 'cnv.mat.snd':			break;
-					case 'cnv.mat.snd.codec':	break;
-					default:	continue;
-				}
-
-				const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id, mode: 'wait'};
-				await this.cmd2Vue(o);
-
-				const go = await this.#onSettingEvt(id, String(val))
-				.catch((e: unknown)=> {	// 失敗しても画面を操作中のままにしない
-					console.error('fn:PrjSetting.ts onSettingEvt %o', e);
-					window.showErrorMessage(l10n.t('Switching failed. {0}', String(e)));
-					return false;
-				});
-				if (go) o.mode = 'comp';
-				else {
-					await this.#wss.update(id, this.#oWss[<TK_WSS>id] = old_val);
-					o.mode = 'cancel';
-				}
-				await this.cmd2Vue(o);
-				break;
+			// 順番を確保するのは、素材を変換する切り替えだけ（画質のスライダーは続けて届く）
+			if (! (<const>['cnv.font.subset', 'cnv.mat.pic', 'cnv.mat.snd', 'cnv.mat.snd.codec']).some(id=> m.oWss[id] !== this.#oWss[id])) await this.#updWss(m.oWss);
+			else if (! await this.pc.atomic(()=> this.#updWss(m.oWss))) {	// 画面のスイッチを、本体の値へ戻す
+				await this.cmd2Vue(<T_E2V_INIT>{cmd: '!', oCfg: this.cfg.oCfg, oWss: this.#oWss, pathIcon: this.#pathIcon, fld_src: this.pc.FLD_SRC});
 			}
 			break;
 
@@ -457,6 +444,62 @@ export class PrjSetting implements Disposable {
 			await this.optPic.cnvIconShape(m, this.#pathIcon);
 			break;
 	}}
+
+
+	// 伏せ字化のスイッチは、状態ファイルの有無をそのまま映す
+	#maskBusy = false;
+	#dispMask() {
+		return this.cmd2Vue({cmd: 'mask', on: isMask(this.pc.PATH_WS), busy: this.#maskBusy});
+	}
+
+
+	// 画質の変更は、前の変換し直しが終わってから順に適用する
+	#qQ: Promise<void> = Promise.resolve();
+	#chgQ(fnc: ()=> Promise<void>) {
+		this.#qQ = this.#qQ.then(async ()=> {
+			// 値は保存済みなので、断らずに空くまで待つ（断ると、画面の値と画像の画質がずれる）
+			while (this.pc.isBusy) await setTimeout(1000);
+			await this.pc.atomic(fnc);
+		}).catch((e: unknown)=> {console.error('fn:PrjSetting.ts chgQ %o', e)});
+	}
+
+
+	async #updWss(oWss: T_WSS) {
+		for (const [id, val] of Object.entries(oWss)) {
+			const old_val = <never>this.#oWss[<TK_WSS>id];
+			if (old_val === val) continue;
+
+			await this.#wss.update(id, val);
+			this.#oWss[<TK_WSS>id] = <never>val;
+			switch (id) {
+				case 'cnv.font.subset':		break;
+			//	case 'cnv.icon.shape':		continue;
+				case 'cnv.mat.pic':			break;
+			//	case 'cnv.mat.webp_quality':continue;		//===
+				case 'cnv.mat.snd':			break;
+				case 'cnv.mat.snd.codec':	break;
+				default:	continue;
+			}
+
+			const o: T_E2V_NOTICE_COMPONENT = {cmd: 'notice.Component', id, mode: 'wait'};
+			await this.cmd2Vue(o);
+
+			const go = await this.#onSettingEvt(id, String(val))
+			.catch((e: unknown)=> {	// 失敗しても画面を操作中のままにしない
+				console.error('fn:PrjSetting.ts onSettingEvt %o', e);
+				window.showErrorMessage(l10n.t('Switching failed. {0}', String(e)));
+				return false;
+			});
+			if (go && id === 'cnv.font.subset' && chkBoolean(String(val)) && isMask(this.pc.PATH_WS)) void window.showWarningMessage(l10n.t('A font made while masked lacks characters. Recreate it after restoring.'));
+			if (go) o.mode = 'comp';
+			else {
+				await this.#wss.update(id, this.#oWss[<TK_WSS>id] = old_val);
+				o.mode = 'cancel';
+			}
+			await this.cmd2Vue(o);
+			break;
+		}
+	}
 
 
 	//MARK: 設定パネルイベント

@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "テンプレートの画面部品は 1024x768 向けです。この作品は {0}x{1} なので、位置を確かめてください",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "{0} の式の比較を確かめてください。寸法にも同じ数がある時だけ拡大しています：{1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx] を {0} レイヤの [add_fx] に変えました。位置と大きさは落としたので確かめてください",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "文字枠のマクロを {0} へ移しました。見た目を確かめてください：{1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "文字枠のマクロを {0} へ移しました。見た目を確かめてください：{1}",
+	"Text masking": "伏せ字",
+	"Mask scripts and images": "シナリオと画像を伏せ字にする",
+	"It is already masked": "すでに伏せ字になっています",
+	"It is not masked": "伏せ字になっていません",
+	"Save all files first": "先にすべてのファイルを保存してください",
+	"Another process is running. Try again after it finishes.": "他の処理中です。終わってからもう一度操作してください。",
+	"A font made while masked lacks characters. Recreate it after restoring.": "伏せ字の間に作ったフォントは文字が足りません。戻した後で作り直してください。",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "シナリオと画像を伏せ字にしますか？ OFF にするまで、ファイルは上書きされたままになります。Git の履歴と差分、ビルド出力からは、原本を読めます。 初回は sharp パッケージをダウンロードします。",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "元のシナリオと画像に戻しますか？ sharp パッケージが無ければダウンロードします。",
+	"The project is still masked. Make the package with masked text and images?": "プロジェクトは伏せ字のままです。伏せ字の本文と画像でパッケージを作りますか？",
+	"Switching text masking. Do not edit files until it finishes.": "伏せ字を切り替えています。終わるまでファイルを編集しないでください。",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "切り替え中にファイルが編集されました。保存せずに元に戻してください。保存すると、切り替えた後の内容が上書きされます。"
 }

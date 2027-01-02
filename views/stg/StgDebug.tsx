@@ -23,6 +23,9 @@ export function StgDebug() {
 	const oCfg = useStg(s=> s.oCfg);
 	const patchCfg = useStg(s=> s.patchCfg);
 	const debug = oCfg.debug ?? DEF_DEBUG;
+	const mask = useStg(s=> s.mask);
+	const maskBusy = useStg(s=> s.maskBusy);
+	const setMask = useStg(s=> s.setMask);
 
 	return <Row>
 		<Section>{t('Debug switches')}</Section>
@@ -31,6 +34,12 @@ export function StgDebug() {
 			checked={debug[nm]}
 			onChange={v=> {patchCfg({debug: {...debug, [nm]: v}})}}
 		/>)}
+
+		<Section>{t('Text masking')}</Section>
+		<div class="stg-field">
+			<CheckField isSwitch id="mask" label={t('Mask scripts and images')}
+				checked={mask} disabled={maskBusy} onChange={setMask}/>
+		</div>
 
 		<Section>{t('Open save data location')}</Section>
 		<div class="stg-field">

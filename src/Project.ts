@@ -5,6 +5,7 @@
 	http://opensource.org/licenses/mit-license.php
 ** ***** END LICENSE BLOCK ***** */
 
+import {isMask} from './mask/state';
 import type {FULL_PATH, IDecryptInfo, PROJECT_PATH, T_PKG_JSON} from './CmnLib';
 import {treeProc, foldProc, realFp, replaceFile, replaceRegsFile, is_win, docsel, getFn, normFp, cnvPM, newTaskDef, drainSet, findFp, REG_SCRIPT, hDiagL2s, isBluesPrj, SET_CMD_NO_NPM} from './CmnLib';
 import {REG_SYS_FN, addAboutFiles, chkMainTs, isRefSpec, migMainTs, needInstEB, parseJson, strPkgJson} from './CmnShare';
@@ -911,7 +912,21 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 			})
 		}));
 	}
-	async #onBtn_sub(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG, done: (timeout?: number)=> void) {
+	async #onBtn_sub(ti: TreeItem, btn_nm: PrjBtnName, cfg: TREEITEM_CFG, done: (timeout?: number)=> void, isPackStarted = false) {
+		// 切り替えの途中の素材で、パッケージを作らない
+		if (btn_nm.startsWith('Pack') && ! isPackStarted && this.#pc.isBusy) {this.#pc.warnBusy(); done(0); return}
+		if (btn_nm.startsWith('Pack') && ! isPackStarted && isMask(this.#pc.PATH_WS) && await window.showWarningMessage(l10n.t('The project is still masked. Make the package with masked text and images?'), {modal: true}, l10n.t('Yes')) !== l10n.t('Yes')) {done(0); return}
+		// 完了（done）まで処理中にする。タスクが終わった後の処理の間も、切り替えを受けない
+		if (btn_nm.startsWith('Pack') && ! isPackStarted) {
+			if (this.#pc.isBusy) {this.#pc.warnBusy(); done(0); return}	// 確認を待つ間に始まった
+
+			this.#pc.packing = true;
+			const end = (timeout?: number)=> {this.#pc.packing = false; done(timeout)};
+			try {await this.#onBtn_sub(ti, btn_nm, cfg, end, true)}
+			catch (e) {end(0); throw e}
+			return;
+		}
+
 		let cmd = '';	// 作業フォルダは cd ではなく ShellExecution の cwd で渡す（下）
 		if (btn_nm === 'SnUpd_waited') {
 			// package.json の依存を minor まで更新。拡張機能内に npm-check-updates を
@@ -957,13 +972,15 @@ return `- ${name} = ${val} (${String(width)}x${String(height)}) [${l10n.t('View 
 					const ans = await window.showInformationMessage(l10n.t('Toggle encryption (on / off)?'), {modal: true}, l10n.t('Yes'));
 					if (ans !== l10n.t('Yes')) {done(0); return}
 
-					await this.#termDbgSS();
-					try {await this.#tglCryptoMode()}
-					catch (e) {
-						// 途中で失敗したら元の状態へ戻す。設定や素材が半分だけ切り替わったままにしない
-						await this.#tglCryptoMode().catch((e2: unknown)=> {console.error('fn:Project.ts onBtn_sub Crypto restore %o', e2)});
-						throw e;
-					}
+					if (! await this.#pc.atomic(async ()=> {
+						await this.#termDbgSS();
+						try {await this.#tglCryptoMode()}
+						catch (e) {
+							// 途中で失敗したら元の状態へ戻す。設定や素材が半分だけ切り替わったままにしない
+							await this.#tglCryptoMode().catch((e2: unknown)=> {console.error('fn:Project.ts onBtn_sub Crypto restore %o', e2)});
+							throw e;
+						}
+					})) {done(0); return}
 					await this.#onBtn_sub(ti, 'Crypto_waited', cfg, done);
 				} catch (e) {
 					const mes = 'fn:Project.ts onBtn_sub Crypto ';

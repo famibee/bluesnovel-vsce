@@ -495,5 +495,17 @@
 	"The screen parts of the template are made for 1024x768. This project is {0}x{1}; check their positions": "टेम्पलेट के स्क्रीन घटक 1024x768 के लिए हैं। यह प्रोजेक्ट {0}x{1} है; उनकी स्थिति जाँचें",
 	"Check the numbers compared in {0}; they are enlarged only when the same number is used as a size: {1}": "{0} में तुलना की गई संख्याएँ जाँचें; वही संख्या माप के रूप में होने पर ही उन्हें बड़ा किया जाता है: {1}",
 	"[add_tsyfx] was changed to [add_fx] on the {0} layer; its position and size were dropped, so check it": "[add_tsyfx] को {0} लेयर पर [add_fx] में बदला गया; उसकी स्थिति और आकार हटा दिए गए हैं, इसलिए जाँचें",
-	"These text frame macros were carried over to {0}; check how they look: {1}": "टेक्स्ट फ़्रेम के ये मैक्रो {0} में ले जाए गए; उनका रूप जाँचें: {1}"
+	"These text frame macros were carried over to {0}; check how they look: {1}": "टेक्स्ट फ़्रेम के ये मैक्रो {0} में ले जाए गए; उनका रूप जाँचें: {1}",
+	"Text masking": "पाठ छिपाना",
+	"Mask scripts and images": "स्क्रिप्ट और चित्र छिपाएँ",
+	"It is already masked": "पहले से छिपा हुआ है",
+	"It is not masked": "छिपा हुआ नहीं है",
+	"Save all files first": "पहले सभी फ़ाइलें सहेजें",
+	"Another process is running. Try again after it finishes.": "दूसरी प्रक्रिया चल रही है। उसके पूरा होने पर फिर कोशिश करें।",
+	"A font made while masked lacks characters. Recreate it after restoring.": "छिपे रहते बने फ़ॉन्ट में अक्षर कम होंगे। वापस लाने के बाद दोबारा बनाएँ।",
+	"Mask the scripts and images? The files are overwritten until you switch it off. The originals can still be read from Git history and diffs, and from build outputs. The sharp package is downloaded on first use.": "स्क्रिप्ट और चित्र छिपाएँ? बंद करने तक फ़ाइलें अधिलेखित रहेंगी। मूल प्रतियाँ अब भी Git इतिहास और diff तथा बिल्ड आउटपुट से पढ़ी जा सकती हैं। पहली बार sharp पैकेज डाउनलोड होगा।",
+	"Restore the original scripts and images? The sharp package is downloaded if it is not there yet.": "मूल स्क्रिप्ट और चित्र वापस लाएँ? sharp पैकेज न होने पर डाउनलोड होगा।",
+	"The project is still masked. Make the package with masked text and images?": "प्रोजेक्ट अभी भी छिपा हुआ है। छिपे पाठ और चित्रों से पैकेज बनाएँ?",
+	"Switching text masking. Do not edit files until it finishes.": "पाठ छिपाना बदला जा रहा है। पूरा होने तक फ़ाइलें संपादित न करें।",
+	"Files were edited while switching. Do not save them; revert them instead, or the switched text is overwritten.": "बदलते समय फ़ाइलें संपादित हुईं। उन्हें सहेजें नहीं, पूर्ववत करें, वरना बदला हुआ पाठ मिट जाएगा।"
 }

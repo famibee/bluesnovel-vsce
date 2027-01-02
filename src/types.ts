@@ -434,8 +434,15 @@ export type T_E2V_SELECT_ICON_INFO = {
 	err_mes		: string;
 }
 
+export type T_E2V_MASK = {
+	cmd		: 'mask';
+	on		: boolean;
+	busy	: boolean;
+}
+
 export type T_E2V
 	= T_E2V_INIT
+	| T_E2V_MASK
 	| T_E2V_CNVFONT
 	| T_E2V_OPTPIC
 	| T_E2V_OPTSND
@@ -509,8 +516,14 @@ export type T_V2E_selectFile = {
 	path		: string;
 }
 
+type T_V2E_mask = {
+	cmd		: 'mask';
+	on		: boolean;
+}
+
 export type T_V2E
 	= T_V2E_Q
+	| T_V2E_mask
 	| T_V2E_CFG
 	| T_V2E_CHG_RANGE_WEBP_Q_DEF
 	| T_V2E_CHG_RANGE_WEBP_Q

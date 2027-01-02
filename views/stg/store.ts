@@ -50,6 +50,10 @@ type T_STG = {
 	errIcon		: string;
 	fld_src		: string;
 
+	mask		: boolean;	// 伏せ字化のスイッチ。本体の状態を映すだけ
+	maskBusy	: boolean;
+	setMask		: (on: boolean)=> void;
+
 	setTab		: (id: string)=> void;
 	/** prj.json の一部を書き換える。渡した差分だけを本体へ送る */
 	patchCfg	: (patch: T_CFG)=> void;
@@ -85,6 +89,13 @@ export const useStg = create<T_STG>()((set, get)=> ({
 	errIcon		: '',
 	fld_src		: '',
 
+
+	mask		: false,
+	maskBusy	: false,
+	setMask: on=> {
+		set({maskBusy: true});
+		cmd2Ex({cmd: 'mask', on});
+	},
 
 	setTab: activeTab=> {
 		set({activeTab});
@@ -167,6 +178,8 @@ function recv(d: T_E2V) {
 				picRev	: Date.now(),
 			});
 			break;
+
+		case 'mask':	set({mask: d.on, maskBusy: d.busy});	break;
 
 		case 'update.cnvFont':	set({aCnvFont: d.aCnvFont});	break;
 		case 'update.optPic':	set({oOptPic: d.oOptPic, picRev: Date.now()});	break;
